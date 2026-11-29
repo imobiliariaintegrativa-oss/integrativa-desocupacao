@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual do Operador · Integrativa Desocupação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>
+  /* Layout: manual de consulta — índice fixo à esquerda no computador, coluna única no celular */
+  :root {
+    --bg: #f6f7fa;
+    --papel: #ffffff;
+    --tinta: #1b2333;
+    --suave: #5b6578;
+    --linha: #dde2ea;
+    --marinho: #16264a;
+    --laranja: #e8761a;
+    --laranja-fundo: #fff4ea;
+    --azul-fundo: #eef3fb;
+    --ok: #1e8a4c;
+    --ok-fundo: #eaf7ef;
+    --alerta: #c0392b;
+    --alerta-fundo: #fdeeee;
+    --fonte-titulo: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    --fonte-texto: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11151d; --papel: #181e29; --tinta: #e6e9ef; --suave: #a3acbd; --linha: #2c3442;
+      --marinho: #9db6e8; --laranja: #f39a4c; --laranja-fundo: #2b2116; --azul-fundo: #1b2433;
+      --ok: #5fcf8d; --ok-fundo: #16291f; --alerta: #f07a6e; --alerta-fundo: #2d1a1a; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #11151d; --papel: #181e29; --tinta: #e6e9ef; --suave: #a3acbd; --linha: #2c3442;
+    --marinho: #9db6e8; --laranja: #f39a4c; --laranja-fundo: #2b2116; --azul-fundo: #1b2433;
+    --ok: #5fcf8d; --ok-fundo: #16291f; --alerta: #f07a6e; --alerta-fundo: #2d1a1a; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { background: var(--bg); color: var(--tinta); font-family: var(--fonte-texto); font-size: 15px; line-height: 1.6; }
+
+  .capa { background: var(--marinho); color: #fff; }
+  .capa-dentro { max-width: 1180px; margin: 0 auto; padding-block: 40px 34px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .capa .selo { display: inline-block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600;
+    border: 1px solid rgba(255,255,255,.35); border-radius: 4px; padding: 3px 8px; }
+  .capa h1 { font-family: var(--fonte-titulo); font-size: clamp(28px, 4.5vw, 42px); line-height: 1.15; margin: 14px 0 8px; text-wrap: balance; }
+  .capa p { margin: 0; max-width: 62ch; color: rgba(255,255,255,.85); }
+  .capa .faixa { height: 6px; background: linear-gradient(90deg, var(--laranja) 0 38%, transparent 38%); margin-top: 26px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .capa { background: #0d1a36; } }
+  :root[data-theme="dark"] .capa { background: #0d1a36; }
+
+  .pagina { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px;
+    padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  nav.indice { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); align-self: start; font-size: 14px; }
+  nav.indice .rotulo { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); font-weight: 600; margin-bottom: 8px; }
+  nav.indice ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: s; }
+  nav.indice a { display: block; color: var(--tinta); text-decoration: none; padding: 5px 10px; border-radius: 6px; border-left: 2px solid transparent; }
+  nav.indice a:hover, nav.indice a:focus-visible { background: var(--papel); border-left-color: var(--laranja); outline: none; }
+  main { min-width: 0; display: grid; gap: 28px; }
+
+  section { background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; padding: 26px 28px; min-width: 0; scroll-margin-top: 16px; }
+  section > h2 { font-family: var(--fonte-titulo); font-size: 23px; margin: 0 0 6px; color: var(--marinho); text-wrap: balance; display: flex; align-items: baseline; gap: 10px; }
+  section > h2 .num { font-size: 14px; color: var(--laranja); font-weight: 800; min-width: 22px; }
+  section > .intro { color: var(--suave); margin: 0 0 18px; max-width: 68ch; }
+  h3 { font-family: var(--fonte-titulo); font-size: 17px; margin: 24px 0 8px; color: var(--tinta); }
+  p, li { max-width: 72ch; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 4px; }
+  strong { font-weight: 600; }
+  .botao { display: inline-block; font-size: 13px; font-weight: 600; background: var(--azul-fundo); color: var(--marinho);
+    border: 1px solid var(--linha); border-radius: 5px; padding: 0 7px; line-height: 1.6; white-space: nowrap; }
+  .aba { display: inline-block; font-size: 13px; font-weight: 600; border-bottom: 2px solid var(--laranja); padding: 0 2px; }
+
+  .nota { border-radius: 8px; padding: 12px 14px; margin: 14px 0; font-size: 14px; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 10px; align-items: start; }
+  .nota b.tag { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; padding: 2px 7px; border-radius: 4px; color: #fff; margin-top: 2px; }
+  .nota.dica { background: var(--azul-fundo); }
+  .nota.dica b.tag { background: #2c5aa0; }
+  .nota.atencao { background: var(--laranja-fundo); }
+  .nota.atencao b.tag { background: #c4620f; }
+  .nota.importante { background: var(--alerta-fundo); }
+  .nota.importante b.tag { background: #b03a2e; }
+  .nota p { margin: 0; }
+
+  /* Passos do processo: a numeração é a ordem real da desocupação */
+  .passos { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 0; counter-reset: passo; }
+  .passos > li { counter-increment: passo; position: relative; padding: 0 0 22px 52px; max-width: none; }
+  .passos > li::before { content: counter(passo); position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--marinho); color: var(--papel); font-weight: 700; font-family: var(--fonte-titulo); display: grid; place-items: center; font-size: 15px; }
+  .passos > li::after { content: ""; position: absolute; left: 16px; top: 38px; bottom: 4px; width: 2px; background: var(--linha); }
+  .passos > li:last-child::after { display: none; }
+  .passos h4 { font-family: var(--fonte-titulo); font-size: 16px; margin: 5px 0 4px; }
+  .passos .quem { font-size: 12px; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  .passos ul { margin-top: 6px; }
+  .doc { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; background: var(--ok-fundo); color: var(--ok); border-radius: 4px; padding: 1px 8px; font-weight: 600; margin-top: 4px; }
+  .prazo { display: inline-flex; font-size: 13px; background: var(--laranja-fundo); color: #b35a12; border-radius: 4px; padding: 1px 8px; font-weight: 600; margin-top: 4px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .prazo { color: var(--laranja); } }
+  :root[data-theme="dark"] .prazo { color: var(--laranja); }
+
+  .ramos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 8px 0 4px; }
+  .ramo { border: 1px solid var(--linha); border-radius: 8px; padding: 12px 14px; background: var(--bg); min-width: 0; }
+  .ramo h5 { margin: 0 0 6px; font-size: 14px; font-family: var(--fonte-titulo); }
+  .ramo p, .ramo li { font-size: 14px; }
+  .ramo ol { margin: 0; padding-left: 18px; }
+  .ramo .botao { white-space: normal; }
+
+  .tabela { overflow-x: auto; margin: 10px 0 6px; border: 1px solid var(--linha); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 560px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { background: var(--azul-fundo); color: var(--marinho); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+  tr:last-child td { border-bottom: 0; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+  .cor { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+
+  .faq { display: grid; gap: 8px; }
+  details { border: 1px solid var(--linha); border-radius: 8px; padding: 10px 14px; background: var(--bg); }
+  summary { cursor: pointer; font-weight: 600; }
+  summary:focus-visible { outline: 2px solid var(--laranja); outline-offset: 3px; border-radius: 4px; }
+  details p { margin: 8px 0 2px; font-size: 14px; }
+
+  .rodape { color: var(--suave); font-size: 13px; text-align: center; padding: 8px 0 0; }
+
+  /* Barra de ações (só na tela) */
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .acoes a, .acoes button { font: 600 14px var(--fonte-texto); border-radius: 6px; padding: 8px 14px; cursor: pointer; text-decoration: none; border: 1px solid rgba(255,255,255,.4); }
+  .acoes button { background: var(--laranja); color: #fff; border-color: transparent; }
+  .acoes a { background: transparent; color: #fff; }
+  .acoes a:hover, .acoes button:hover, .acoes a:focus-visible, .acoes button:focus-visible { filter: brightness(1.1); outline: 2px solid #fff; outline-offset: 2px; }
+  .timbrado-impresso { display: none; }
+
+  @media print {
+    @page { size: A4; margin: 14mm 14mm 16mm; }
+    :root { --bg: #fff; --papel: #fff; --tinta: #1b2333; --suave: #5b6578; --linha: #cfd6e0; --marinho: #16264a;
+      --laranja: #e8761a; --laranja-fundo: #fff4ea; --azul-fundo: #eef3fb; --ok: #1e8a4c; --ok-fundo: #eaf7ef; color-scheme: light; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-size: 11pt; background: #fff; }
+    .acoes, nav.indice { display: none !important; }
+    .timbrado-impresso { display: block; margin: 0 0 6mm; }
+    .timbrado-impresso img { width: 100%; height: auto; display: block; }
+    .capa { background: #fff !important; color: var(--marinho); }
+    .capa-dentro { padding: 0 0 4mm; }
+    .capa .selo { border-color: var(--linha); color: var(--suave); }
+    .capa p { color: var(--suave); }
+    .pagina { display: block; padding: 0; }
+    main { display: block; }
+    section { border: 0; border-radius: 0; padding: 0; margin: 0 0 8mm; break-inside: auto; }
+    section > h2 { break-after: avoid; }
+    .passos > li, .ramo, .nota, details, tr { break-inside: avoid; }
+    .tabela { overflow: visible; }
+    table { min-width: 0; }
+    details { border: 0; padding: 0; background: none; }
+    summary { list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    .rodape { display: none; }
+  }
+
+  @media (max-width: 860px) {
+    .pagina { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    nav.indice { position: static; background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; padding: 14px; }
+    nav.indice ol { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+    section { padding: 20px 16px; }
+  }
+</style>
+
+</head>
+<body>
+<div class="timbrado-impresso"><img src="/timbrado-cabecalho.png" alt="Integrativa Imobiliária"></div>
+<header class="capa">
+  <div class="capa-dentro">
+    <span class="selo">Versão do painel: V41</span>
+    <h1>Manual do Operador · Integrativa Desocupação</h1>
+    <p>Como acompanhar cada desocupação, do aviso do locatário à rescisão no administrativo: o que registrar, quais documentos emitir e quais prazos controlar.</p>
+    <div class="acoes">
+      <button type="button" id="btnImprimir">🖨️ Imprimir / Salvar PDF</button>
+      <a href="/">← Voltar ao painel</a>
+    </div>
+    <div class="faixa"></div>
+  </div>
+</header>
+
+<div class="pagina">
+  <nav class="indice" aria-label="Índice">
+    <div class="rotulo">Neste manual</div>
+    <ol>
+      <li><a href="#acesso">1. Acesso ao sistema</a></li>
+      <li><a href="#abas">2. As abas do painel</a></li>
+      <li><a href="#fluxo">3. Passo a passo da desocupação</a></li>
+      <li><a href="#chaves">4. Controle de chaves</a></li>
+      <li><a href="#reparos">5. Reparos e orçamentos</a></li>
+      <li><a href="#rescisao">6. Finalização e rescisão</a></li>
+      <li><a href="#quadro">7. Quadro Kanban</a></li>
+      <li><a href="#dashboard">8. Dashboard</a></li>
+      <li><a href="#prazos">9. Prazos controlados</a></li>
+      <li><a href="#documentos">10. Documentos emitidos</a></li>
+      <li><a href="#relatorios">11. Relatórios</a></li>
+      <li><a href="#duvidas">12. Dúvidas e problemas</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <!-- 1 -->
+    <section id="acesso">
+      <h2><span class="num">1</span>Acesso ao sistema</h2>
+      <p class="intro">Cada pessoa tem o próprio login. Tudo o que você registra fica gravado com o seu nome.</p>
+      <ul>
+        <li>Abra o endereço do painel no navegador (Chrome ou Edge) e entre com seu <strong>e-mail</strong> e <strong>senha</strong>.</li>
+        <li>No primeiro acesso, o sistema pede para você criar a sua própria senha (mínimo de 8 caracteres).</li>
+        <li>Para trocar a senha depois, use o botão <span class="botao">🔑</span> no topo. Para sair, <span class="botao">Sair</span>.</li>
+        <li>Esqueceu a senha? Peça a um administrador para redefinir em <span class="aba">⚙️ Configurações</span>.</li>
+        <li>Este manual abre a qualquer momento pelo botão <span class="botao">❓ Ajuda</span> no topo do painel.</li>
+      </ul>
+      <div class="nota dica"><b class="tag">Dica</b><p>Quem registra a comunicação do locatário passa a ser o <strong>responsável</strong> pelo contrato, a não ser que outra pessoa seja escolhida no campo “Responsável pela ação”.</p></div>
+    </section>
+
+    <!-- 2 -->
+    <section id="abas">
+      <h2><span class="num">2</span>As abas do painel</h2>
+      <p class="intro">O painel tem cinco abas no topo.</p>
+      <div class="tabela"><table>
+        <thead><tr><th>Aba</th><th>Para que serve</th></tr></thead>
+        <tbody>
+          <tr><td><span class="aba">📊 Dashboard</span></td><td>Visão do dia: onde estão as desocupações, atrasos, chaves fora da imobiliária, agenda da semana, próximas ações e comunicados por mês.</td></tr>
+          <tr><td><span class="aba">🏠 Contratos</span></td><td>Lista de contratos em <span class="botao">☰ Tabela</span> ou <span class="botao">▦ Quadro</span> (Kanban). Aqui você cadastra, importa a planilha da Superlógica, busca e edita.</td></tr>
+          <tr><td><span class="aba">📈 Operacional</span></td><td>Métricas do mês: comunicações, dias médios até finalizar, reparos e custo médio.</td></tr>
+          <tr><td><span class="aba">📄 Relatórios</span></td><td>Relatórios prontos para imprimir ou salvar em PDF, no papel timbrado.</td></tr>
+          <tr><td><span class="aba">⚙️ Configurações</span></td><td>Usuários do sistema (somente administradores) e logo.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- 3 -->
+    <section id="fluxo">
+      <h2><span class="num">3</span>Passo a passo da desocupação</h2>
+      <p class="intro">Esta é a ordem real do trabalho. Cada passo diz quem faz, o que registrar no sistema e qual documento sai.</p>
+
+      <ol class="passos">
+        <li>
+          <div class="quem">Operador</div>
+          <h4>Cadastrar o contrato</h4>
+          <ul>
+            <li>Na aba <span class="aba">🏠 Contratos</span>, clique em <span class="botao">➕ Novo Contrato</span>, ou use <span class="botao">📥 Importar planilha</span> com o relatório de contratos ativos exportado da Superlógica (.xlsx ou .csv). Na importação, marque só os contratos que vão desocupar.</li>
+            <li>Preencha contrato, locatário, endereço e o <strong>tipo de desocupação</strong>: <em>Comum</em> (o locatário comunicou) ou <em>Despejo</em> (jurídico).</li>
+          </ul>
+        </li>
+        <li>
+          <div class="quem">Operador · locatário</div>
+          <h4>Registrar a comunicação e agendar a vistoria</h4>
+          <ul>
+            <li>Clique no contrato para abrir a edição. Informe a data da <strong>Comunicação Inquilino</strong> e o <strong>Agendamento Vistoria</strong> (data e horário). Clique em <span class="botao">💾 Salvar</span>.</li>
+            <li>Ao salvar a comunicação, o sistema oferece gerar o termo na hora. Você também pode usar <span class="botao">📄 Termo de desocupação (PDF)</span> ou <span class="botao">📝 Termo (Word)</span>.</li>
+            <li>O termo dá ciência da vistoria (data e horário) e do <strong>aviso prévio de 30 dias</strong>. O locatário assina e informa o CPF à mão.</li>
+          </ul>
+          <span class="doc">📄 Termo de desocupação</span>
+        </li>
+        <li>
+          <div class="quem">Locatário → imobiliária</div>
+          <h4>Receber as chaves do locatário</h4>
+          <ul>
+            <li>O locatário traz as chaves no dia da vistoria ou antes.</li>
+            <li>Clique em <span class="botao">🔑 Recebi as chaves</span> (no cartão, nas próximas ações ou no controle de chaves). Confira a quantidade de chaves, controles e tags e clique em <span class="botao">💾 Registrar e gerar recibo</span>.</li>
+          </ul>
+          <span class="doc">📄 Recibo de entrega de chaves</span>
+        </li>
+        <li>
+          <div class="quem">Imobiliária → vistoriador</div>
+          <h4>Vistoriador retira as chaves</h4>
+          <ul>
+            <li>Registre <em>Vistoriador retirou as chaves</em> com o nome do vistoriador. O cartão vai para <strong>🔍 Em vistoria</strong>.</li>
+          </ul>
+          <span class="doc">📄 Recibo de retirada de chaves</span> <span class="prazo">⏱ Devolver em até 1 dia</span>
+        </li>
+        <li>
+          <div class="quem">Vistoriador → imobiliária</div>
+          <h4>Vistoriador devolve as chaves e informa o resultado</h4>
+          <ul>
+            <li>Registre <em>Vistoriador devolveu as chaves</em> e marque <strong>✅ Sem reparos</strong> ou <strong>🔧 Com reparos</strong>.</li>
+            <li>Com reparos, informe a data em que o <strong>laudo foi enviado ao locatário</strong> (se ainda não enviou, registre depois pelo botão <span class="botao">📄 Registrar envio do laudo</span>).</li>
+          </ul>
+          <span class="doc">📄 Recibo de devolução de chaves</span>
+        </li>
+        <li>
+          <div class="quem">Depende do resultado da vistoria</div>
+          <h4>Seguir o caminho certo</h4>
+          <div class="ramos">
+            <div class="ramo">
+              <h5>✅ Sem reparos</h5>
+              <p>O cartão vai para <strong>Pronto para finalizar</strong>. Clique em <span class="botao">✅ Finalizar</span> (veja a seção 6).</p>
+            </div>
+            <div class="ramo">
+              <h5>🔧 Com reparos · locatário faz</h5>
+              <ol>
+                <li>Envie o laudo. O locatário tem <strong>2 dias</strong> para retirar as chaves.</li>
+                <li>Se ele retirar: registre <em>Locatário retirou as chaves para reparos</em> e entregue o <strong>comprovante</strong>. Ele tem <strong>5 dias</strong> para devolver.</li>
+                <li>Quando devolver: registre <em>Locatário devolveu as chaves</em>. Faça a vistoria de conferência (vistoriador retira e devolve de novo) ou finalize.</li>
+              </ol>
+            </div>
+            <div class="ramo">
+              <h5>💰 Locatário não fez, ou é despejo</h5>
+              <p>Clique em <span class="botao">💰 Locatário não retirou → orçamentos com prestador</span>. No despejo isso acontece sozinho. Siga a seção 5.</p>
+            </div>
+          </div>
+        </li>
+        <li>
+          <div class="quem">Operador · administrativo</div>
+          <h4>Finalizar e encaminhar para a rescisão</h4>
+          <ul>
+            <li>Com as chaves na imobiliária e sem reparos em aberto, clique em <span class="botao">✅ Finalizar</span>. O contrato vai automaticamente para o administrativo (seção 6).</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 4 -->
+    <section id="chaves">
+      <h2><span class="num">4</span>Controle de chaves</h2>
+      <p class="intro">Toda vez que as chaves mudam de mãos, registre no sistema e entregue o recibo para assinatura. Assim sempre se sabe com quem estão as chaves e desde quando.</p>
+
+      <h3>Como registrar uma movimentação</h3>
+      <ol>
+        <li>Abra o contrato e clique em <span class="botao">🔑 Movimentar chaves / recibos</span>. No quadro, os cartões das colunas de chaves abrem essa janela direto.</li>
+        <li>O topo mostra <strong>com quem estão as chaves</strong> e há quantos dias. O campo <em>O que aconteceu?</em> já vem com o próximo passo sugerido e só mostra opções possíveis.</li>
+        <li>Confira data e hora, o <strong>nome</strong> de quem retira ou devolve e as quantidades de <strong>chaves, controles e tags</strong>. Use a observação para detalhes (ex.: “chave do portão com defeito”).</li>
+        <li>Clique em <span class="botao">💾 Registrar e gerar recibo</span>. O recibo abre no papel timbrado: imprima e colha as assinaturas.</li>
+      </ol>
+
+      <div class="tabela"><table>
+        <thead><tr><th>Movimentação</th><th>De → para</th><th>Documento</th><th>Prazo</th></tr></thead>
+        <tbody>
+          <tr><td>Locatário entregou as chaves</td><td>Locatário → imobiliária</td><td>Recibo de entrega de chaves</td><td class="n">–</td></tr>
+          <tr><td>Vistoriador retirou as chaves</td><td>Imobiliária → vistoriador</td><td>Recibo de retirada</td><td class="n">1 dia</td></tr>
+          <tr><td>Vistoriador devolveu as chaves</td><td>Vistoriador → imobiliária</td><td>Recibo de devolução</td><td class="n">–</td></tr>
+          <tr><td>Locatário retirou as chaves para reparos</td><td>Imobiliária → locatário</td><td>Comprovante de entrega de chaves para reparos</td><td class="n">5 dias</td></tr>
+          <tr><td>Locatário devolveu as chaves (após reparos)</td><td>Locatário → imobiliária</td><td>Recibo de devolução</td><td class="n">–</td></tr>
+          <tr><td>Prestador retirou as chaves</td><td>Imobiliária → prestador</td><td>Recibo de retirada</td><td class="n">2 dias</td></tr>
+          <tr><td>Prestador devolveu as chaves</td><td>Prestador → imobiliária</td><td>Recibo de devolução</td><td class="n">–</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Histórico, reimpressão e correção</h3>
+      <ul>
+        <li>Abaixo do formulário fica o <strong>📜 Histórico das chaves</strong>: data, nome, quantidades, quem registrou e o número de <strong>protocolo</strong> (ex.: CH-MX140XP0).</li>
+        <li>Para reimprimir qualquer recibo, clique em <span class="botao">🖨️ Recibo</span> no histórico.</li>
+        <li>Registrou errado? Use <span class="botao">↩️</span> na última movimentação para desfazer. Só a última pode ser desfeita, e o recibo impresso dela perde a validade.</li>
+      </ul>
+      <div class="nota atencao"><b class="tag">Atenção</b><p>O sistema não aceita registros fora de ordem. Exemplo: o vistoriador não pode retirar chaves que ainda estão com o locatário. Se a opção que você procura não aparece, registre antes o passo que falta.</p></div>
+    </section>
+
+    <!-- 5 -->
+    <section id="reparos">
+      <h2><span class="num">5</span>Reparos e orçamentos</h2>
+      <p class="intro">Quando o locatário não faz os reparos, ou em caso de despejo, a imobiliária escolhe prestadores, faz os orçamentos e encaminha para quem vai pagar.</p>
+      <ol>
+        <li>O cartão vai para <strong>💰 Orçamentos</strong>. Clique nele para abrir a janela de orçamentos.</li>
+        <li>Confira a <strong>garantia</strong> do contrato (seguro-fiança, garantidora, caução etc.) e salve. Ela define para quem os orçamentos vão.</li>
+        <li>Use <span class="botao">📝 Gerar modelo de orçamento (Word)</span> e envie ao prestador para ele passar para o papel timbrado dele e assinar.</li>
+        <li>Cadastre cada orçamento em <span class="botao">➕ Adicionar orçamento</span>. O <strong>mínimo é 2</strong>. Anexe o arquivo (vai para a pasta do imóvel no Google Drive) ou cole o link.</li>
+        <li>Marque o orçamento escolhido com <span class="botao">⭐ Escolher</span>.</li>
+        <li>Registre o <strong>encaminhamento</strong>: seguradora (Porto Seguro, Pottencial), garantidora (Loft, Garantix), jurídico ou proprietário; data de envio e situação (aguardando, aprovado, negado, pago).</li>
+        <li>Clique em <span class="botao">📤 Enviar orçamentos ao administrativo</span> para o administrativo já ir preparando a rescisão.</li>
+        <li>Aprovado: o cartão vai para <strong>🛠️ Em reparo</strong>. Registre <em>Prestador retirou as chaves</em> (prazo de 2 dias) e, depois, <em>Prestador devolveu as chaves</em>. O sistema pergunta se os reparos foram concluídos.</li>
+      </ol>
+      <div class="nota dica"><b class="tag">Dica</b><p>O prestador pode precisar das chaves mais de uma vez (para orçar e depois para executar). Registre cada retirada e devolução: cada uma gera o seu recibo.</p></div>
+    </section>
+
+    <!-- 6 -->
+    <section id="rescisao">
+      <h2><span class="num">6</span>Finalização e rescisão</h2>
+      <p class="intro">Ao finalizar, o contrato vai automaticamente para o administrativo, que acompanha a rescisão por um checklist.</p>
+      <ul>
+        <li>Clique em <span class="botao">✅ Finalizar</span> no cartão (coluna Pronto para finalizar) ou marque “Desocupação Finalizada: SIM” na edição.</li>
+        <li>O administrativo abre o contrato na coluna <strong>📤 Rescisão</strong> e marca as cinco etapas: <strong>transferência de água e energia</strong>, <strong>cálculo de débitos</strong>, <strong>desconto de reparos</strong>, <strong>caução / garantia</strong> e <strong>termo de rescisão assinado</strong>.</li>
+        <li>Com as cinco marcadas, o contrato vai para <strong>🏁 Encerrados</strong>.</li>
+      </ul>
+    </section>
+
+    <!-- 7 -->
+    <section id="quadro">
+      <h2><span class="num">7</span>Quadro Kanban</h2>
+      <p class="intro">Na aba Contratos, clique em <span class="botao">▦ Quadro</span>. Cada contrato é um cartão e fica na coluna da etapa em que está.</p>
+      <div class="tabela"><table>
+        <thead><tr><th>Coluna</th><th>Quando o contrato está aqui</th><th>Botão do cartão</th></tr></thead>
+        <tbody>
+          <tr><td><span class="cor" style="background:#95a5a6"></span>📨 Comunicar inquilino</td><td>Ainda sem data de comunicação.</td><td>📨 Comunicar</td></tr>
+          <tr><td><span class="cor" style="background:#3498db"></span>📅 Vistoria</td><td>Comunicado, aguardando a vistoria. Se as chaves já foram entregues, aguardando o vistoriador retirar.</td><td>📅 Agendar · 🔑 Vistoriador retirou</td></tr>
+          <tr><td><span class="cor" style="background:#f39c12"></span>🔑 Aguardando chaves</td><td>A data da vistoria passou e o locatário ainda não entregou as chaves.</td><td>🔑 Recebi as chaves</td></tr>
+          <tr><td><span class="cor" style="background:#2980b9"></span>🔍 Em vistoria</td><td>As chaves estão com o vistoriador.</td><td>🔑 Devolveu</td></tr>
+          <tr><td><span class="cor" style="background:#e67e22"></span>🧰 Reparos pelo locatário</td><td>Vistoria com reparos: laudo enviado, locatário com as chaves fazendo os reparos, ou chaves devolvidas aguardando conferência.</td><td>🔑 Chaves · ✅ Finalizar</td></tr>
+          <tr><td><span class="cor" style="background:#d35400"></span>💰 Orçamentos</td><td>Orçamentos com prestador (mínimo 2) e encaminhamento.</td><td>💰 Orçamentos</td></tr>
+          <tr><td><span class="cor" style="background:#e74c3c"></span>🛠️ Em reparo</td><td>Reparo aprovado em execução, ou chaves com o prestador.</td><td>✅ Reparo concluído</td></tr>
+          <tr><td><span class="cor" style="background:#27ae60"></span>✅ Pronto para finalizar</td><td>Chaves na imobiliária e nada pendente.</td><td>✅ Finalizar</td></tr>
+          <tr><td><span class="cor" style="background:#8e44ad"></span>📤 Rescisão (Administrativo)</td><td>Finalizado, com a rescisão em andamento.</td><td>📋 Rescisão</td></tr>
+          <tr><td><span class="cor" style="background:#2c5aa0"></span>🏁 Encerrados</td><td>Rescisão concluída.</td><td>📋 Ver</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Como mover um cartão</h3>
+      <ul>
+        <li><strong>Arraste</strong> o cartão com o mouse até outra coluna, ou use o menu <span class="botao">⇄</span> do cartão (funciona também no celular).</li>
+        <li>Movimentos que envolvem chaves abrem o controle de chaves já no passo certo. Movimentos que dependem de datas abrem a edição do contrato.</li>
+        <li>O número no canto do cartão (ex.: <strong>12d</strong>) mostra há quantos dias o locatário comunicou. Fica laranja acima de 30 dias e vermelho acima de 45.</li>
+        <li>Quando há prazo de chaves correndo, o cartão mostra com quem estão e fica vermelho se o prazo venceu.</li>
+      </ul>
+    </section>
+
+    <!-- 8 -->
+    <section id="dashboard">
+      <h2><span class="num">8</span>Dashboard</h2>
+      <p class="intro">Comece o dia por aqui. Clicar em qualquer número ou item abre a lista de contratos já filtrada.</p>
+      <div class="tabela"><table>
+        <thead><tr><th>Bloco</th><th>O que mostra</th></tr></thead>
+        <tbody>
+          <tr><td>🧭 Onde estão as desocupações</td><td>Quantos contratos há em cada etapa do quadro, mais os totais: em andamento, despejos, encerrados e total.</td></tr>
+          <tr><td>🚨 Atrasos e pendências</td><td>Contadores de cada tipo de atraso (veja a seção 9). O que está em dia aparece com ✓ verde.</td></tr>
+          <tr><td>🔑 Chaves fora da imobiliária</td><td>Imóveis com chaves com vistoriador, locatário (reparos) ou prestador, com quem está e há quantos dias. Vermelho = prazo vencido.</td></tr>
+          <tr><td>📅 Agenda da semana</td><td>Vistorias (com horário) e entregas de chaves previstas para os próximos 7 dias.</td></tr>
+          <tr><td>📌 Próximas ações</td><td>Lista do que fazer hoje e nos próximos dias, com o botão da ação ao lado.</td></tr>
+          <tr><td>📨 Comunicados por mês</td><td>Quantos locatários comunicaram desocupação nos últimos 6 meses e a comparação com o mês anterior.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- 9 -->
+    <section id="prazos">
+      <h2><span class="num">9</span>Prazos controlados</h2>
+      <p class="intro">Quando um prazo vence, o contrato aparece em Atrasos e pendências no dashboard e o cartão fica vermelho.</p>
+      <div class="tabela"><table>
+        <thead><tr><th>Situação</th><th>Prazo</th><th>Contado a partir de</th></tr></thead>
+        <tbody>
+          <tr><td>Aviso prévio do locatário</td><td class="n">30 dias</td><td>Data da comunicação</td></tr>
+          <tr><td>Agendar a vistoria</td><td class="n">7 dias</td><td>Data da comunicação</td></tr>
+          <tr><td>Vistoriador devolver as chaves</td><td class="n">1 dia</td><td>Retirada pelo vistoriador</td></tr>
+          <tr><td>Locatário retirar as chaves para reparos</td><td class="n">2 dias</td><td>Envio do laudo</td></tr>
+          <tr><td>Locatário fazer os reparos e devolver</td><td class="n">5 dias</td><td>Retirada pelo locatário</td></tr>
+          <tr><td>Prestador devolver as chaves</td><td class="n">2 dias</td><td>Retirada pelo prestador</td></tr>
+          <tr><td>Resposta da seguradora / garantidora</td><td class="n">7 dias</td><td>Envio dos orçamentos</td></tr>
+          <tr><td>Rescisão no administrativo</td><td class="n">30 dias</td><td>Encaminhamento ao administrativo</td></tr>
+          <tr><td>Desocupação inteira (alerta)</td><td class="n">45 dias</td><td>Data da comunicação</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- 10 -->
+    <section id="documentos">
+      <h2><span class="num">10</span>Documentos emitidos</h2>
+      <p class="intro">Todos saem no papel timbrado da Integrativa, com cabeçalho, rodapé e marca d’água.</p>
+      <div class="tabela"><table>
+        <thead><tr><th>Documento</th><th>Onde gerar</th><th>Quem assina</th></tr></thead>
+        <tbody>
+          <tr><td>Termo de desocupação (PDF ou Word)</td><td>Edição do contrato</td><td>Locatário e responsável da imobiliária</td></tr>
+          <tr><td>Recibos e comprovantes de chaves (7 tipos)</td><td>🔑 Movimentar chaves / recibos</td><td>Quem entrega e quem recebe</td></tr>
+          <tr><td>Modelo de orçamento (Word)</td><td>Janela de orçamentos</td><td>Prestador, no papel timbrado dele</td></tr>
+          <tr><td>Relatórios</td><td>Aba Relatórios e Dashboard</td><td>–</td></tr>
+        </tbody>
+      </table></div>
+      <div class="nota dica"><b class="tag">Dica</b><p>Os documentos abrem numa janela de impressão. Para ter o arquivo, escolha <strong>Salvar como PDF</strong> no destino da impressão.</p></div>
+    </section>
+
+    <!-- 11 -->
+    <section id="relatorios">
+      <h2><span class="num">11</span>Relatórios</h2>
+      <p class="intro">Na aba <span class="aba">📄 Relatórios</span>, cada relatório tem o botão <span class="botao">📄 Gerar PDF</span>.</p>
+      <ul>
+        <li>Desocupações em andamento</li>
+        <li>Chaves entregues</li>
+        <li>Imóveis finalizados</li>
+        <li>Imóveis em manutenção</li>
+        <li>Vistorias próximas</li>
+        <li>Rescisões no administrativo</li>
+      </ul>
+      <p>No <span class="aba">📊 Dashboard</span>, o botão <span class="botao">📄 Gerar Relatório PDF</span> gera o relatório geral de todos os contratos.</p>
+    </section>
+
+    <!-- 12 -->
+    <section id="duvidas">
+      <h2><span class="num">12</span>Dúvidas e problemas</h2>
+      <div class="faq">
+        <details>
+          <summary>O recibo ou o relatório não abriu.</summary>
+          <p>O navegador bloqueou a janela. Clique no aviso de pop-up bloqueado na barra de endereço e escolha “Sempre permitir pop-ups deste site”. Depois reimprima pelo botão 🖨️ Recibo no histórico das chaves.</p>
+        </details>
+        <details>
+          <summary>Registrei uma movimentação de chaves errada.</summary>
+          <p>Abra o controle de chaves do contrato e clique em ↩️ na última movimentação. Depois registre a correta. Descarte o recibo impresso do registro desfeito.</p>
+        </details>
+        <details>
+          <summary>A opção que preciso não aparece em “O que aconteceu?”.</summary>
+          <p>O sistema só mostra o que é possível a partir de quem está com as chaves. Veja no topo da janela com quem elas estão e registre antes o passo que falta.</p>
+        </details>
+        <details>
+          <summary>Arrastei o cartão e ele voltou para a coluna.</summary>
+          <p>Alguns movimentos pedem uma informação antes (uma data, uma movimentação de chaves, os orçamentos). O sistema abre a janela certa: preencha e salve que o cartão muda de coluna.</p>
+        </details>
+        <details>
+          <summary>O painel está diferente do que este manual descreve.</summary>
+          <p>Seu navegador pode estar com a versão antiga guardada. Aperte Ctrl+F5. A versão aparece no selo ao lado do nome do sistema, no topo.</p>
+        </details>
+        <details>
+          <summary>Esqueci minha senha.</summary>
+          <p>Peça a um administrador para redefinir em ⚙️ Configurações. Você entra com a senha temporária e o sistema pede para criar a sua.</p>
+        </details>
+      </div>
+      <p class="rodape">Integrativa Negócios Imobiliários · Manual referente à versão V41 do painel</p>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Na impressão, abre todas as perguntas para que saiam no PDF
+  var abertasAntes = [];
+  window.addEventListener('beforeprint', function () {
+    abertasAntes = [];
+    document.querySelectorAll('details').forEach(function (d) { abertasAntes.push(d.open); d.open = true; });
+  });
+  window.addEventListener('afterprint', function () {
+    document.querySelectorAll('details').forEach(function (d, i) { d.open = !!abertasAntes[i]; });
+  });
+  document.getElementById('btnImprimir').addEventListener('click', function () { window.print(); });
+</script>
+</body>
+</html>

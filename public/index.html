@@ -954,6 +954,8 @@
     .usuario-nome { font-size: 13px; font-weight: bold; white-space: nowrap; }
     .btn-sair { background: rgba(255,255,255,0.2); padding: 8px 12px; font-size: 13px; }
     .btn-sair:hover { background: rgba(255,255,255,0.35); }
+    .btn-ajuda { background: rgba(255,255,255,0.2); color: #fff; text-decoration: none; padding: 8px 12px; font-size: 13px; font-weight: bold; border-radius: 5px; white-space: nowrap; }
+    .btn-ajuda:hover, .btn-ajuda:focus-visible { background: rgba(255,255,255,0.35); }
     .usuarios-painel {
       background: #fff;
       padding: 20px;
@@ -1145,7 +1147,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V41 🔑 Controle de chaves</div>
+    <div class="version-badge">V41.1 ❓ Manual</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1155,6 +1157,7 @@
         <button class="tab-btn" data-aba="configuracoes" onclick="mudarAba('configuracoes')">⚙️ Configurações</button>
       </div>
       <button class="theme-toggle" onclick="toggleDarkMode()">🌙</button>
+      <a class="btn-ajuda" href="/manual.html" target="_blank" rel="noopener" title="Manual do operador (abre em outra aba)">❓ Ajuda</a>
       <div class="usuario-area">
         <span id="usuarioNome" class="usuario-nome"></span>
         <button type="button" class="theme-toggle" title="Trocar minha senha" onclick="abrirModalSenha(false)">🔑</button>
