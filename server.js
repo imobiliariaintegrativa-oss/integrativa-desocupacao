@@ -110,6 +110,21 @@ const contractSchema = new mongoose.Schema({
     observacoes: String
   },
   pastaDrive: { id: String, url: String },
+  // V41: controle de chaves — cada vez que as chaves mudam de mãos, com recibo
+  movimentacoesChaves: [{
+    tipo: { type: String, enum: ['entrega-locatario', 'retirada-vistoriador', 'devolucao-vistoriador', 'retirada-locatario', 'devolucao-locatario', 'retirada-prestador', 'devolucao-prestador'] },
+    data: Date,            // momento da entrega/retirada (com hora)
+    pessoa: String,        // quem entregou ou retirou (locatário, vistoriador ou prestador)
+    chaves: { type: Number, default: 0 },
+    controles: { type: Number, default: 0 },
+    tags: { type: Number, default: 0 },
+    resultado: { type: String, enum: ['sem-reparos', 'com-reparos', null], default: null }, // devolução do vistoriador
+    observacao: String,
+    usuario: String,       // quem registrou no sistema
+    protocolo: String,
+    registradoEm: { type: Date, default: Date.now }
+  }],
+  laudoEnviadoEm: Date,    // V41: laudo da vistoria enviado ao locatário (prazo de 2 dias para retirar as chaves)
   dataCriacao: { type: Date, default: Date.now },
   dataAtualizacao: { type: Date, default: Date.now }
 });
@@ -598,6 +613,7 @@ app.put('/api/contracts/:id', async (req, res) => {
     if (req.body.garantiaEmpresa !== undefined) contrato.garantiaEmpresa = String(req.body.garantiaEmpresa || '').trim();
     if (req.body.faseReparo !== undefined) contrato.faseReparo = req.body.faseReparo || null;
     else if (req.body.statusImovel === 'em-reparo') entrarEmOrcamentos(contrato);
+    if (req.body.laudoEnviadoEm !== undefined) contrato.laudoEnviadoEm = req.body.laudoEnviadoEm || undefined; // V41
     contrato.dataAtualizacao = new Date();
 
     await contrato.save();
@@ -779,6 +795,119 @@ app.put('/api/contracts/:id/rescisao', async (req, res) => {
     atualizarConclusaoRescisao(contrato);
     contrato.dataAtualizacao = new Date();
 
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// ===== CONTROLE DE CHAVES (V41) =====
+// De quem para quem vão as chaves em cada tipo de movimentação
+const MOV_CHAVES = {
+  'entrega-locatario': { de: 'locatario', para: 'imobiliaria' },
+  'retirada-vistoriador': { de: 'imobiliaria', para: 'vistoriador' },
+  'devolucao-vistoriador': { de: 'vistoriador', para: 'imobiliaria' },
+  'retirada-locatario': { de: 'imobiliaria', para: 'locatario' },
+  'devolucao-locatario': { de: 'locatario', para: 'imobiliaria' },
+  'retirada-prestador': { de: 'imobiliaria', para: 'prestador' },
+  'devolucao-prestador': { de: 'prestador', para: 'imobiliaria' }
+};
+const NOMES_POSSE = { locatario: 'o locatário', imobiliaria: 'a imobiliária', vistoriador: 'o vistoriador', prestador: 'o prestador' };
+
+// Com quem estão as chaves agora (contratos antigos, sem histórico, usam o status das chaves)
+function posseChaves(contrato) {
+  const movs = contrato.movimentacoesChaves || [];
+  const ultima = movs[movs.length - 1];
+  if (ultima) return MOV_CHAVES[ultima.tipo].para;
+  return contrato.statusChaves === 'recebidas' ? 'imobiliaria' : 'locatario';
+}
+
+function quantidade(v) {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 999) : 0;
+}
+
+app.post('/api/contracts/:id/chaves', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    const regra = MOV_CHAVES[b.tipo];
+    if (!regra) return res.status(400).json({ sucesso: false, erro: 'Tipo de movimentação inválido' });
+
+    const movs = contrato.movimentacoesChaves || [];
+    const ultima = movs[movs.length - 1];
+    const posse = posseChaves(contrato);
+    if (posse !== regra.de) {
+      return res.status(400).json({ sucesso: false, erro: `As chaves estão com ${NOMES_POSSE[posse]}, não com ${NOMES_POSSE[regra.de]}` });
+    }
+    // Locatário: a primeira entrega é "entrega"; depois de retirar para reparos, é "devolução"
+    if (b.tipo === 'entrega-locatario' && movs.some(m => m.tipo === 'entrega-locatario')) {
+      return res.status(400).json({ sucesso: false, erro: 'A entrega das chaves pelo locatário já foi registrada' });
+    }
+    if (b.tipo === 'devolucao-locatario' && !(ultima && ultima.tipo === 'retirada-locatario')) {
+      return res.status(400).json({ sucesso: false, erro: 'Registre antes a retirada das chaves pelo locatário' });
+    }
+
+    const data = b.data ? new Date(b.data) : new Date();
+    if (isNaN(data)) return res.status(400).json({ sucesso: false, erro: 'Data inválida' });
+    const mov = {
+      tipo: b.tipo,
+      data,
+      pessoa: String(b.pessoa || '').trim().slice(0, 120),
+      chaves: quantidade(b.chaves),
+      controles: quantidade(b.controles),
+      tags: quantidade(b.tags),
+      resultado: b.tipo === 'devolucao-vistoriador' ? (['sem-reparos', 'com-reparos'].includes(b.resultado) ? b.resultado : null) : null,
+      observacao: String(b.observacao || '').trim().slice(0, 500),
+      usuario: req.usuario ? req.usuario.nome : '',
+      protocolo: `CH-${Date.now().toString(36).toUpperCase()}`
+    };
+    if (['vistoriador', 'prestador'].includes(regra.para) || ['vistoriador', 'prestador'].includes(regra.de)) {
+      if (!mov.pessoa) return res.status(400).json({ sucesso: false, erro: `Informe o nome do ${regra.para === 'imobiliaria' ? regra.de : regra.para}` });
+    }
+    if (!mov.pessoa && (regra.de === 'locatario' || regra.para === 'locatario')) mov.pessoa = contrato.locatario || '';
+    if (mov.chaves + mov.controles + mov.tags === 0) {
+      return res.status(400).json({ sucesso: false, erro: 'Informe a quantidade de chaves, controles ou tags' });
+    }
+    if (b.tipo === 'devolucao-vistoriador' && !mov.resultado) {
+      return res.status(400).json({ sucesso: false, erro: 'Informe se a vistoria apontou reparos' });
+    }
+
+    contrato.movimentacoesChaves.push(mov);
+    // Efeitos no contrato
+    if (b.tipo === 'entrega-locatario') contrato.statusChaves = 'recebidas';
+    if (b.tipo === 'retirada-vistoriador') { contrato.dataRetiradaChaves = data; contrato.nomeVistoriador = mov.pessoa; }
+    if (b.tipo === 'devolucao-vistoriador') {
+      contrato.dataDevolucaoChaves = data;
+      if (mov.resultado === 'com-reparos') {
+        // Despejo: não há locatário para fazer os reparos — vai direto para os orçamentos com prestador
+        if (contrato.tipoDesocupacao === 'despejo') entrarEmOrcamentos(contrato);
+        else if (b.laudoEnviadoEm) contrato.laudoEnviadoEm = new Date(b.laudoEnviadoEm);
+      }
+    }
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.status(201).json({ sucesso: true, contrato, movimentacao: contrato.movimentacoesChaves[contrato.movimentacoesChaves.length - 1] });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// Desfaz a última movimentação (registro feito por engano)
+app.delete('/api/contracts/:id/chaves/:mid', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const movs = contrato.movimentacoesChaves || [];
+    const ultima = movs[movs.length - 1];
+    if (!ultima || String(ultima._id) !== String(req.params.mid)) {
+      return res.status(400).json({ sucesso: false, erro: 'Só é possível desfazer a última movimentação' });
+    }
+    if (ultima.tipo === 'entrega-locatario') contrato.statusChaves = 'pendente';
+    ultima.deleteOne();
+    contrato.dataAtualizacao = new Date();
     await contrato.save();
     res.json({ sucesso: true, contrato });
   } catch (erro) {
