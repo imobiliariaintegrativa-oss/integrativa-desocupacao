@@ -672,6 +672,73 @@
     body.dark-mode .acao-titulo { color: #ecf0f1; }
     body.dark-mode .acao-botoes .btn-leve { background: #4a4a4a; color: #ecf0f1; }
 
+    /* ===== DASHBOARD V40: funil, atrasos, agenda, comunicados ===== */
+    .dash-bloco { border: 1px solid #e3e8ef; border-radius: 10px; padding: 16px 18px; margin-bottom: 20px; background: #fbfcfe; }
+    .dash-bloco h2 { font-size: 16px; color: var(--dark); margin: 0 0 12px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .dash-bloco h2 small { font-size: 12px; font-weight: normal; color: #7f8c8d; }
+    .dash-resumo { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .dash-chip { background: #fff; border: 1px solid #e3e8ef; border-radius: 16px; padding: 5px 12px; font-size: 12px; color: #555; cursor: pointer; }
+    .dash-chip b { color: var(--dark); font-size: 14px; margin-left: 3px; }
+    .dash-chip:hover { border-color: var(--primary); }
+    .funil { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .funil-etapa { position: relative; background: #fff; border: 1px solid #e3e8ef; border-top: 4px solid var(--cor); border-radius: 6px; padding: 10px 8px; text-align: center; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+    .funil-etapa:hover { transform: translateY(-2px); box-shadow: 0 3px 10px rgba(0,0,0,.08); }
+    .funil-etapa .n { font-size: 26px; font-weight: bold; color: var(--cor); line-height: 1.1; }
+    .funil-etapa .t { font-size: 11px; color: #555; margin-top: 4px; line-height: 1.25; }
+    .funil-etapa.zero { opacity: .55; }
+    .funil-etapa:not(:last-child)::after { content: '›'; position: absolute; right: -8px; top: 50%; transform: translateY(-50%); color: #b2bec3; font-size: 18px; z-index: 1; }
+    .atrasos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+    .atraso { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #e3e8ef; border-left: 4px solid #e74c3c; border-radius: 6px; padding: 9px 12px; cursor: pointer; }
+    .atraso .n { font-size: 22px; font-weight: bold; color: #c0392b; min-width: 28px; text-align: center; }
+    .atraso .t { font-size: 12px; color: #555; line-height: 1.3; }
+    .atraso.ok { border-left-color: #27ae60; cursor: default; opacity: .6; }
+    .atraso.ok .n { color: #27ae60; }
+    .atraso:not(.ok):hover { background: #fff5f5; }
+    .agenda { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .agenda-dia { background: #fff; border: 1px solid #e3e8ef; border-radius: 6px; min-height: 90px; display: flex; flex-direction: column; }
+    .agenda-dia.hoje { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+    .agenda-dia.fds { background: #f7f9fb; }
+    .agenda-cab { font-size: 11px; font-weight: bold; text-transform: uppercase; color: #7f8c8d; padding: 6px 8px; border-bottom: 1px solid #eef1f5; }
+    .agenda-dia.hoje .agenda-cab { color: var(--primary); }
+    .agenda-itens { padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+    .agenda-item { font-size: 11px; border-radius: 4px; padding: 4px 6px; cursor: pointer; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; }
+    .agenda-item.vistoria { background: #eaf2fb; border-left: 3px solid #3498db; }
+    .agenda-item.chaves { background: #fef5e7; border-left: 3px solid #f39c12; }
+    .agenda-item b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .agenda-vazio { font-size: 11px; color: #b2bec3; text-align: center; padding: 10px 0; }
+    .agenda-legenda { display: flex; gap: 14px; font-size: 11px; color: #7f8c8d; margin-top: 8px; }
+    .agenda-legenda span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+    .agenda-legenda .lv::before { background: #3498db; }
+    .agenda-legenda .lc::before { background: #f39c12; }
+    .comunic-grafico { display: flex; align-items: flex-end; gap: 10px; height: 150px; padding-top: 18px; }
+    .comunic-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; cursor: pointer; }
+    .comunic-barra { width: 100%; max-width: 64px; background: #a9c4e8; border-radius: 4px 4px 0 0; min-height: 3px; position: relative; transition: background .15s; }
+    .comunic-col.atual .comunic-barra { background: var(--primary); }
+    .comunic-col:hover .comunic-barra { background: #2c5aa0; }
+    .comunic-barra span { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-size: 12px; font-weight: bold; color: var(--dark); }
+    .comunic-mes { font-size: 11px; color: #7f8c8d; margin-top: 5px; text-transform: capitalize; }
+    .comunic-resumo { font-size: 13px; color: #555; margin-top: 10px; }
+    .comunic-resumo .sobe { color: #27ae60; font-weight: bold; }
+    .comunic-resumo .desce { color: #c0392b; font-weight: bold; }
+    .dash-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .dash-duas > .dash-bloco { margin-bottom: 20px; }
+    @media (max-width: 900px) {
+      .funil { grid-template-columns: repeat(4, 1fr); }
+      .funil-etapa::after { display: none; }
+      .agenda { grid-template-columns: 1fr; }
+      .agenda-dia { min-height: 0; }
+      .agenda-dia .agenda-vazio { display: none; }
+      .dash-duas { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) { .funil { grid-template-columns: repeat(2, 1fr); } }
+    body.dark-mode .dash-bloco { background: #2f2f2f; border-color: #444; }
+    body.dark-mode .dash-bloco h2, body.dark-mode .dash-chip b, body.dark-mode .comunic-barra span { color: #ecf0f1; }
+    body.dark-mode .funil-etapa, body.dark-mode .atraso, body.dark-mode .agenda-dia, body.dark-mode .dash-chip { background: #383838; border-color: #4a4a4a; }
+    body.dark-mode .funil-etapa .t, body.dark-mode .atraso .t, body.dark-mode .dash-chip, body.dark-mode .comunic-resumo { color: #ccc; }
+    body.dark-mode .agenda-dia.fds { background: #333; }
+    body.dark-mode .agenda-item.vistoria { background: #24384d; color: #ecf0f1; }
+    body.dark-mode .agenda-item.chaves { background: #4a3a1f; color: #ecf0f1; }
+
     /* ===== ETAPAS NA TABELA ===== */
     .etapas { display: flex; align-items: center; min-width: 150px; }
     .etapa {
@@ -1034,7 +1101,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V39 🖋️ Papel timbrado</div>
+    <div class="version-badge">V40 🧭 Novo dashboard</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1057,31 +1124,24 @@
     <div id="dashboard" class="tab-content active">
       <h2 class="section-title">📊 RESUMO DA DESOCUPAÇÃO <span class="sync-status synced" id="syncStatus">✅ Sincronizado</span></h2>
 
-      <div class="kpi-grid">
-        <div class="kpi-card total" onclick="filtrarPor('total')" style="cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-          <h3>📋 Total de Contratos</h3>
-          <div class="number" id="totalContratos">0</div>
-        </div>
-        <div class="kpi-card chaves" onclick="filtrarPor('chaves')" style="cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-          <h3>🔑 Chaves Recebidas</h3>
-          <div class="number" id="chavesRecebidas">0</div>
-        </div>
-        <div class="kpi-card finalizados" onclick="filtrarPor('finalizados')" style="cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-          <h3>✅ Finalizados</h3>
-          <div class="number" id="finalizados">0</div>
-        </div>
-        <div class="kpi-card manutencao" onclick="filtrarPor('manutencao')" style="cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-          <h3>🚨 Em Manutenção</h3>
-          <div class="number" id="emManutencao">0</div>
-        </div>
-        <div class="kpi-card" onclick="filtrarPor('despejos')" style="cursor: pointer; transition: transform 0.2s; background: linear-gradient(135deg, #c0392b 0%, #a93226 100%);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-          <h3>⚖️ Despejos</h3>
-          <div class="number" id="despejos" style="color: white;">0</div>
-        </div>
-        <div class="kpi-card" onclick="filtrarPor('rescisao')" style="cursor: pointer; transition: transform 0.2s; background: linear-gradient(135deg, #8e44ad 0%, #6c3483 100%);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-          <h3>📤 Em Rescisão</h3>
-          <div class="number" id="emRescisao">0</div>
-        </div>
+      <!-- V40: funil por etapa -->
+      <div class="dash-bloco">
+        <h2>🧭 Onde estão as desocupações <small>Clique numa etapa para ver os contratos</small></h2>
+        <div class="dash-resumo" id="dashResumo"></div>
+        <div class="funil" id="dashFunil"></div>
+      </div>
+
+      <!-- V40: atrasos -->
+      <div class="dash-bloco">
+        <h2>🚨 Atrasos e pendências <small id="dashAtrasosTotal"></small></h2>
+        <div class="atrasos-grid" id="dashAtrasos"></div>
+      </div>
+
+      <!-- V40: agenda -->
+      <div class="dash-bloco">
+        <h2>📅 Agenda da semana <small>Vistorias e entregas de chaves dos próximos 7 dias</small></h2>
+        <div class="agenda" id="dashAgenda"></div>
+        <div class="agenda-legenda"><span class="lv">Vistoria</span><span class="lc">Entrega de chaves</span></div>
       </div>
 
       <div class="acoes-painel">
@@ -1091,6 +1151,13 @@
         </div>
         <div id="acoesLista" class="acoes-lista"></div>
         <button id="acoesVerTodas" class="acoes-ver-todas" style="display: none;" onclick="alternarTodasAcoes()"></button>
+      </div>
+
+      <!-- V40: comunicados por mês -->
+      <div class="dash-bloco">
+        <h2>📨 Comunicados por mês <small>Inquilinos comunicados nos últimos 6 meses · clique num mês para ver os contratos</small></h2>
+        <div class="comunic-grafico" id="dashComunicados"></div>
+        <div class="comunic-resumo" id="dashComunicadosResumo"></div>
       </div>
 
       <div class="controls">
@@ -2169,8 +2236,11 @@
       } else if (tipo === 'rescisao') {
         dados = contratosEmRescisao();
         titulo = 'Em Rescisão (Administrativo)';
+      } else {
+        const f = dadosDoFiltro(tipo); // V40: filtros do dashboard
+        if (f) { dados = f.dados; titulo = f.titulo; }
       }
-      
+
       // DEBUG
       console.log(`📊 Filtro "${titulo}" encontrou: ${dados.length} contratos`);
       console.log(`📋 Total disponível: ${contratos.length}`);
@@ -2520,25 +2590,120 @@
         });
     }
 
+    // ========= DASHBOARD (V40): funil, atrasos, agenda e comunicados =========
+    const AVISO_PREVIO_DASH = 30;
+    const TIPOS_ATRASO = [
+      { chave: 'chaves', titulo: 'Chaves atrasadas', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && c.entregaChaves && calcularDiasAte(c.entregaChaves) < 0 },
+      { chave: 'aviso', titulo: `Aviso prévio vencido (${AVISO_PREVIO_DASH} dias) sem chaves`, regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > AVISO_PREVIO_DASH },
+      { chave: 'vistoria', titulo: 'Comunicados há 7+ dias sem vistoria agendada', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && !c.agendamentoVistoria && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) >= 7 },
+      { chave: 'urgentes', titulo: 'Com reparo urgente em aberto', regra: c => c.finalizado !== 'sim' && reparosPendentes(c).some(r => r.urgencia === 'URGENTE') },
+      { chave: 'orcamentos', get titulo() { return `Orçamentos incompletos (menos de ${MINIMO_ORCAMENTOS})`; }, regra: c => faseReparoAtual(c) === 'orcamentos' && (c.orcamentos || []).length < MINIMO_ORCAMENTOS },
+      { chave: 'resposta', titulo: 'Seguradora/garantidora sem resposta há 7+ dias', regra: c => { const e = c.encaminhamento || {}; return faseReparoAtual(c) === 'orcamentos' && e.situacao === 'aguardando' && e.enviadoEm && calcularDiasDesde(e.enviadoEm) >= 7; } },
+      { chave: 'rescisao', titulo: 'Rescisão parada há mais de 30 dias', regra: c => { const i = infoRescisao(c); return i.pendente && i.dias !== null && i.dias > 30; } },
+      { chave: 'longas', titulo: 'Desocupações há mais de 45 dias', regra: c => c.finalizado !== 'sim' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > 45 }
+    ];
+    const NOMES_MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const DIAS_AGENDA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+    function chaveDia(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function diaISO(v) {
+      return v ? String(v).split('T')[0] : '';
+    }
+
+    // Filtros que vêm do dashboard: "estagio:N", "atraso:chave", "mes:AAAA-MM", "andamento", "encerrados"
+    function dadosDoFiltro(tipo) {
+      const [grupo, valor] = String(tipo).split(':');
+      if (grupo === 'estagio') {
+        const n = Number(valor);
+        return { titulo: COLUNAS_QUADRO[n] ? COLUNAS_QUADRO[n].titulo.replace(/^\S+\s/, '') : 'Etapa', dados: contratos.filter(c => estagioKanban(c) === n) };
+      }
+      if (grupo === 'atraso') {
+        const t = TIPOS_ATRASO.find(x => x.chave === valor);
+        return { titulo: t ? t.titulo : 'Atrasos', dados: t ? contratos.filter(t.regra) : [] };
+      }
+      if (grupo === 'mes') {
+        const [a, m] = valor.split('-');
+        return { titulo: `Comunicados em ${NOMES_MES_CURTO[Number(m) - 1]}/${a}`, dados: contratos.filter(c => diaISO(c.comunicacaoInquilino).slice(0, 7) === valor) };
+      }
+      if (grupo === 'andamento') return { titulo: 'Em andamento', dados: contratos.filter(c => c.finalizado !== 'sim') };
+      if (grupo === 'encerrados') return { titulo: 'Encerrados', dados: contratos.filter(c => estagioKanban(c) === COL.ENCERRADO) };
+      return null;
+    }
+
     function atualizarDashboard() {
-      const total = contratos.length;
-      const chaves = contratos.filter(c => c.statusChaves === 'recebidas').length;
-      const finalizados = contratos.filter(c => c.finalizado === 'sim').length;
+      if (!document.getElementById('dashFunil')) return;
+      const e = escaparHTML;
+
+      // Resumo e funil
+      const andamento = contratos.filter(c => c.finalizado !== 'sim').length;
       const despejos = contratos.filter(c => c.tipoDesocupacao === 'despejo').length;
+      const porEtapa = COLUNAS_QUADRO.map(() => 0);
+      contratos.forEach(c => { porEtapa[estagioKanban(c)]++; });
+      document.getElementById('dashResumo').innerHTML = `
+        <span class="dash-chip" onclick="filtrarPor('andamento')">🏃 Em andamento <b>${andamento}</b></span>
+        <span class="dash-chip" onclick="filtrarPor('despejos')">⚖️ Despejos <b>${despejos}</b></span>
+        <span class="dash-chip" onclick="filtrarPor('encerrados')">🏁 Encerrados <b>${porEtapa[COL.ENCERRADO]}</b></span>
+        <span class="dash-chip" onclick="filtrarPor('total')">📋 Total <b>${contratos.length}</b></span>`;
+      document.getElementById('dashFunil').innerHTML = COLUNAS_QUADRO.slice(0, COL.ENCERRADO).map((col, i) => `
+        <div class="funil-etapa ${porEtapa[i] ? '' : 'zero'}" style="--cor:${col.cor}" onclick="filtrarPor('estagio:${i}')" title="Ver contratos em: ${e(col.titulo)}">
+          <div class="n">${porEtapa[i]}</div>
+          <div class="t">${e(col.titulo)}</div>
+        </div>`).join('');
 
-      let emManutencao = 0;
-      contratos.forEach(c => {
-        if (c.reparos && c.reparos.some(r => r.status !== 'CONCLUIDO')) {
-          emManutencao++;
-        }
+      // Atrasos
+      let totalAtrasos = 0;
+      document.getElementById('dashAtrasos').innerHTML = TIPOS_ATRASO.map(t => {
+        const n = contratos.filter(t.regra).length;
+        totalAtrasos += n;
+        return `<div class="atraso ${n ? '' : 'ok'}" ${n ? `onclick="filtrarPor('atraso:${t.chave}')" title="Ver os contratos"` : ''}>
+          <div class="n">${n || '✓'}</div><div class="t">${e(t.titulo)}</div></div>`;
+      }).join('');
+      document.getElementById('dashAtrasosTotal').textContent = totalAtrasos ? 'Clique num item para ver os contratos' : 'Tudo em dia ✅';
+
+      // Agenda dos próximos 7 dias
+      const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+      const abertos = contratos.filter(c => c.finalizado !== 'sim');
+      document.getElementById('dashAgenda').innerHTML = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(hoje); d.setDate(hoje.getDate() + i);
+        const k = chaveDia(d);
+        const vistorias = abertos.filter(c => diaISO(c.agendamentoVistoria) === k)
+          .sort((a, b) => String(a.horaVistoria || '99').localeCompare(String(b.horaVistoria || '99')))
+          .map(c => `<div class="agenda-item vistoria" onclick="abrirModalEditar('${c._id}')" title="${e(`Vistoria · ${c.contrato} · ${c.locatario || ''} · ${c.endereco || ''}`)}">
+              <b>${c.horaVistoria ? e(c.horaVistoria) + ' · ' : ''}${e(c.contrato)}</b>${e(c.endereco || c.locatario || '')}</div>`);
+        const chaves = abertos.filter(c => c.statusChaves !== 'recebidas' && diaISO(c.entregaChaves) === k)
+          .map(c => `<div class="agenda-item chaves" onclick="abrirModalEditar('${c._id}')" title="${e(`Entrega de chaves · ${c.contrato} · ${c.locatario || ''}`)}">
+              <b>🔑 ${e(c.contrato)}</b>${e(c.locatario || c.endereco || '')}</div>`);
+        const itens = [...vistorias, ...chaves];
+        const rotulo = i === 0 ? 'Hoje' : (i === 1 ? 'Amanhã' : DIAS_AGENDA[d.getDay()]);
+        return `<div class="agenda-dia ${i === 0 ? 'hoje' : ''} ${d.getDay() === 0 || d.getDay() === 6 ? 'fds' : ''}">
+          <div class="agenda-cab">${rotulo} · ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}</div>
+          <div class="agenda-itens">${itens.join('') || '<div class="agenda-vazio">—</div>'}</div></div>`;
+      }).join('');
+
+      // Comunicados por mês (últimos 6 meses)
+      const meses = Array.from({ length: 6 }, (_, i) => {
+        const d = new Date(hoje.getFullYear(), hoje.getMonth() - 5 + i, 1);
+        const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return { k, rotulo: `${NOMES_MES_CURTO[d.getMonth()]}${d.getMonth() === 0 || i === 0 ? '/' + String(d.getFullYear()).slice(2) : ''}`,
+          n: contratos.filter(c => diaISO(c.comunicacaoInquilino).slice(0, 7) === k).length };
       });
-
-      document.getElementById('totalContratos').textContent = total;
-      document.getElementById('chavesRecebidas').textContent = chaves;
-      document.getElementById('finalizados').textContent = finalizados;
-      document.getElementById('emManutencao').textContent = emManutencao;
-      document.getElementById('despejos').textContent = despejos;
-      document.getElementById('emRescisao').textContent = contratosEmRescisao().length;
+      const maior = Math.max(1, ...meses.map(m => m.n));
+      document.getElementById('dashComunicados').innerHTML = meses.map((m, i) => `
+        <div class="comunic-col ${i === 5 ? 'atual' : ''}" onclick="filtrarPor('mes:${m.k}')" title="Ver os ${m.n} contrato(s) comunicados neste mês">
+          <div class="comunic-barra" style="height:${Math.round(m.n / maior * 100)}%"><span>${m.n}</span></div>
+          <div class="comunic-mes">${m.rotulo}</div>
+        </div>`).join('');
+      const atual = meses[5].n, anterior = meses[4].n;
+      const media = (meses.slice(0, 5).reduce((s, m) => s + m.n, 0) / 5).toFixed(1).replace('.', ',');
+      let comparacao = '';
+      if (anterior > 0) {
+        const p = Math.round((atual - anterior) / anterior * 100);
+        comparacao = p === 0 ? ' · igual ao mês anterior' : ` · <span class="${p > 0 ? 'sobe' : 'desce'}">${p > 0 ? '▲' : '▼'} ${Math.abs(p)}%</span> em relação ao mês anterior (${anterior})`;
+      } else if (atual > 0) comparacao = ' · mês anterior sem comunicados';
+      document.getElementById('dashComunicadosResumo').innerHTML =
+        `Este mês: <b>${atual}</b> comunicado(s)${comparacao} · média dos 5 meses anteriores: ${media}`;
     }
 
     function atualizarTabela() {
@@ -2565,6 +2730,9 @@
           baseData = contratos.filter(c => c.tipoDesocupacao === 'despejo');
         } else if (filtroAtivo === 'rescisao') {
           baseData = contratosEmRescisao();
+        } else {
+          const f = dadosDoFiltro(filtroAtivo);
+          if (f) baseData = f.dados;
         }
       }
       
