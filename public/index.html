@@ -70,6 +70,9 @@
       display: flex;
       gap: 10px;
       align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      min-width: 0;
     }
 
     .nav-tabs {
@@ -672,6 +675,47 @@
     body.dark-mode .acao-titulo { color: #ecf0f1; }
     body.dark-mode .acao-botoes .btn-leve { background: #4a4a4a; color: #ecf0f1; }
 
+    /* ===== CONTROLE DE CHAVES (V41) ===== */
+    .chaves-cabecalho { background: #f4f8fd; border: 1px solid #dbe7f5; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; line-height: 1.5; }
+    .chaves-cabecalho .posse { font-size: 15px; font-weight: bold; color: var(--dark); }
+    .chaves-cabecalho .atrasado { color: #c0392b; font-weight: bold; }
+    .chaves-extras { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chaves-extras button { font-size: 12px; padding: 7px 10px; }
+    .chaves-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .chaves-linha.tres { grid-template-columns: 1fr 1fr 1fr; }
+    .chaves-opcoes { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+    .chaves-opcoes label { display: flex; align-items: center; gap: 6px; font-weight: normal; cursor: pointer; }
+    .chaves-opcoes input { width: auto; }
+    .chaves-aviso { font-size: 12px; color: #7f8c8d; margin: 4px 0 8px; }
+    .chaves-aviso.erro { color: #c0392b; font-weight: bold; }
+    .chaves-historico-titulo { font-weight: bold; font-size: 14px; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid #e3e8ef; }
+    .chaves-historico { display: flex; flex-direction: column; gap: 6px; }
+    .chaves-mov { display: flex; align-items: center; gap: 10px; border: 1px solid #e3e8ef; border-left: 4px solid #95a5a6; border-radius: 6px; padding: 8px 10px; font-size: 12px; background: #fff; }
+    .chaves-mov.para-imobiliaria { border-left-color: #27ae60; }
+    .chaves-mov.para-vistoriador { border-left-color: #3498db; }
+    .chaves-mov.para-locatario { border-left-color: #e67e22; }
+    .chaves-mov.para-prestador { border-left-color: #8e44ad; }
+    .chaves-mov .info { flex: 1; min-width: 0; }
+    .chaves-mov .titulo { font-weight: bold; font-size: 13px; color: var(--dark); }
+    .chaves-mov .sub { color: #7f8c8d; margin-top: 2px; }
+    .chaves-mov button { font-size: 11px; padding: 5px 8px; flex-shrink: 0; }
+    .chaves-mov .btn-desfazer { background: #ecf0f1; color: #c0392b; }
+    .chaves-vazio { font-size: 12px; color: #95a5a6; padding: 8px 0; }
+    .chaves-posse-cartao { font-size: 11px; margin-top: 4px; color: #555; }
+    .chaves-posse-cartao.atrasado { color: #c0392b; font-weight: bold; }
+    .edit-chaves-painel { border: 1px dashed #b8c7da; border-radius: 8px; padding: 10px 12px; background: #f9fbfe; }
+    .edit-chaves-painel .linha { font-size: 13px; margin-bottom: 8px; }
+    .chaves-fora-lista { display: flex; flex-direction: column; gap: 6px; }
+    .chaves-fora { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #e3e8ef; border-left: 4px solid #3498db; border-radius: 6px; padding: 8px 12px; cursor: pointer; font-size: 12px; }
+    .chaves-fora.atrasado { border-left-color: #e74c3c; background: #fff8f8; }
+    .chaves-fora .quem { min-width: 120px; font-weight: bold; color: var(--dark); }
+    .chaves-fora .tempo { margin-left: auto; color: #7f8c8d; white-space: nowrap; }
+    .chaves-fora.atrasado .tempo { color: #c0392b; font-weight: bold; }
+    @media (max-width: 600px) { .chaves-linha, .chaves-linha.tres { grid-template-columns: 1fr; } .chaves-fora { flex-wrap: wrap; } .chaves-fora .tempo { margin-left: 0; } }
+    body.dark-mode .chaves-cabecalho, body.dark-mode .edit-chaves-painel { background: #2f2f2f; border-color: #4a4a4a; }
+    body.dark-mode .chaves-mov, body.dark-mode .chaves-fora { background: #383838; border-color: #4a4a4a; }
+    body.dark-mode .chaves-mov .titulo, body.dark-mode .chaves-cabecalho .posse, body.dark-mode .chaves-fora .quem { color: #ecf0f1; }
+
     /* ===== DASHBOARD V40: funil, atrasos, agenda, comunicados ===== */
     .dash-bloco { border: 1px solid #e3e8ef; border-radius: 10px; padding: 16px 18px; margin-bottom: 20px; background: #fbfcfe; }
     .dash-bloco h2 { font-size: 16px; color: var(--dark); margin: 0 0 12px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -680,7 +724,7 @@
     .dash-chip { background: #fff; border: 1px solid #e3e8ef; border-radius: 16px; padding: 5px 12px; font-size: 12px; color: #555; cursor: pointer; }
     .dash-chip b { color: var(--dark); font-size: 14px; margin-left: 3px; }
     .dash-chip:hover { border-color: var(--primary); }
-    .funil { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .funil { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
     .funil-etapa { position: relative; background: #fff; border: 1px solid #e3e8ef; border-top: 4px solid var(--cor); border-radius: 6px; padding: 10px 8px; text-align: center; cursor: pointer; transition: transform .15s, box-shadow .15s; }
     .funil-etapa:hover { transform: translateY(-2px); box-shadow: 0 3px 10px rgba(0,0,0,.08); }
     .funil-etapa .n { font-size: 26px; font-weight: bold; color: var(--cor); line-height: 1.1; }
@@ -782,7 +826,7 @@
 
     .quadro {
       display: grid;
-      grid-template-columns: repeat(8, minmax(205px, 1fr));
+      grid-template-columns: repeat(10, minmax(205px, 1fr));
       gap: 12px;
       overflow-x: auto;
       padding-bottom: 8px;
@@ -1101,7 +1145,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V40 🧭 Novo dashboard</div>
+    <div class="version-badge">V41 🔑 Controle de chaves</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1135,6 +1179,12 @@
       <div class="dash-bloco">
         <h2>🚨 Atrasos e pendências <small id="dashAtrasosTotal"></small></h2>
         <div class="atrasos-grid" id="dashAtrasos"></div>
+      </div>
+
+      <!-- V41: chaves fora da imobiliária -->
+      <div class="dash-bloco">
+        <h2>🔑 Chaves fora da imobiliária <small id="dashChavesForaSub"></small></h2>
+        <div class="chaves-fora-lista" id="dashChavesFora"></div>
       </div>
 
       <!-- V40: agenda -->
@@ -1622,26 +1672,19 @@
           </select>
         </div>
 
+        <!-- V41: controle de chaves (substitui os campos antigos de vistoriador/retirada/devolução) -->
         <div class="modal-form-group">
-          <label>👁️ Nome do Vistoriador:</label>
-          <input type="text" id="edit-nomeVistoriador" placeholder="Ex: Maria Silva da Integrativa">
+          <label>🔑 Controle de chaves:</label>
+          <div class="edit-chaves-painel">
+            <div class="linha" id="edit-chaves-resumo"></div>
+            <button type="button" class="btn-primary" onclick="abrirModalChaves(contratoEmEdicao)">🔑 Movimentar chaves / recibos</button>
+          </div>
         </div>
-
-        <div class="modal-form-group">
-          <label>🔑 Quantidade de Chaves:</label>
-          <input type="number" id="edit-quantidadeChaves" placeholder="Ex: 2" min="1" value="2">
-        </div>
-
-        <div class="modal-form-group">
-          <label>📅 Data Retirada de Chaves (Vistoriador):</label>
+        <div style="display: none;">
+          <input type="text" id="edit-nomeVistoriador">
+          <input type="number" id="edit-quantidadeChaves" value="2">
           <input type="date" id="edit-dataRetiradaChaves">
-          <button type="button" onclick="gerarReciboRetiradaVistoriador()" style="width: 100%; background: #27ae60; color: white; padding: 8px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; margin-top: 8px;">📄 Recibo Retirada (Vistoriador)</button>
-        </div>
-
-        <div class="modal-form-group">
-          <label>📅 Data Devolução de Chaves (Após Reparos):</label>
           <input type="date" id="edit-dataDevolucaoChaves">
-          <button type="button" onclick="gerarReciboDevolucaoVistoriador()" style="width: 100%; background: #3498db; color: white; padding: 8px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; margin-top: 8px;">📄 Recibo Devolução (Vistoriador)</button>
         </div>
 
         <div class="modal-form-group">
@@ -1952,6 +1995,70 @@
         <button type="button" class="btn-primary" onclick="salvarRescisao()">💾 Salvar</button>
         <button type="button" class="btn-secondary" onclick="fecharModalRescisao()">Fechar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONTROLE DE CHAVES (V41) -->
+  <div id="modalChaves" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">🔑 Controle de chaves</div>
+      <div id="chavesCabecalho" class="chaves-cabecalho"></div>
+      <div id="chavesAcoesExtras" class="chaves-extras"></div>
+
+      <div id="chavesFormulario">
+        <div class="modal-form-group">
+          <label for="chaves-tipo">O que aconteceu?</label>
+          <select id="chaves-tipo" onchange="atualizarFormularioChaves()"></select>
+        </div>
+        <div class="chaves-linha">
+          <div class="modal-form-group">
+            <label for="chaves-data">Data e hora</label>
+            <input type="datetime-local" id="chaves-data">
+          </div>
+          <div class="modal-form-group">
+            <label for="chaves-pessoa" id="chaves-pessoa-rotulo">Nome</label>
+            <input type="text" id="chaves-pessoa" list="listaPessoasChaves" placeholder="Nome completo">
+            <datalist id="listaPessoasChaves"></datalist>
+          </div>
+        </div>
+        <div class="chaves-linha tres">
+          <div class="modal-form-group">
+            <label for="chaves-qtd">🔑 Chaves</label>
+            <input type="number" id="chaves-qtd" min="0" max="999" value="0">
+          </div>
+          <div class="modal-form-group">
+            <label for="chaves-controles">📟 Controles</label>
+            <input type="number" id="chaves-controles" min="0" max="999" value="0">
+          </div>
+          <div class="modal-form-group">
+            <label for="chaves-tags">🏷️ Tags</label>
+            <input type="number" id="chaves-tags" min="0" max="999" value="0">
+          </div>
+        </div>
+        <div class="modal-form-group" id="chaves-resultado-grupo">
+          <label>Resultado da vistoria</label>
+          <div class="chaves-opcoes">
+            <label><input type="radio" name="chaves-resultado" value="sem-reparos" onchange="atualizarFormularioChaves()"> ✅ Sem reparos</label>
+            <label><input type="radio" name="chaves-resultado" value="com-reparos" onchange="atualizarFormularioChaves()"> 🔧 Com reparos</label>
+          </div>
+        </div>
+        <div class="modal-form-group" id="chaves-laudo-grupo">
+          <label for="chaves-laudo">📄 Laudo enviado ao locatário em <small>(o locatário tem 2 dias para retirar as chaves e fazer os reparos)</small></label>
+          <input type="date" id="chaves-laudo">
+        </div>
+        <div class="modal-form-group">
+          <label for="chaves-obs">📝 Observação</label>
+          <input type="text" id="chaves-obs" maxlength="500" placeholder="Opcional (ex.: chave do portão com defeito)">
+        </div>
+        <div id="chaves-aviso" class="chaves-aviso"></div>
+        <div class="modal-buttons">
+          <button type="button" class="btn-primary" id="chaves-salvar" onclick="salvarMovimentoChaves()">💾 Registrar e gerar recibo</button>
+          <button type="button" class="btn-secondary" onclick="fecharModalChaves()">Fechar</button>
+        </div>
+      </div>
+
+      <div class="chaves-historico-titulo">📜 Histórico das chaves</div>
+      <div id="chavesHistorico" class="chaves-historico"></div>
     </div>
   </div>
 
@@ -2596,6 +2703,12 @@
       { chave: 'chaves', titulo: 'Chaves atrasadas', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && c.entregaChaves && calcularDiasAte(c.entregaChaves) < 0 },
       { chave: 'aviso', titulo: `Aviso prévio vencido (${AVISO_PREVIO_DASH} dias) sem chaves`, regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > AVISO_PREVIO_DASH },
       { chave: 'vistoria', titulo: 'Comunicados há 7+ dias sem vistoria agendada', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && !c.agendamentoVistoria && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) >= 7 },
+      // V41: prazos do controle de chaves
+      { chave: 'vistoriador', titulo: 'Vistoriador com as chaves há mais de 1 dia', regra: c => { const s = situacaoChaves(c); return s.etapa === 'em-vistoria' && s.atrasado; } },
+      { chave: 'semlaudo', titulo: 'Vistoria com reparos e laudo não enviado', regra: c => { const s = situacaoChaves(c); return s.etapa === 'laudo' && !c.laudoEnviadoEm; } },
+      { chave: 'laudo', titulo: 'Laudo enviado há 2+ dias e locatário não retirou as chaves', regra: c => { const s = situacaoChaves(c); return s.etapa === 'laudo' && s.atrasado; } },
+      { chave: 'reparolocatario', titulo: 'Locatário com as chaves há mais de 5 dias (reparos)', regra: c => { const s = situacaoChaves(c); return s.etapa === 'reparo-locatario' && s.atrasado; } },
+      { chave: 'prestador', titulo: 'Prestador com as chaves há mais de 2 dias', regra: c => { const s = situacaoChaves(c); return s.etapa === 'com-prestador' && s.atrasado; } },
       { chave: 'urgentes', titulo: 'Com reparo urgente em aberto', regra: c => c.finalizado !== 'sim' && reparosPendentes(c).some(r => r.urgencia === 'URGENTE') },
       { chave: 'orcamentos', get titulo() { return `Orçamentos incompletos (menos de ${MINIMO_ORCAMENTOS})`; }, regra: c => faseReparoAtual(c) === 'orcamentos' && (c.orcamentos || []).length < MINIMO_ORCAMENTOS },
       { chave: 'resposta', titulo: 'Seguradora/garantidora sem resposta há 7+ dias', regra: c => { const e = c.encaminhamento || {}; return faseReparoAtual(c) === 'orcamentos' && e.situacao === 'aguardando' && e.enviadoEm && calcularDiasDesde(e.enviadoEm) >= 7; } },
@@ -2662,13 +2775,27 @@
       }).join('');
       document.getElementById('dashAtrasosTotal').textContent = totalAtrasos ? 'Clique num item para ver os contratos' : 'Tudo em dia ✅';
 
+      // V41: chaves fora da imobiliária (vistoriador, locatário fazendo reparos, prestador)
+      const fora = contratos.filter(c => c.finalizado !== 'sim')
+        .map(c => ({ c, s: situacaoChaves(c) }))
+        .filter(({ s }) => ['em-vistoria', 'reparo-locatario', 'com-prestador'].includes(s.etapa))
+        .sort((a, b) => (b.s.atrasado - a.s.atrasado) || ((b.s.dias || 0) - (a.s.dias || 0)));
+      document.getElementById('dashChavesForaSub').textContent = fora.length
+        ? `${fora.length} imóvel(is) · clique para abrir o controle de chaves` : '';
+      document.getElementById('dashChavesFora').innerHTML = fora.length ? fora.map(({ c, s }) => `
+        <div class="chaves-fora ${s.atrasado ? 'atrasado' : ''}" onclick="abrirModalChaves('${c._id}')">
+          <span class="quem">${e(NOMES_POSSE_CHAVES[s.posse])}${s.pessoa ? ` · ${e(s.pessoa)}` : ''}</span>
+          <span>${e(c.contrato)} · ${e(c.endereco || c.locatario || '')}</span>
+          <span class="tempo">${e(textoPrazoChaves(s))}</span>
+        </div>`).join('') : '<div class="agenda-vazio" style="text-align:left">✅ Todas as chaves estão na imobiliária ou com os locatários que ainda não entregaram.</div>';
+
       // Agenda dos próximos 7 dias
       const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
       const abertos = contratos.filter(c => c.finalizado !== 'sim');
       document.getElementById('dashAgenda').innerHTML = Array.from({ length: 7 }, (_, i) => {
         const d = new Date(hoje); d.setDate(hoje.getDate() + i);
         const k = chaveDia(d);
-        const vistorias = abertos.filter(c => diaISO(c.agendamentoVistoria) === k)
+        const vistorias = abertos.filter(c => diaISO(c.agendamentoVistoria) === k && !situacaoChaves(c).vistoriaFeita)
           .sort((a, b) => String(a.horaVistoria || '99').localeCompare(String(b.horaVistoria || '99')))
           .map(c => `<div class="agenda-item vistoria" onclick="abrirModalEditar('${c._id}')" title="${e(`Vistoria · ${c.contrato} · ${c.locatario || ''} · ${c.endereco || ''}`)}">
               <b>${c.horaVistoria ? e(c.horaVistoria) + ' · ' : ''}${e(c.contrato)}</b>${e(c.endereco || c.locatario || '')}</div>`);
@@ -3639,11 +3766,14 @@ ${htmlTermo(t, false)}
 
     // ========= QUADRO KANBAN (V32 → V36) =========
     // V36: a antiga coluna "Reparos" virou duas: "Orçamentos" e "Em reparo"
-    const COL = { COMUNICAR: 0, VISTORIA: 1, CHAVES: 2, ORCAMENTOS: 3, REPARO: 4, PRONTO: 5, RESCISAO: 6, ENCERRADO: 7 };
+    // V41: novas colunas "Em vistoria" (chaves com o vistoriador) e "Reparos pelo locatário" (laudo / chaves com o locatário)
+    const COL = { COMUNICAR: 0, VISTORIA: 1, CHAVES: 2, EM_VISTORIA: 3, REPARO_LOCATARIO: 4, ORCAMENTOS: 5, REPARO: 6, PRONTO: 7, RESCISAO: 8, ENCERRADO: 9 };
     const COLUNAS_QUADRO = [
       { titulo: '📨 Comunicar inquilino', cor: '#95a5a6' },
       { titulo: '📅 Vistoria', cor: '#3498db' },
       { titulo: '🔑 Aguardando chaves', cor: '#f39c12' },
+      { titulo: '🔍 Em vistoria', cor: '#2980b9' },
+      { titulo: '🧰 Reparos pelo locatário', cor: '#e67e22' },
       { titulo: '💰 Orçamentos', cor: '#d35400' },
       { titulo: '🛠️ Em reparo', cor: '#e74c3c' },
       { titulo: '✅ Pronto para finalizar', cor: '#27ae60' },
@@ -3682,12 +3812,21 @@ ${htmlTermo(t, false)}
       return n > 0 ? `${n} reparo(s) em execução` : 'Reparo em execução';
     }
 
-    // Em qual coluna o contrato está (0 a 7)
+    // Em qual coluna o contrato está (0 a 9)
     function estagioKanban(c) {
       if (c.finalizado === 'sim') return infoRescisao(c).pendente ? COL.RESCISAO : COL.ENCERRADO;
       const fase = faseReparoAtual(c);
       if (fase === 'orcamentos') return COL.ORCAMENTOS;
       if (fase === 'execucao') return COL.REPARO;
+      // V41: controle de chaves
+      const s = situacaoChaves(c);
+      if (s.posse === 'vistoriador') return COL.EM_VISTORIA;
+      if (s.posse === 'prestador') return COL.REPARO;
+      if (['laudo', 'reparo-locatario', 'conferencia'].includes(s.etapa)) return COL.REPARO_LOCATARIO;
+      if (movimentosChaves(c).length && s.posse === 'imobiliaria') {
+        if (s.vistoriaFeita) return COL.PRONTO;
+        return c.comunicacaoInquilino ? COL.VISTORIA : COL.COMUNICAR; // chaves entregues, falta a vistoria
+      }
       const idx = calcularEtapas(c).findIndex(e => e.estado !== 'feita');
       return idx >= 0 && idx <= 2 ? idx : COL.PRONTO;
     }
@@ -3695,9 +3834,17 @@ ${htmlTermo(t, false)}
     function acaoCartao(c, estagio) {
       const id = c._id;
       if (estagio === COL.COMUNICAR) return { rotulo: '📨 Comunicar', acao: `abrirModalEditar('${id}')` };
+      // V41: chaves já entregues → o próximo passo é o vistoriador retirar
+      if (estagio === COL.VISTORIA && situacaoChaves(c).posse === 'imobiliaria') return { rotulo: '🔑 Vistoriador retirou', acao: `abrirModalChaves('${id}', 'retirada-vistoriador')` };
       if (estagio === COL.VISTORIA) return c.agendamentoVistoria
         ? { rotulo: '✏️ Abrir', acao: `abrirModalEditar('${id}')` }
         : { rotulo: '📅 Agendar', acao: `abrirModalEditar('${id}')` };
+      if (estagio === COL.EM_VISTORIA) return { rotulo: '🔑 Devolveu', acao: `abrirModalChaves('${id}', 'devolucao-vistoriador')` };
+      if (estagio === COL.REPARO_LOCATARIO) {
+        const s = situacaoChaves(c);
+        if (s.etapa === 'conferencia') return { rotulo: '✅ Finalizar', acao: `finalizarContrato('${id}')` };
+        return { rotulo: '🔑 Chaves', acao: `abrirModalChaves('${id}')` };
+      }
       if (estagio === COL.CHAVES) return { rotulo: '🔑 Recebi as chaves', acao: `marcarChavesRecebidas('${id}')` };
       if (estagio === COL.ORCAMENTOS) return { rotulo: '💰 Orçamentos', acao: `abrirModalOrcamentos('${id}')` };
       if (estagio === COL.REPARO) return { rotulo: '✅ Reparo concluído', acao: `concluirReparo('${id}')` };
@@ -3739,9 +3886,14 @@ ${htmlTermo(t, false)}
       const etapas = calcularEtapas(c);
       const ehReparo = estagio === COL.ORCAMENTOS || estagio === COL.REPARO;
       const finalizado = estagio >= COL.RESCISAO;
-      const atual = !finalizado && !ehReparo ? etapas[Math.min(estagio, etapas.length - 1)] : null;
-      const proximo = finalizado ? textoRescisao(c) : (ehReparo ? rotuloReparos(c) : (estagio === COL.PRONTO ? 'Pronto para finalizar' : atual.rotulo));
-      const atrasada = atual && atual.estado === 'atrasada';
+      const ehChaves = estagio === COL.EM_VISTORIA || estagio === COL.REPARO_LOCATARIO; // V41
+      const sc = situacaoChaves(c);
+      const atual = !finalizado && !ehReparo && !ehChaves ? etapas[Math.min(estagio, etapas.length - 1)] : null;
+      let proximo = finalizado ? textoRescisao(c) : (ehReparo ? rotuloReparos(c) : (estagio === COL.PRONTO ? 'Pronto para finalizar' : (ehChaves ? sc.texto : atual.rotulo)));
+      if (estagio === COL.VISTORIA && sc.posse === 'imobiliaria' && movimentosChaves(c).length) proximo = 'Chaves na imobiliária · aguardando o vistoriador';
+      const atrasada = (atual && atual.estado === 'atrasada') || (ehChaves && sc.atrasado);
+      const linhaChaves = !finalizado && sc.prazo !== null && sc.dias !== null
+        ? `<div class="chaves-posse-cartao ${sc.atrasado ? 'atrasado' : ''}">🔑 ${escaparHTML(NOMES_POSSE_CHAVES[sc.posse])}${sc.pessoa && sc.posse !== 'imobiliaria' ? ` (${escaparHTML(sc.pessoa)})` : ''} · ${escaparHTML(textoPrazoChaves(sc))}</div>` : '';
 
       let dias = '';
       if (!finalizado && c.comunicacaoInquilino) {
@@ -3755,8 +3907,8 @@ ${htmlTermo(t, false)}
 
       const acao = acaoCartao(c, estagio);
       // Ao clicar: reparos abrem os orçamentos; finalizados abrem a rescisão; os demais, a edição
-      const aoClicar = ehReparo ? `abrirModalOrcamentos('${c._id}')`
-        : (finalizado && infoRescisao(c).encaminhada ? `abrirModalRescisao('${c._id}')` : `abrirModalEditar('${c._id}')`);
+      const aoClicar = ehChaves ? `abrirModalChaves('${c._id}')` : (ehReparo ? `abrirModalOrcamentos('${c._id}')`
+        : (finalizado && infoRescisao(c).encaminhada ? `abrirModalRescisao('${c._id}')` : `abrirModalEditar('${c._id}')`));
       const resp = finalizado && infoRescisao(c).responsavel ? `Adm.: ${infoRescisao(c).responsavel}` : nomeResponsavel(c);
       return `
         <div class="cartao prio-${escaparHTML(c.prioridade || 'media')}" data-id="${c._id}"
@@ -3769,6 +3921,7 @@ ${htmlTermo(t, false)}
           <div class="cartao-endereco" title="${escaparHTML(c.endereco || '')}">${escaparHTML(c.endereco || '-')}</div>
           <div class="cartao-proximo ${atrasada ? 'atrasada' : ''}">➜ ${escaparHTML(proximo)}</div>
           ${ehReparo ? detalhesReparoCartao(c) : ''}
+          ${linhaChaves}
           <div class="cartao-rodape">
             <span class="cartao-resp">${escaparHTML(resp)}</span>
             <span class="cartao-botoes">
@@ -3959,6 +4112,36 @@ ${htmlTermo(t, false)}
         return;
       }
 
+      // V41: movimentos que envolvem as chaves abrem o controle de chaves (com recibo)
+      const sc = situacaoChaves(c);
+      if (origem === COL.EM_VISTORIA) {
+        const resultado = destino === COL.PRONTO ? 'sem-reparos'
+          : ([COL.REPARO_LOCATARIO, COL.ORCAMENTOS, COL.REPARO].includes(destino) ? 'com-reparos' : undefined);
+        abrirModalChaves(id, 'devolucao-vistoriador', resultado);
+        return;
+      }
+      if (destino === COL.EM_VISTORIA) {
+        abrirModalChaves(id, sc.posse === 'locatario' && sc.etapa !== 'reparo-locatario' ? 'entrega-locatario' : 'retirada-vistoriador');
+        return;
+      }
+      if (destino === COL.REPARO_LOCATARIO) {
+        mostrarToast('🧰 Registre a devolução do vistoriador "com reparos" ou a retirada das chaves pelo locatário.');
+        abrirModalChaves(id);
+        return;
+      }
+      if (origem === COL.REPARO_LOCATARIO && destino !== COL.ORCAMENTOS && destino !== COL.REPARO) {
+        if (sc.etapa === 'conferencia' && destino === COL.PRONTO) {
+          mostrarToast('✅ Use "Finalizar" no cartão, ou registre a retirada pelo vistoriador para a vistoria de conferência.');
+        }
+        abrirModalChaves(id);
+        return;
+      }
+      if (destino === COL.CHAVES && origem > COL.CHAVES && movimentosChaves(c).length) {
+        mostrarToast('↩️ Para voltar, desfaça a última movimentação no controle de chaves.');
+        abrirModalChaves(id);
+        return;
+      }
+
       // Para "Orçamentos": abre a fase de orçamentos e a janela para cadastrá-los
       if (destino === COL.ORCAMENTOS) {
         atualizarCamposContrato(id, { faseReparo: 'orcamentos' })
@@ -3987,15 +4170,10 @@ ${htmlTermo(t, false)}
         ? { faseReparo: 'concluido', ...(c.statusImovel === 'em-reparo' ? { statusImovel: destino === COL.PRONTO ? 'pronto-para-aluguel' : 'em-desocupacao' } : {}) }
         : {};
 
-      // Para "Pronto": marca as chaves como recebidas, se ainda não estiverem
+      // Para "Pronto" sem as chaves: registra a entrega pelo locatário (V41: com recibo)
       if (destino === COL.PRONTO && c.statusChaves !== 'recebidas') {
-        atualizarCamposContrato(id, { ...camposSaida, statusChaves: 'recebidas' })
-          .then(() => {
-            mostrarAlertsChavesRecebidas(c.contrato, c.locatario);
-            if (origem < COL.CHAVES) setTimeout(() => mostrarToast('ℹ️ Chaves registradas. O cartão continua na etapa atual porque faltam datas anteriores.'), 4200);
-            carregarDados();
-          })
-          .catch(erroMover);
+        if (Object.keys(camposSaida).length) atualizarCamposContrato(id, camposSaida).then(carregarDados).catch(erroMover);
+        abrirModalChaves(id, 'entrega-locatario');
         return;
       }
 
@@ -4610,6 +4788,11 @@ ${htmlTermo(t, false)}
     }
 
     function marcarChavesRecebidas(id) {
+      // V41: registra a entrega pelo locatário no controle de chaves (com recibo)
+      abrirModalChaves(id, 'entrega-locatario');
+    }
+
+    function marcarChavesRecebidasSemRecibo(id) {
       const c = contratos.find(x => x._id === id);
       if (!c) return;
       atualizarCamposContrato(id, { statusChaves: 'recebidas' })
@@ -4638,6 +4821,417 @@ ${htmlTermo(t, false)}
           mostrarToast('❌ Erro ao finalizar!', true);
           atualizarSyncStatus('error');
         });
+    }
+
+    // ========= CONTROLE DE CHAVES (V41) =========
+    // Cada vez que as chaves mudam de mãos, registra e emite o recibo no papel timbrado.
+    const MOV_CHAVES = {
+      'entrega-locatario': { de: 'locatario', para: 'imobiliaria', nome: 'Locatário entregou as chaves', recibo: 'RECIBO DE ENTREGA DE CHAVES', sub: 'Entrega das chaves pelo locatário para a vistoria de saída', pessoa: 'Locatário(a)' },
+      'retirada-vistoriador': { de: 'imobiliaria', para: 'vistoriador', nome: 'Vistoriador retirou as chaves', recibo: 'RECIBO DE RETIRADA DE CHAVES', sub: 'Retirada das chaves pelo vistoriador para a vistoria', pessoa: 'Vistoriador(a)', prazo: 1 },
+      'devolucao-vistoriador': { de: 'vistoriador', para: 'imobiliaria', nome: 'Vistoriador devolveu as chaves', recibo: 'RECIBO DE DEVOLUÇÃO DE CHAVES', sub: 'Devolução das chaves pelo vistoriador após a vistoria', pessoa: 'Vistoriador(a)' },
+      'retirada-locatario': { de: 'imobiliaria', para: 'locatario', nome: 'Locatário retirou as chaves para reparos', recibo: 'COMPROVANTE DE ENTREGA DE CHAVES PARA REPAROS', sub: 'Entrega das chaves ao locatário para execução dos reparos apontados no laudo de vistoria', pessoa: 'Locatário(a)', prazo: 5 },
+      'devolucao-locatario': { de: 'locatario', para: 'imobiliaria', nome: 'Locatário devolveu as chaves (após reparos)', recibo: 'RECIBO DE DEVOLUÇÃO DE CHAVES', sub: 'Devolução das chaves pelo locatário após a execução dos reparos', pessoa: 'Locatário(a)' },
+      'retirada-prestador': { de: 'imobiliaria', para: 'prestador', nome: 'Prestador retirou as chaves', recibo: 'RECIBO DE RETIRADA DE CHAVES', sub: 'Retirada das chaves pelo prestador de serviço para orçamento e/ou reparos', pessoa: 'Prestador(a) de serviço', prazo: 2 },
+      'devolucao-prestador': { de: 'prestador', para: 'imobiliaria', nome: 'Prestador devolveu as chaves', recibo: 'RECIBO DE DEVOLUÇÃO DE CHAVES', sub: 'Devolução das chaves pelo prestador de serviço', pessoa: 'Prestador(a) de serviço' }
+    };
+    const NOMES_POSSE_CHAVES = { locatario: 'Locatário', imobiliaria: 'Imobiliária', vistoriador: 'Vistoriador', prestador: 'Prestador' };
+    const PRAZO_LAUDO_DIAS = 2;
+    let contratoEmChaves = null;
+
+    function movimentosChaves(c) {
+      return (c && c.movimentacoesChaves) || [];
+    }
+
+    // Situação atual das chaves: com quem estão, desde quando, etapa e prazo
+    function situacaoChaves(c) {
+      const movs = movimentosChaves(c);
+      const ultima = movs[movs.length - 1] || null;
+      const posse = ultima ? MOV_CHAVES[ultima.tipo].para : (c.statusChaves === 'recebidas' ? 'imobiliaria' : 'locatario');
+      const s = { posse, ultima, etapa: null, dias: null, prazo: null, atrasado: false, texto: '', pessoa: ultima ? ultima.pessoa : '' };
+      const devVist = [...movs].reverse().find(m => m.tipo === 'devolucao-vistoriador');
+      s.vistoriaFeita = !!devVist;
+      s.resultadoVistoria = devVist ? devVist.resultado : null;
+      const desde = ultima ? diasDesdeMomento(ultima.data) : null;
+
+      if (posse === 'vistoriador') {
+        Object.assign(s, { etapa: 'em-vistoria', dias: desde, prazo: 1, texto: `Chaves com o vistoriador${ultima.pessoa ? ` (${ultima.pessoa})` : ''}` });
+      } else if (posse === 'prestador') {
+        Object.assign(s, { etapa: 'com-prestador', dias: desde, prazo: 2, texto: `Chaves com o prestador${ultima.pessoa ? ` (${ultima.pessoa})` : ''}` });
+      } else if (posse === 'locatario' && ultima && ultima.tipo === 'retirada-locatario') {
+        Object.assign(s, { etapa: 'reparo-locatario', dias: desde, prazo: 5, texto: 'Locatário com as chaves fazendo os reparos' });
+      } else if (posse === 'imobiliaria' && ultima && ultima.tipo === 'devolucao-locatario') {
+        Object.assign(s, { etapa: 'conferencia', texto: 'Locatário devolveu as chaves — vistoria de conferência ou finalizar' });
+      } else if (posse === 'imobiliaria' && ultima && ultima.tipo === 'devolucao-vistoriador' && ultima.resultado === 'com-reparos'
+                 && c.tipoDesocupacao !== 'despejo' && faseReparoAtual(c) === null && c.finalizado !== 'sim') {
+        const diasLaudo = c.laudoEnviadoEm ? diasDesdeMomento(c.laudoEnviadoEm) : null;
+        Object.assign(s, { etapa: 'laudo', dias: diasLaudo, prazo: c.laudoEnviadoEm ? PRAZO_LAUDO_DIAS : null,
+          texto: c.laudoEnviadoEm ? `Laudo enviado ao locatário em ${new Date(c.laudoEnviadoEm).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}` : 'Vistoria com reparos — enviar o laudo ao locatário' });
+      } else if (posse === 'imobiliaria') {
+        s.texto = 'Chaves na imobiliária';
+      } else {
+        s.texto = 'Chaves com o locatário (ainda não entregues)';
+      }
+      if (s.prazo !== null && s.dias !== null) s.atrasado = s.dias > s.prazo;
+      return s;
+    }
+
+    // Próxima movimentação esperada (sugestão do formulário)
+    function proximoMovimentoChaves(c) {
+      const s = situacaoChaves(c);
+      const movs = movimentosChaves(c);
+      if (s.posse === 'vistoriador') return 'devolucao-vistoriador';
+      if (s.posse === 'prestador') return 'devolucao-prestador';
+      if (s.posse === 'locatario') return s.etapa === 'reparo-locatario' ? 'devolucao-locatario' : 'entrega-locatario';
+      if (s.etapa === 'laudo') return 'retirada-locatario';
+      if (faseReparoAtual(c)) return 'retirada-prestador';
+      if (s.etapa === 'conferencia' || !s.vistoriaFeita) return 'retirada-vistoriador';
+      return movs.length ? 'retirada-prestador' : 'retirada-vistoriador';
+    }
+
+    // Movimentações possíveis a partir de quem está com as chaves
+    function movimentosPermitidos(c) {
+      const s = situacaoChaves(c);
+      const movs = movimentosChaves(c);
+      return Object.keys(MOV_CHAVES).filter(t => {
+        if (MOV_CHAVES[t].de !== s.posse) return false;
+        if (t === 'entrega-locatario') return !movs.some(m => m.tipo === 'entrega-locatario') && s.etapa !== 'reparo-locatario';
+        if (t === 'devolucao-locatario') return s.etapa === 'reparo-locatario';
+        return true;
+      });
+    }
+
+    function textoQuantidade(m) {
+      const p = [];
+      if (m.chaves) p.push(`${m.chaves} chave${m.chaves > 1 ? 's' : ''}`);
+      if (m.controles) p.push(`${m.controles} controle${m.controles > 1 ? 's' : ''}`);
+      if (m.tags) p.push(`${m.tags} tag${m.tags > 1 ? 's' : ''}`);
+      return p.join(', ') || '—';
+    }
+
+    function textoPrazoChaves(s) {
+      if (s.prazo === null || s.dias === null) return '';
+      if (s.atrasado) return `⚠️ prazo de ${s.prazo} dia(s) vencido — há ${s.dias} dias`;
+      return `há ${s.dias} dia(s) · prazo ${s.prazo} dia(s)`;
+    }
+
+    // Resumo curto (formulário de edição e cartões)
+    function resumoChavesHTML(c) {
+      const s = situacaoChaves(c);
+      const n = movimentosChaves(c).length;
+      return `<b>${escaparHTML(s.texto)}</b>${s.prazo !== null && s.dias !== null ? ` · <span class="${s.atrasado ? 'atrasado' : ''}" style="${s.atrasado ? 'color:#c0392b;font-weight:bold' : ''}">${escaparHTML(textoPrazoChaves(s))}</span>` : ''}<br><small>${n ? `${n} movimentação(ões) registrada(s)` : 'Nenhuma movimentação registrada'}</small>`;
+    }
+
+    function abrirModalChaves(id, tipoSugerido, resultadoSugerido) {
+      const c = contratos.find(x => x._id === id);
+      if (!c) return;
+      contratoEmChaves = id;
+      renderizarModalChaves(c, tipoSugerido, resultadoSugerido);
+      document.getElementById('modalChaves').classList.add('show');
+    }
+
+    function fecharModalChaves() {
+      document.getElementById('modalChaves').classList.remove('show');
+      contratoEmChaves = null;
+    }
+
+    function agoraLocalInput() {
+      const d = new Date();
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      return d.toISOString().slice(0, 16);
+    }
+
+    function renderizarModalChaves(c, tipoSugerido, resultadoSugerido) {
+      const e = escaparHTML;
+      const s = situacaoChaves(c);
+      const desde = s.ultima ? new Date(s.ultima.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+      document.getElementById('chavesCabecalho').innerHTML = `
+        <div><b>${e(c.contrato)}</b> · ${e(c.locatario || '')}${c.tipoDesocupacao === 'despejo' ? ' · <b style="color:#c0392b">DESPEJO</b>' : ''}</div>
+        <div>${e(c.endereco || '')}</div>
+        <div style="margin-top:6px">As chaves estão com: <span class="posse">${e(NOMES_POSSE_CHAVES[s.posse])}${s.pessoa && s.posse !== 'imobiliaria' ? ` — ${e(s.pessoa)}` : ''}</span>${desde ? ` · desde ${desde}` : ''}</div>
+        <div>${e(s.texto)}${s.prazo !== null && s.dias !== null ? ` · <span class="${s.atrasado ? 'atrasado' : ''}">${e(textoPrazoChaves(s))}</span>` : ''}</div>`;
+
+      // Ações extras da etapa "laudo"
+      const extras = [];
+      if (s.etapa === 'laudo') {
+        extras.push(`<button type="button" class="btn-secondary" onclick="registrarEnvioLaudo('${c._id}')">📄 ${c.laudoEnviadoEm ? 'Alterar data do envio do laudo' : 'Registrar envio do laudo'}</button>`);
+        extras.push(`<button type="button" style="background:#d35400" onclick="passarParaOrcamentos('${c._id}')">💰 Locatário não retirou → orçamentos com prestador</button>`);
+      }
+      document.getElementById('chavesAcoesExtras').innerHTML = extras.join('');
+
+      // Tipos permitidos
+      const permitidos = movimentosPermitidos(c);
+      const sel = document.getElementById('chaves-tipo');
+      sel.innerHTML = permitidos.map(t => `<option value="${t}">${e(MOV_CHAVES[t].nome)}</option>`).join('');
+      const sugerido = permitidos.includes(tipoSugerido) ? tipoSugerido : (permitidos.includes(proximoMovimentoChaves(c)) ? proximoMovimentoChaves(c) : permitidos[0]);
+      if (tipoSugerido && !permitidos.includes(tipoSugerido)) {
+        mostrarToast(`ℹ️ As chaves estão com ${NOMES_POSSE_CHAVES[s.posse].toLowerCase()}: registre primeiro a movimentação sugerida.`);
+      }
+      if (sugerido) sel.value = sugerido;
+      document.getElementById('chavesFormulario').style.display = permitidos.length ? '' : 'none';
+
+      // Valores iniciais: quantidades da última movimentação (ou a quantidade cadastrada)
+      const ref = s.ultima || { chaves: c.quantidadeChaves || 2, controles: 0, tags: 0 };
+      document.getElementById('chaves-data').value = agoraLocalInput();
+      document.getElementById('chaves-qtd').value = ref.chaves || 0;
+      document.getElementById('chaves-controles').value = ref.controles || 0;
+      document.getElementById('chaves-tags').value = ref.tags || 0;
+      document.getElementById('chaves-obs').value = '';
+      document.querySelectorAll('input[name="chaves-resultado"]').forEach(r => { r.checked = r.value === resultadoSugerido; });
+      document.getElementById('chaves-laudo').value = '';
+      atualizarFormularioChaves();
+      renderizarHistoricoChaves(c);
+    }
+
+    // Ajusta o formulário conforme o tipo escolhido
+    function atualizarFormularioChaves() {
+      const c = contratos.find(x => x._id === contratoEmChaves);
+      if (!c) return;
+      const tipo = document.getElementById('chaves-tipo').value;
+      const regra = MOV_CHAVES[tipo];
+      if (!regra) return;
+      const papel = regra.para === 'imobiliaria' ? regra.de : regra.para; // locatario | vistoriador | prestador
+      const rotulos = { locatario: '👤 Nome do locatário (ou de quem trouxe)', vistoriador: '👁️ Nome do vistoriador', prestador: '👷 Nome do prestador' };
+      document.getElementById('chaves-pessoa-rotulo').textContent = rotulos[papel];
+
+      // Sugestão de nome: locatário do contrato, ou o último nome usado para o mesmo papel
+      const pessoa = document.getElementById('chaves-pessoa');
+      const nomesPapel = [...new Set(contratos.flatMap(x => movimentosChaves(x))
+        .filter(m => { const r = MOV_CHAVES[m.tipo]; return r && (r.de === papel || r.para === papel) && m.pessoa; })
+        .map(m => m.pessoa))].slice(-30);
+      if (papel === 'vistoriador' && c.nomeVistoriador) nomesPapel.push(c.nomeVistoriador);
+      document.getElementById('listaPessoasChaves').innerHTML = [...new Set(nomesPapel)].map(n => `<option value="${escaparHTML(n)}">`).join('');
+      const s = situacaoChaves(c);
+      let sugestao = '';
+      if (papel === 'locatario') sugestao = c.locatario || '';
+      else if (s.posse === papel && s.pessoa) sugestao = s.pessoa; // devolução: quem retirou
+      else if (papel === 'vistoriador') {
+        const ult = [...movimentosChaves(c)].reverse().find(m => m.tipo === 'retirada-vistoriador');
+        sugestao = ult ? ult.pessoa : '';
+      } else if (papel === 'prestador') {
+        const escolhido = (c.orcamentos || []).find(o => o.escolhido);
+        sugestao = escolhido ? escolhido.prestador : '';
+      }
+      pessoa.value = sugestao;
+
+      const ehDevVist = tipo === 'devolucao-vistoriador';
+      document.getElementById('chaves-resultado-grupo').style.display = ehDevVist ? '' : 'none';
+      const resultado = (document.querySelector('input[name="chaves-resultado"]:checked') || {}).value;
+      const mostrarLaudo = ehDevVist && resultado === 'com-reparos' && c.tipoDesocupacao !== 'despejo';
+      document.getElementById('chaves-laudo-grupo').style.display = mostrarLaudo ? '' : 'none';
+
+      const avisos = {
+        'retirada-vistoriador': 'O vistoriador deve devolver as chaves em até 1 dia.',
+        'retirada-locatario': 'O locatário tem 5 dias para fazer os reparos e devolver as chaves.',
+        'retirada-prestador': 'O prestador deve devolver as chaves em até 2 dias.',
+        'devolucao-vistoriador': c.tipoDesocupacao === 'despejo'
+          ? 'Despejo: se houver reparos, o contrato vai direto para os orçamentos com prestador.'
+          : 'Com reparos: envie o laudo ao locatário — ele tem 2 dias para retirar as chaves e fazer os reparos.'
+      };
+      const aviso = document.getElementById('chaves-aviso');
+      aviso.className = 'chaves-aviso';
+      aviso.textContent = avisos[tipo] || '';
+    }
+
+    function renderizarHistoricoChaves(c) {
+      const e = escaparHTML;
+      const movs = movimentosChaves(c);
+      const el = document.getElementById('chavesHistorico');
+      if (!movs.length) {
+        el.innerHTML = '<div class="chaves-vazio">Nenhuma movimentação registrada ainda.</div>';
+        return;
+      }
+      el.innerHTML = movs.map((m, i) => ({ m, i })).reverse().map(({ m, i }) => {
+        const r = MOV_CHAVES[m.tipo] || {};
+        const quando = new Date(m.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+        const resultado = m.resultado ? ` · ${m.resultado === 'com-reparos' ? '🔧 com reparos' : '✅ sem reparos'}` : '';
+        const ultima = i === movs.length - 1;
+        return `<div class="chaves-mov para-${r.para}">
+          <div class="info">
+            <div class="titulo">${e(r.nome || m.tipo)}${resultado}</div>
+            <div class="sub">${quando} · ${e(m.pessoa || '')} · ${e(textoQuantidade(m))}${m.observacao ? ` · ${e(m.observacao)}` : ''}</div>
+            <div class="sub">Registrado por ${e(m.usuario || '—')} · Protocolo ${e(m.protocolo || '')}</div>
+          </div>
+          <button type="button" onclick="imprimirReciboChaves('${c._id}', '${m._id}')">🖨️ Recibo</button>
+          ${ultima ? `<button type="button" class="btn-desfazer" title="Desfazer este registro" onclick="desfazerMovimentoChaves('${c._id}', '${m._id}')">↩️</button>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    async function salvarMovimentoChaves() {
+      const c = contratos.find(x => x._id === contratoEmChaves);
+      if (!c) return;
+      const tipo = document.getElementById('chaves-tipo').value;
+      const dataLocal = document.getElementById('chaves-data').value;
+      const resultado = (document.querySelector('input[name="chaves-resultado"]:checked') || {}).value;
+      const laudo = document.getElementById('chaves-laudo').value;
+      const corpo = {
+        tipo,
+        data: dataLocal ? new Date(dataLocal).toISOString() : new Date().toISOString(),
+        pessoa: document.getElementById('chaves-pessoa').value.trim(),
+        chaves: Number(document.getElementById('chaves-qtd').value) || 0,
+        controles: Number(document.getElementById('chaves-controles').value) || 0,
+        tags: Number(document.getElementById('chaves-tags').value) || 0,
+        resultado,
+        laudoEnviadoEm: laudo ? new Date(laudo + 'T00:00:00Z').toISOString() : undefined,
+        observacao: document.getElementById('chaves-obs').value.trim()
+      };
+      const aviso = document.getElementById('chaves-aviso');
+      const erro = (msg) => { aviso.className = 'chaves-aviso erro'; aviso.textContent = '❌ ' + msg; };
+      const regra = MOV_CHAVES[tipo];
+      if (!regra) return erro('Escolha o que aconteceu.');
+      if (!corpo.pessoa && (regra.de !== 'locatario' && regra.para !== 'locatario')) return erro('Informe o nome de quem retirou ou devolveu.');
+      if (corpo.chaves + corpo.controles + corpo.tags <= 0) return erro('Informe a quantidade de chaves, controles ou tags.');
+      if (tipo === 'devolucao-vistoriador' && !resultado) return erro('Informe se a vistoria apontou reparos.');
+
+      const botao = document.getElementById('chaves-salvar');
+      botao.disabled = true;
+      try {
+        const resp = await fetch(`${API_URL}/contracts/${c._id}/chaves`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!data.sucesso) throw new Error(data.erro || 'Erro ao registrar');
+        // Atualiza a lista local e imprime o recibo
+        const idx = contratos.findIndex(x => x._id === c._id);
+        if (idx >= 0) contratos[idx] = data.contrato;
+        imprimirReciboChaves(c._id, data.movimentacao._id);
+        fecharModalChaves();
+        if (tipo === 'entrega-locatario') mostrarAlertsChavesRecebidas(c.contrato, c.locatario);
+        else mostrarToast(`🔑 ${MOV_CHAVES[tipo].nome} — registrado`);
+        if (tipo === 'devolucao-prestador' && faseReparoAtual(data.contrato) === 'execucao') {
+          setTimeout(() => { if (confirm('O prestador devolveu as chaves. Os reparos foram concluídos?')) concluirReparo(c._id); }, 900);
+        }
+        carregarDados();
+        if (contratoEmEdicao === c._id) document.getElementById('edit-chaves-resumo').innerHTML = resumoChavesHTML(data.contrato);
+      } catch (e) {
+        erro(e.message);
+      } finally {
+        botao.disabled = false;
+      }
+    }
+
+    async function desfazerMovimentoChaves(id, mid) {
+      const c = contratos.find(x => x._id === id);
+      const m = movimentosChaves(c).find(x => x._id === mid);
+      if (!c || !m) return;
+      if (!confirm(`Desfazer o registro "${MOV_CHAVES[m.tipo].nome}" (protocolo ${m.protocolo})?\n\nUse só se foi registrado por engano. O recibo impresso perde a validade.`)) return;
+      try {
+        const resp = await fetch(`${API_URL}/contracts/${id}/chaves/${mid}`, { method: 'DELETE' });
+        const data = await resp.json().catch(() => ({}));
+        if (!data.sucesso) throw new Error(data.erro || 'Erro ao desfazer');
+        const idx = contratos.findIndex(x => x._id === id);
+        if (idx >= 0) contratos[idx] = data.contrato;
+        renderizarModalChaves(data.contrato);
+        if (contratoEmEdicao === id) document.getElementById('edit-chaves-resumo').innerHTML = resumoChavesHTML(data.contrato);
+        mostrarToast('↩️ Movimentação desfeita');
+        carregarDados();
+      } catch (e) {
+        mostrarToast('❌ ' + e.message, true);
+      }
+    }
+
+    async function registrarEnvioLaudo(id) {
+      const c = contratos.find(x => x._id === id);
+      if (!c) return;
+      const hoje = new Date().toLocaleDateString('pt-BR');
+      const valor = prompt('Data em que o laudo foi enviado ao locatário (dd/mm/aaaa):', c.laudoEnviadoEm ? new Date(c.laudoEnviadoEm).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : hoje);
+      if (!valor) return;
+      const m = valor.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!m) { mostrarToast('❌ Use o formato dd/mm/aaaa', true); return; }
+      try {
+        const data = await atualizarCamposContrato(id, { laudoEnviadoEm: `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}T00:00:00.000Z` });
+        const idx = contratos.findIndex(x => x._id === id);
+        if (idx >= 0) contratos[idx] = data.contrato;
+        renderizarModalChaves(data.contrato);
+        mostrarToast('📄 Envio do laudo registrado — prazo de 2 dias para o locatário retirar as chaves');
+        carregarDados();
+      } catch (e) {
+        mostrarToast('❌ ' + e.message, true);
+      }
+    }
+
+    async function passarParaOrcamentos(id) {
+      const c = contratos.find(x => x._id === id);
+      if (!c) return;
+      if (!confirm(`O locatário não retirou as chaves no prazo.\n\nPassar ${c.contrato} para os orçamentos com prestador escolhido pela imobiliária?`)) return;
+      try {
+        await atualizarCamposContrato(id, { faseReparo: 'orcamentos', statusImovel: 'em-reparo' });
+        fecharModalChaves();
+        mostrarToast(`💰 ${c.contrato}: orçamentos com prestador`);
+        carregarDados();
+        setTimeout(() => abrirModalOrcamentos(id), 700);
+      } catch (e) {
+        mostrarToast('❌ ' + e.message, true);
+      }
+    }
+
+    // ----- Recibos (papel timbrado) -----
+    function imprimirReciboChaves(id, mid) {
+      const c = contratos.find(x => x._id === id);
+      const m = movimentosChaves(c).find(x => x._id === mid);
+      if (!c || !m) return;
+      const e = escaparHTML;
+      const r = MOV_CHAVES[m.tipo];
+      const data = new Date(m.data);
+      const quando = data.toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' });
+      const empresa = EMPRESA_TERMO;
+      const usuario = m.usuario || (usuarioAtual ? usuarioAtual.nome : '');
+      // Quem entrega e quem recebe
+      const lado = (papel) => papel === 'imobiliaria'
+        ? { nome: usuario, papel: `p/ ${empresa}` }
+        : { nome: m.pessoa || (papel === 'locatario' ? c.locatario : ''), papel: r.pessoa };
+      const entrega = lado(r.de);
+      const recebe = lado(r.para);
+
+      const declaracoes = {
+        'entrega-locatario': `A ${e(empresa)} declara ter recebido de <b>${e(m.pessoa || c.locatario)}</b> as chaves do imóvel abaixo, na quantidade descrita, para fins de desocupação e realização da vistoria de saída. O recebimento das chaves não implica quitação de aluguéis, encargos ou eventuais reparos, que serão apurados na vistoria e na rescisão do contrato.`,
+        'retirada-vistoriador': `<b>${e(m.pessoa)}</b>, vistoriador(a), declara ter retirado as chaves do imóvel abaixo para a realização da vistoria, assumindo a responsabilidade pela sua guarda e comprometendo-se a devolvê-las à ${e(empresa)} em até <b>1 (um) dia</b>.`,
+        'devolucao-vistoriador': `A ${e(empresa)} declara ter recebido de <b>${e(m.pessoa)}</b>, vistoriador(a), as chaves do imóvel abaixo, na quantidade descrita, após a realização da vistoria.${m.resultado ? ` Resultado informado: <b>${m.resultado === 'com-reparos' ? 'vistoria com reparos a executar' : 'vistoria sem reparos'}</b>.` : ''}`,
+        'retirada-locatario': `<b>${e(m.pessoa || c.locatario)}</b>, locatário(a), declara ter retirado as chaves do imóvel abaixo para executar os reparos apontados no laudo de vistoria de saída, comprometendo-se a devolvê-las à ${e(empresa)} em até <b>5 (cinco) dias</b>, com os reparos concluídos. Declara-se ciente de que, durante esse período, permanece responsável pelo imóvel e de que os encargos da locação continuam devidos até a efetiva devolução das chaves.`,
+        'devolucao-locatario': `A ${e(empresa)} declara ter recebido de <b>${e(m.pessoa || c.locatario)}</b>, locatário(a), as chaves do imóvel abaixo, na quantidade descrita, após a execução dos reparos. Os reparos estão sujeitos à conferência por vistoria.`,
+        'retirada-prestador': `<b>${e(m.pessoa)}</b>, prestador(a) de serviço, declara ter retirado as chaves do imóvel abaixo para a elaboração de orçamento e/ou execução de reparos autorizados pela ${e(empresa)}, assumindo a responsabilidade pela sua guarda e comprometendo-se a devolvê-las em até <b>2 (dois) dias</b>.`,
+        'devolucao-prestador': `A ${e(empresa)} declara ter recebido de <b>${e(m.pessoa)}</b>, prestador(a) de serviço, as chaves do imóvel abaixo, na quantidade descrita.`
+      };
+
+      const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
+<title>${e(r.recibo)} - ${e(c.contrato)}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; color: #222; line-height: 1.45; }
+  h1 { font-size: 16pt; text-align: center; margin: 0 0 2pt; letter-spacing: .5px; }
+  .sub { text-align: center; font-size: 10pt; color: #555; margin-bottom: 14pt; }
+  .protocolo { text-align: center; font-size: 9pt; color: #777; margin-bottom: 12pt; }
+  p { text-align: justify; margin: 0 0 10pt; }
+  table.dados { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; background: rgba(255,255,255,.8); }
+  table.dados td { border: 1px solid #cfd8e3; padding: 6pt 8pt; vertical-align: top; }
+  table.dados td.r { width: 32%; font-weight: bold; background: rgba(240,244,248,.85); }
+  table.ass { width: 100%; margin-top: 46pt; border-collapse: collapse; }
+  table.ass td { width: 50%; text-align: center; padding: 0 10pt; vertical-align: top; font-size: 10pt; }
+  .barra { display: flex; gap: 8px; }
+  .barra button { background: #2c5aa0; color: #fff; border: 0; border-radius: 5px; padding: 9px 16px; font-weight: bold; cursor: pointer; }
+  .barra button.sec { background: #95a5a6; }
+</style></head><body>
+<div class="barra"><button onclick="window.print()">🖨️ Imprimir / Salvar PDF</button><button class="sec" onclick="window.close()">Fechar</button></div>
+<h1>${e(r.recibo)}</h1>
+<div class="sub">${e(r.sub)}</div>
+<div class="protocolo">Protocolo ${e(m.protocolo || '')}</div>
+<p>${declaracoes[m.tipo] || ''}</p>
+<table class="dados">
+  <tr><td class="r">Contrato de locação</td><td>${e(c.contrato)}</td></tr>
+  <tr><td class="r">Imóvel</td><td>${e(c.endereco || '')}</td></tr>
+  <tr><td class="r">Locatário(a)</td><td>${e(c.locatario || '')}</td></tr>
+  <tr><td class="r">Data e hora</td><td>${e(quando)}</td></tr>
+  <tr><td class="r">Quantidade</td><td>${m.chaves || 0} chave(s) · ${m.controles || 0} controle(s) · ${m.tags || 0} tag(s)</td></tr>
+  <tr><td class="r">Entregue por</td><td>${e(entrega.nome || '')} — ${e(entrega.papel)}</td></tr>
+  <tr><td class="r">Recebido por</td><td>${e(recebe.nome || '')} — ${e(recebe.papel)}</td></tr>
+  ${m.observacao ? `<tr><td class="r">Observação</td><td>${e(m.observacao)}</td></tr>` : ''}
+</table>
+<p style="margin-top:16pt;">${e(CIDADE_TERMO)}, ${dataPorExtenso(data)}.</p>
+<table class="ass"><tr>
+  <td>______________________________________<br><b>${e(entrega.nome || '')}</b><br>${e(entrega.papel)}<br>Entregou${r.de !== 'imobiliaria' ? '<br>CPF/RG: ____________________' : ''}</td>
+  <td>______________________________________<br><b>${e(recebe.nome || '')}</b><br>${e(recebe.papel)}<br>Recebeu${r.para !== 'imobiliaria' ? '<br>CPF/RG: ____________________' : ''}</td>
+</tr></table>
+</body></html>`;
+      abrirDocumentoTimbrado(html);
     }
 
     // ========= NOVO CONTRATO =========
@@ -4752,6 +5346,7 @@ ${htmlTermo(t, false)}
       document.getElementById('edit-dataDisponivelAluguel').value = c.dataDisponivelAluguel ? c.dataDisponivelAluguel.split('T')[0] : '';
       document.getElementById('edit-nomeVistoriador').value = c.nomeVistoriador || '';
       document.getElementById('edit-quantidadeChaves').value = c.quantidadeChaves || 2;
+      document.getElementById('edit-chaves-resumo').innerHTML = resumoChavesHTML(c); // V41
 
       // Elementos de erro removidos em V25.3.1
       document.getElementById('modalEditar').classList.add('show');
