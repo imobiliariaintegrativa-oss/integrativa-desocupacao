@@ -1006,6 +1006,25 @@
     .usuarios-painel td button { font-size: 11px; padding: 4px 8px; margin: 1px; }
     .tag-inativo { color: #c0392b; font-weight: bold; }
     body.dark-mode .usuarios-painel { background: #2f2f2f; }
+    /* V43: alertas por e-mail */
+    #secaoAlertas { margin-top: 20px; }
+    .alertas-status { display: grid; gap: 6px; margin-bottom: 14px; font-size: 13px; }
+    .alertas-status .linha { padding: 8px 10px; border-radius: 6px; background: #f4f8fd; border-left: 4px solid #95a5a6; }
+    .alertas-status .linha.ok { border-left-color: #27ae60; }
+    .alertas-status .linha.pendente { border-left-color: #e67e22; background: #fff8ef; }
+    .alertas-status .linha.erro { border-left-color: #c0392b; background: #fdf0ef; }
+    .alertas-status code { background: rgba(0,0,0,.06); padding: 1px 5px; border-radius: 3px; font-size: 12px; word-break: break-all; }
+    .alertas-grupo { display: grid; gap: 6px; margin-bottom: 14px; font-size: 13px; }
+    .alertas-grupo small { color: #7f8c8d; font-weight: normal; }
+    .alertas-grupo input[type="text"] { width: 100%; }
+    .alertas-opcao { display: flex; gap: 8px; align-items: flex-start; font-weight: normal; cursor: pointer; line-height: 1.4; }
+    .alertas-opcao input[type="checkbox"] { width: 16px !important; min-width: 0 !important; flex: 0 0 16px !important; height: 16px; margin: 3px 0 0 !important; padding: 0 !important; }
+    .alertas-opcao span { flex: 1; min-width: 0; }
+    .alertas-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+    .alertas-mensagem { margin-top: 10px; font-size: 13px; font-weight: bold; }
+    .alertas-mensagem.erro { color: #c0392b; }
+    .alertas-mensagem.ok { color: #27ae60; }
+    body.dark-mode .alertas-status .linha { background: #383838; }
     body.dark-mode .usuarios-painel h3 { color: #ecf0f1; }
 
     /* ===== ORÇAMENTOS (V36) ===== */
@@ -1183,7 +1202,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V42 👤 Meus + Atenção hoje</div>
+    <div class="version-badge">V43 📧 Alertas por e-mail</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1463,6 +1482,32 @@
           </table>
         </div>
       </div>
+      <!-- ALERTAS POR E-MAIL (V43) - só para administradores -->
+      <div id="secaoAlertas" class="usuarios-painel" style="display: none;">
+        <h3>📧 Alertas por e-mail</h3>
+        <div id="alertasStatus" class="alertas-status"></div>
+
+        <div class="alertas-grupo">
+          <label for="alertas-adm"><b>E-mails do administrativo</b> <small>(recebem os avisos de rescisão e o resumo das rescisões em aberto; separe por vírgula)</small></label>
+          <input type="text" id="alertas-adm" placeholder="ex.: marisa@exemplo.com.br, simone@exemplo.com.br" autocomplete="off">
+        </div>
+
+        <div class="alertas-grupo">
+          <b>Quais e-mails enviar</b>
+          <label class="alertas-opcao"><input type="checkbox" id="alertas-rescisao"> <span><b>Contrato foi para rescisão</b> — aviso ao administrativo na hora, com o prazo de 2 dias para o termo</span></label>
+          <label class="alertas-opcao"><input type="checkbox" id="alertas-chaves"> <span><b>Chaves retiradas</b> — aviso ao responsável quando vistoriador, prestador ou locatário retira as chaves (com o prazo de devolução) e quando a vistoria aponta reparos</span></label>
+          <label class="alertas-opcao"><input type="checkbox" id="alertas-responsavel"> <span><b>Novo responsável</b> — aviso a quem passou a ser o responsável por um contrato</span></label>
+          <label class="alertas-opcao"><input type="checkbox" id="alertas-resumo"> <span><b>Resumo diário (7h)</b> — cada responsável recebe as pendências dos seus contratos; o administrativo recebe as rescisões em aberto</span></label>
+        </div>
+
+        <div class="alertas-botoes">
+          <button type="button" class="btn-success" onclick="salvarAlertas()">💾 Salvar</button>
+          <button type="button" onclick="testarEmailAlertas()">✉️ Enviar e-mail de teste para mim</button>
+          <button type="button" onclick="enviarResumoAgora()">📨 Enviar o resumo diário agora</button>
+        </div>
+        <div id="alertasMensagem" class="alertas-mensagem"></div>
+      </div>
+
       <!-- CONFIGURAÇÕES DE LOGO -->
       <div style="background: white; padding: 20px; border-radius: 8px; margin-top: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
         <h3 style="margin-top: 0; color: #2c3e50;">⚙️ Configurações - Logo da Imobiliária</h3>
@@ -2172,7 +2217,8 @@
       usuarioAtual = u;
       document.getElementById('usuarioNome').textContent = `👤 ${u.nome}`;
       document.getElementById('secaoUsuarios').style.display = u.papel === 'admin' ? 'block' : 'none';
-      if (u.papel === 'admin') carregarUsuarios();
+      document.getElementById('secaoAlertas').style.display = u.papel === 'admin' ? 'block' : 'none'; // V43
+      if (u.papel === 'admin') { carregarUsuarios(); carregarAlertas(); }
     }
 
     function entrarNoPainel(u) {
@@ -2280,6 +2326,85 @@
 
     // ----- Usuários (administradores) -----
     let listaUsuarios = [];
+
+    // ========= ALERTAS POR E-MAIL (V43) =========
+    function mensagemAlertas(texto, tipo) {
+      const el = document.getElementById('alertasMensagem');
+      el.className = `alertas-mensagem ${tipo || ''}`;
+      el.textContent = texto || '';
+    }
+
+    async function carregarAlertas() {
+      try {
+        const resp = await fetch(`${API_URL}/alertas/config`);
+        const d = await resp.json().catch(() => ({}));
+        if (!d.sucesso) throw new Error(d.erro || 'Não foi possível carregar os alertas');
+        const e = escaparHTML;
+        const c = d.config;
+        document.getElementById('alertas-adm').value = (c.emailsAdministrativo || []).join(', ');
+        ['rescisao', 'chaves', 'responsavel', 'resumo'].forEach(k => { document.getElementById(`alertas-${k}`).checked = !!c[k]; });
+        const linhas = [];
+        linhas.push(d.smtpConfigurado
+          ? `<div class="linha ok">✅ Envio de e-mail configurado. Remetente: <b>${e(d.remetente)}</b></div>`
+          : `<div class="linha pendente">⏳ Envio de e-mail ainda não configurado. No Render, em <b>Environment</b>, crie <code>SMTP_USER</code> (o e-mail que envia, ex.: o Gmail da imobiliária) e <code>SMTP_PASS</code> (a <b>senha de app</b> do Google, criada em myaccount.google.com → Segurança → Senhas de app).</div>`);
+        linhas.push(d.agendadorConfigurado
+          ? `<div class="linha ok">✅ Resumo diário pronto para o agendador. Configure no cron-job.org uma chamada diária às 7h para <code>${e(d.urlResumo.replace('…', 'SUA_CHAVE'))}</code>, trocando SUA_CHAVE pelo valor de <code>ALERTAS_CHAVE</code>.${d.ultimoResumo ? ` Último resumo enviado: <b>${e(d.ultimoResumo.split('-').reverse().join('/'))}</b>.` : ''}</div>`
+          : `<div class="linha pendente">⏳ Resumo diário: no Render, crie <code>ALERTAS_CHAVE</code> com um segredo de pelo menos 16 caracteres. Depois, no cron-job.org (gratuito), agende uma chamada diária às 7h para <code>${e(d.urlResumo.replace('…', 'SUA_CHAVE'))}</code>. Isso também acorda o servidor, que dorme no plano gratuito.</div>`);
+        if (d.ultimoErro) linhas.push(`<div class="linha erro">❌ Último erro de envio (${new Date(d.ultimoErro.quando).toLocaleString('pt-BR')}): ${e(d.ultimoErro.erro)}</div>`);
+        linhas.push(`<div class="linha">ℹ️ Prazo da rescisão: <b>${d.prazoRescisaoDias} dias</b> a partir do encaminhamento ao administrativo. Os avisos vão para o e-mail de login de cada usuário; o responsável é reconhecido pelo nome no campo “Responsável” do contrato.</div>`);
+        document.getElementById('alertasStatus').innerHTML = linhas.join('');
+      } catch (erro) {
+        mensagemAlertas('❌ ' + erro.message, 'erro');
+      }
+    }
+
+    async function salvarAlertas() {
+      mensagemAlertas('');
+      const corpo = {
+        emailsAdministrativo: document.getElementById('alertas-adm').value,
+        rescisao: document.getElementById('alertas-rescisao').checked,
+        chaves: document.getElementById('alertas-chaves').checked,
+        responsavel: document.getElementById('alertas-responsavel').checked,
+        resumo: document.getElementById('alertas-resumo').checked
+      };
+      try {
+        const resp = await fetch(`${API_URL}/alertas/config`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+        const d = await resp.json().catch(() => ({}));
+        if (!d.sucesso) throw new Error(d.erro || 'Erro ao salvar');
+        mensagemAlertas('✅ Alertas salvos', 'ok');
+        carregarAlertas();
+      } catch (erro) {
+        mensagemAlertas('❌ ' + erro.message, 'erro');
+      }
+    }
+
+    async function testarEmailAlertas() {
+      mensagemAlertas('Enviando…');
+      try {
+        const resp = await fetch(`${API_URL}/alertas/teste`, { method: 'POST' });
+        const d = await resp.json().catch(() => ({}));
+        if (!d.sucesso) throw new Error(d.erro || 'Falha no envio');
+        mensagemAlertas(`✅ E-mail de teste enviado para ${d.para}. Confira a caixa de entrada (e o spam).`, 'ok');
+      } catch (erro) {
+        mensagemAlertas('❌ ' + erro.message, 'erro');
+        carregarAlertas();
+      }
+    }
+
+    async function enviarResumoAgora() {
+      if (!confirm('Enviar agora o resumo diário para todos os responsáveis com pendências e para o administrativo?')) return;
+      mensagemAlertas('Enviando…');
+      try {
+        const resp = await fetch(`${API_URL}/alertas/resumo`, { method: 'POST' });
+        const d = await resp.json().catch(() => ({}));
+        if (!d.sucesso) throw new Error(d.erro || 'Falha no envio');
+        if (!d.enviado) throw new Error(d.motivo || 'Resumo não enviado');
+        mensagemAlertas(`✅ Resumo enviado: ${d.responsaveis} responsável(is)${d.administrativo ? ` e ${d.administrativo} e-mail(s) do administrativo` : ''}.`, 'ok');
+        carregarAlertas();
+      } catch (erro) {
+        mensagemAlertas('❌ ' + erro.message, 'erro');
+      }
+    }
 
     async function carregarUsuarios() {
       try {
@@ -2746,6 +2871,7 @@
 
     // ========= DASHBOARD (V40): funil, atrasos, agenda e comunicados =========
     const AVISO_PREVIO_DASH = 30;
+    const PRAZO_RESCISAO_DIAS = 2; // V43: prazo para o administrativo emitir o termo de rescisão
     // V42: em ordem de gravidade (aparece nessa ordem em "Atenção hoje"); nivel 'medio' = laranja
     // abrir: o que abre ao clicar num contrato do item
     const TIPOS_ATRASO = [
@@ -2760,7 +2886,7 @@
       { chave: 'vistoria', titulo: 'Comunicados há 7+ dias sem vistoria agendada', abrir: 'editar', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && !c.agendamentoVistoria && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) >= 7 },
       { chave: 'resposta', titulo: 'Seguradora/garantidora sem resposta há 7+ dias', abrir: 'orcamentos', regra: c => { const e = c.encaminhamento || {}; return faseReparoAtual(c) === 'orcamentos' && e.situacao === 'aguardando' && e.enviadoEm && calcularDiasDesde(e.enviadoEm) >= 7; } },
       { chave: 'orcamentos', nivel: 'medio', abrir: 'orcamentos', get titulo() { return `Orçamentos incompletos (menos de ${MINIMO_ORCAMENTOS})`; }, regra: c => faseReparoAtual(c) === 'orcamentos' && (c.orcamentos || []).length < MINIMO_ORCAMENTOS },
-      { chave: 'rescisao', nivel: 'medio', titulo: 'Rescisão parada há mais de 30 dias', abrir: 'rescisao', regra: c => { const i = infoRescisao(c); return i.pendente && i.dias !== null && i.dias > 30; } },
+      { chave: 'rescisao', titulo: `Rescisão com prazo vencido (${PRAZO_RESCISAO_DIAS} dias para o termo)`, abrir: 'rescisao', regra: c => { const i = infoRescisao(c); return i.pendente && i.dias !== null && i.dias > PRAZO_RESCISAO_DIAS; } },
       { chave: 'longas', nivel: 'medio', titulo: 'Desocupações há mais de 45 dias', abrir: 'editar', regra: c => c.finalizado !== 'sim' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > 45 }
     ];
 
@@ -4016,7 +4142,7 @@ ${htmlTermo(t, false)}
       }
       if (estagio === COL.RESCISAO) {
         const info = infoRescisao(c);
-        if (info.dias !== null) dias = `<span class="dias-badge ${info.dias > 30 ? 'alto' : (info.dias > 15 ? 'medio' : '')}" title="Dias desde o encaminhamento ao administrativo">${info.dias}d</span>`;
+        if (info.dias !== null) dias = `<span class="dias-badge ${info.dias > PRAZO_RESCISAO_DIAS ? 'alto' : (info.dias === PRAZO_RESCISAO_DIAS ? 'medio' : '')}" title="Dias desde o encaminhamento ao administrativo">${info.dias}d</span>`;
       }
 
       const acao = acaoCartao(c, estagio);
@@ -4743,8 +4869,8 @@ ${htmlTermo(t, false)}
           const info = infoRescisao(c);
           if (info.pendente) {
             acoes.push({ id: c._id, contrato: c.contrato, locatario: c.locatario,
-              nivel: info.dias !== null && info.dias > 30 ? 'atrasado' : 'pendencia',
-              ordem: info.dias !== null && info.dias > 30 ? 0 : 2, dias: -(info.dias || 0),
+              nivel: info.dias !== null && info.dias > PRAZO_RESCISAO_DIAS ? 'atrasado' : 'pendencia',
+              ordem: info.dias !== null && info.dias > PRAZO_RESCISAO_DIAS ? 0 : 2, dias: -(info.dias || 0),
               quando: 'Rescisão',
               texto: `Rescisão no administrativo — ${info.feitas} de ${info.total} etapas${info.dias ? ` · encaminhado há ${info.dias} dias` : ' · encaminhado hoje'}${info.responsavel ? ` · ${info.responsavel}` : ''}`,
               botao: { rotulo: '📋 Rescisão', acao: `abrirModalRescisao('${c._id}')` } });
@@ -6423,7 +6549,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
           return [
             `<strong>${escaparHTML(c.contrato)}</strong>`,
             `${escaparHTML(c.locatario)}<br><span class="sub">${escaparHTML(c.endereco || '-')}</span>`,
-            `${new Date(r.encaminhadoEm).toLocaleDateString('pt-BR')}${info.dias !== null ? `<br><span class="sub ${info.pendente && info.dias > 30 ? 'alerta' : ''}">${info.dias === 0 ? 'hoje' : `há ${info.dias} dias`}</span>` : ''}`,
+            `${new Date(r.encaminhadoEm).toLocaleDateString('pt-BR')}${info.dias !== null ? `<br><span class="sub ${info.pendente && info.dias > PRAZO_RESCISAO_DIAS ? 'alerta' : ''}">${info.dias === 0 ? 'hoje' : `há ${info.dias} dias`}</span>` : ''}`,
             escaparHTML(info.responsavel || '-'),
             marca(r.transferenciaContas), marca(r.calculoDebitos), marca(r.descontoReparos), marca(r.caucao), marca(r.termoAssinado),
             info.concluida
