@@ -670,6 +670,15 @@
     }
     .acoes-ver-todas:hover { background: none; text-decoration: underline; }
     body.dark-mode .acoes-painel { background: #2f2f2f; border-color: #444; }
+    /* V41.2: painel recolhível */
+    .acoes-alternar { width: 100%; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; margin-bottom: 12px; }
+    .acoes-alternar:hover { background: none; }
+    .acoes-alternar:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 4px; }
+    .acoes-seta { margin-left: auto; font-size: 12px; font-weight: bold; color: var(--primary); white-space: nowrap; }
+    .acoes-painel.recolhido { padding-top: 12px; padding-bottom: 12px; }
+    .acoes-painel.recolhido .acoes-alternar { margin-bottom: 0; }
+    .acoes-painel.recolhido #acoesCorpo { display: none; }
+    .acoes-painel.recolhido .acoes-cabecalho h2 { font-size: 15px; }
     body.dark-mode .acao-item { background: #383838; border-color: #4a4a4a; }
     body.dark-mode .acoes-cabecalho h2,
     body.dark-mode .acao-titulo { color: #ecf0f1; }
@@ -1147,7 +1156,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V41.1 ❓ Manual</div>
+    <div class="version-badge">V41.2 📌 Dashboard enxuto</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1197,13 +1206,17 @@
         <div class="agenda-legenda"><span class="lv">Vistoria</span><span class="lc">Entrega de chaves</span></div>
       </div>
 
-      <div class="acoes-painel">
-        <div class="acoes-cabecalho">
+      <!-- V41.2: Próximas ações recolhidas por padrão (o operador abre se quiser; o sistema lembra) -->
+      <div class="acoes-painel recolhido" id="acoesPainel">
+        <button type="button" class="acoes-cabecalho acoes-alternar" id="acoesAlternar" aria-expanded="false" aria-controls="acoesCorpo" onclick="alternarPainelAcoes()">
           <h2>📌 Próximas ações <span class="acoes-contador" id="acoesContador">0</span></h2>
           <span class="acoes-sub">O que precisa ser feito hoje e nos próximos 7 dias</span>
+          <span class="acoes-seta" id="acoesSeta">▸ mostrar</span>
+        </button>
+        <div id="acoesCorpo">
+          <div id="acoesLista" class="acoes-lista"></div>
+          <button id="acoesVerTodas" class="acoes-ver-todas" style="display: none;" onclick="alternarTodasAcoes()"></button>
         </div>
-        <div id="acoesLista" class="acoes-lista"></div>
-        <button id="acoesVerTodas" class="acoes-ver-todas" style="display: none;" onclick="alternarTodasAcoes()"></button>
       </div>
 
       <!-- V40: comunicados por mês -->
@@ -4774,6 +4787,26 @@ ${htmlTermo(t, false)}
       mostrarTodasAcoes = !mostrarTodasAcoes;
       atualizarProximasAcoes();
     }
+
+    // V41.2: Próximas ações recolhidas por padrão; lembra a escolha neste navegador
+    function aplicarPainelAcoes(aberto) {
+      const painel = document.getElementById('acoesPainel');
+      if (!painel) return;
+      painel.classList.toggle('recolhido', !aberto);
+      document.getElementById('acoesAlternar').setAttribute('aria-expanded', aberto ? 'true' : 'false');
+      document.getElementById('acoesSeta').textContent = aberto ? '▾ recolher' : '▸ mostrar';
+    }
+    function alternarPainelAcoes() {
+      const aberto = document.getElementById('acoesPainel').classList.contains('recolhido');
+      aplicarPainelAcoes(aberto);
+      try { localStorage.setItem('acoesAbertas', aberto ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
+    }
+    (function () {
+      let aberto = false;
+      try { aberto = localStorage.getItem('acoesAbertas') === '1'; } catch (e) { /* sem armazenamento */ }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => aplicarPainelAcoes(aberto));
+      else aplicarPainelAcoes(aberto);
+    })();
 
     // Atualiza só os campos informados (o servidor mantém os demais)
     function atualizarCamposContrato(id, campos) {
