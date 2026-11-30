@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import cors from 'cors';
 import path from 'path';
 import crypto from 'crypto';
+import tls from 'tls';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { fileURLToPath } from 'url';
@@ -354,6 +355,369 @@ function exigirAdmin(req, res, next) {
   next();
 }
 
+// ===== ALERTAS POR E-MAIL (V43) =====
+// Variáveis no Render:
+//   SMTP_USER  e-mail que envia (ex.: o Gmail da imobiliária)
+//   SMTP_PASS  senha de app do Gmail (ou a senha SMTP do serviço de envio)
+//   SMTP_HOST / SMTP_PORT  opcionais (padrão smtp.gmail.com:465, conexão segura direta)
+//   ALERTAS_CHAVE  segredo usado pelo agendador externo que dispara o resumo diário
+//   PAINEL_URL  opcional (padrão https://integrativa-desocupacao.onrender.com)
+const PRAZO_RESCISAO_DIAS = 2;      // prazo para o administrativo emitir o termo de rescisão
+const PRAZOS_CHAVES = { vistoriador: 1, prestador: 2, locatario: 5 };
+const PRAZO_LAUDO_DIAS = 2;
+const PAINEL_URL = String(process.env.PAINEL_URL || 'https://integrativa-desocupacao.onrender.com').replace(/\/+$/, '');
+const ALERTAS_PADRAO = { emailsAdministrativo: [], rescisao: true, chaves: true, responsavel: true, resumo: true };
+let ultimoErroEmail = null;
+
+function smtpConfigurado() {
+  return !!(String(process.env.SMTP_USER || '').trim() && String(process.env.SMTP_PASS || '').trim());
+}
+
+async function lerConfigAlertas() {
+  const c = await Config.findOne({ chave: 'alertas' });
+  let salvo = {};
+  try { salvo = c && c.valor ? JSON.parse(c.valor) : {}; } catch (e) { salvo = {}; }
+  return { ...ALERTAS_PADRAO, ...salvo };
+}
+
+async function salvarConfig(chave, valor) {
+  const c = await Config.findOne({ chave });
+  if (c) { c.valor = valor; await c.save(); } else { await new Config({ chave, valor }).save(); }
+}
+
+function base64Linhas(texto) {
+  return Buffer.from(texto, 'utf8').toString('base64').replace(/.{1,76}/g, '$&\r\n');
+}
+function cabecalhoUtf8(texto) {
+  return `=?UTF-8?B?${Buffer.from(texto, 'utf8').toString('base64')}?=`;
+}
+
+// Cliente SMTP mínimo (conexão TLS direta, AUTH LOGIN) — sem dependências externas
+async function smtpEnviar({ para, assunto, html, texto }) {
+  const host = String(process.env.SMTP_HOST || 'smtp.gmail.com').trim();
+  const port = Number(process.env.SMTP_PORT || 465);
+  const usuario = String(process.env.SMTP_USER || '').trim();
+  const senha = String(process.env.SMTP_PASS || '').replace(/\s+/g, ''); // senha de app do Google vem com espaços
+  const nomeRemetente = process.env.EMAIL_NOME || 'Integrativa Desocupação';
+  const destinos = [...new Set(para.map(e => String(e).trim().toLowerCase()).filter(emailValido))];
+  if (!destinos.length) throw new Error('nenhum destinatário válido');
+
+  const socket = await new Promise((resolve, reject) => {
+    const s = tls.connect({ host, port, servername: host, rejectUnauthorized: process.env.SMTP_INSEGURO !== '1' }, () => resolve(s));
+    s.once('error', reject);
+  });
+  socket.setTimeout(20000);
+  let resto = '', linhas = [];
+  const prontas = [], pendentes = [];
+  const falhar = (erro) => { pendentes.splice(0).forEach(p => p.reject(erro)); };
+  socket.on('data', (b) => {
+    resto += b.toString('utf8');
+    let i;
+    while ((i = resto.indexOf('\n')) >= 0) {
+      const l = resto.slice(0, i).replace(/\r$/, '');
+      resto = resto.slice(i + 1);
+      linhas.push(l);
+      if (/^\d{3}(?: |$)/.test(l)) {
+        const r = { codigo: Number(l.slice(0, 3)), texto: linhas.join(' | ') };
+        linhas = [];
+        if (pendentes.length) pendentes.shift().resolve(r); else prontas.push(r);
+      }
+    }
+  });
+  socket.on('error', falhar);
+  socket.on('timeout', () => { falhar(new Error('tempo esgotado no servidor de e-mail')); socket.destroy(); });
+  socket.on('close', () => falhar(new Error('conexão com o servidor de e-mail encerrada')));
+  const resposta = () => prontas.length ? Promise.resolve(prontas.shift()) : new Promise((resolve, reject) => pendentes.push({ resolve, reject }));
+  const comando = async (linha, esperados) => {
+    if (linha !== null) socket.write(`${linha}\r\n`);
+    const r = await resposta();
+    if (!esperados.includes(r.codigo)) {
+      const dica = r.codigo === 535 ? ' — confira SMTP_USER e SMTP_PASS (no Gmail use uma senha de app)' : '';
+      throw new Error(`servidor de e-mail respondeu ${r.codigo}: ${r.texto.slice(0, 160)}${dica}`);
+    }
+    return r;
+  };
+
+  try {
+    await comando(null, [220]);
+    await comando('EHLO integrativa-desocupacao', [250]);
+    await comando('AUTH LOGIN', [334]);
+    await comando(Buffer.from(usuario).toString('base64'), [334]);
+    await comando(Buffer.from(senha).toString('base64'), [235]);
+    await comando(`MAIL FROM:<${usuario}>`, [250]);
+    for (const d of destinos) await comando(`RCPT TO:<${d}>`, [250, 251]);
+    await comando('DATA', [354]);
+    const limite = `alt_${crypto.randomBytes(10).toString('hex')}`;
+    const mensagem = [
+      `From: ${cabecalhoUtf8(nomeRemetente)} <${usuario}>`,
+      `To: ${destinos.join(', ')}`,
+      `Subject: ${cabecalhoUtf8(assunto)}`,
+      `Date: ${new Date().toUTCString()}`,
+      `Message-ID: <${crypto.randomBytes(12).toString('hex')}@integrativa-desocupacao>`,
+      'MIME-Version: 1.0',
+      `Content-Type: multipart/alternative; boundary="${limite}"`,
+      '',
+      `--${limite}`,
+      'Content-Type: text/plain; charset=UTF-8',
+      'Content-Transfer-Encoding: base64',
+      '',
+      base64Linhas(texto),
+      `--${limite}`,
+      'Content-Type: text/html; charset=UTF-8',
+      'Content-Transfer-Encoding: base64',
+      '',
+      base64Linhas(html),
+      `--${limite}--`,
+      ''
+    ].join('\r\n');
+    socket.write(mensagem);
+    await comando('.', [250]);
+    socket.write('QUIT\r\n');
+  } finally {
+    setTimeout(() => socket.destroy(), 500);
+  }
+  return destinos;
+}
+
+// Envia sem nunca derrubar a operação que disparou o aviso
+async function enviarEmail(msg) {
+  if (!smtpConfigurado()) { console.log(`✉️  (e-mail não configurado) ${msg.assunto} → ${msg.para.join(', ')}`); return false; }
+  try {
+    const destinos = await smtpEnviar(msg);
+    console.log(`✉️  enviado: ${msg.assunto} → ${destinos.join(', ')}`);
+    ultimoErroEmail = null;
+    return true;
+  } catch (erro) {
+    ultimoErroEmail = { quando: new Date(), erro: erro.message };
+    console.error(`❌ e-mail não enviado (${msg.assunto}): ${erro.message}`);
+    return false;
+  }
+}
+
+function escaparHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Datas no fuso de Brasília (o servidor roda em UTC)
+const FUSO_BR = 'America/Sao_Paulo';
+function diaBR(d) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: FUSO_BR, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
+}
+function dataBR(d) {
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO_BR, day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(d));
+}
+function dataHoraBR(d) {
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO_BR, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(d));
+}
+// Datas gravadas como "dia" (meia-noite UTC) são lidas sem conversão de fuso
+function diaGravado(d) { return d ? new Date(d).toISOString().slice(0, 10) : ''; }
+function diasEntre(diaA, diaB) { return Math.round((Date.parse(`${diaB}T00:00:00Z`) - Date.parse(`${diaA}T00:00:00Z`)) / 86400000); }
+function somarDias(d, n) { const x = new Date(d); x.setUTCDate(x.getUTCDate() + n); return x; }
+
+function normalizarNome(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase(); }
+
+// Usuário responsável pelo contrato (pelo nome; nomes antigos como "cassio" valem para o primeiro nome)
+function responsavelDoContrato(contrato, usuarios) {
+  const resp = normalizarNome(contrato.responsavel);
+  if (!resp) return null;
+  return usuarios.find(u => normalizarNome(u.nome) === resp)
+    || usuarios.find(u => normalizarNome(u.nome).split(/\s+/)[0] === resp) || null;
+}
+
+function emailsAdministrativo(cfg) {
+  return (cfg.emailsAdministrativo || []).filter(emailValido);
+}
+
+function htmlEmail({ titulo, intro, linhas = [], rodape = '' }) {
+  const corpo = linhas.map(l => `<tr><td style="padding:8px 10px;border-bottom:1px solid #e3e8ef;font-size:14px;color:#1b2333;">${l}</td></tr>`).join('');
+  return `<!DOCTYPE html><html><body style="margin:0;background:#f4f6fa;font-family:Arial,Helvetica,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6fa;padding:20px 0;"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:8px;overflow:hidden;border:1px solid #e3e8ef;">
+<tr><td style="background:#16264a;padding:16px 20px;color:#ffffff;font-size:13px;letter-spacing:1px;">INTEGRATIVA · GESTÃO DAS DESOCUPAÇÕES</td></tr>
+<tr><td style="height:4px;background:#e8761a;font-size:0;line-height:0;">&nbsp;</td></tr>
+<tr><td style="padding:20px;">
+<h1 style="margin:0 0 8px;font-size:20px;color:#16264a;">${escaparHtml(titulo)}</h1>
+<p style="margin:0 0 14px;font-size:14px;color:#444;line-height:1.5;">${intro}</p>
+${corpo ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e8ef;border-radius:6px;">${corpo}</table>` : ''}
+<p style="margin:18px 0 0;"><a href="${PAINEL_URL}" style="display:inline-block;background:#e8761a;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:5px;font-size:14px;">Abrir o painel</a></p>
+${rodape ? `<p style="margin:16px 0 0;font-size:12px;color:#777;">${rodape}</p>` : ''}
+</td></tr>
+<tr><td style="padding:12px 20px;background:#f7f9fb;font-size:11px;color:#888;">E-mail automático do Painel Integrativa Desocupação. Os alertas podem ser ajustados por um administrador em Configurações.</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+function textoEmail({ titulo, intro, linhas = [] }) {
+  const limpar = (s) => String(s).replace(/<br\s*\/?>/gi, '\n  ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  return [titulo, '', limpar(intro), '', ...linhas.map(l => `• ${limpar(l)}`), '', `Painel: ${PAINEL_URL}`].join('\n');
+}
+
+function linhaContrato(c) {
+  return `<b>${escaparHtml(c.contrato)}</b> · ${escaparHtml(c.locatario || '')}<br><span style="color:#666;font-size:13px;">${escaparHtml(c.endereco || '')}</span>`;
+}
+
+// --- Avisos na hora ---
+async function avisarRescisao(contrato, motivo) {
+  try {
+    const cfg = await lerConfigAlertas();
+    const para = emailsAdministrativo(cfg);
+    if (!cfg.rescisao || !para.length) return;
+    const desde = contrato.get('rescisao.encaminhadoEm') || new Date();
+    const prazo = somarDias(desde, PRAZO_RESCISAO_DIAS);
+    const titulo = motivo === 'orcamentos' ? 'Orçamentos enviados ao administrativo' : 'Contrato encaminhado para rescisão';
+    const intro = motivo === 'orcamentos'
+      ? `Os orçamentos de reparo foram enviados ao administrativo e a rescisão já está aberta. Prazo para emitir o termo de rescisão: <b>${PRAZO_RESCISAO_DIAS} dias (até ${dataBR(prazo)})</b>.`
+      : `A desocupação foi finalizada e o contrato está com o administrativo. Prazo para emitir o termo de rescisão: <b>${PRAZO_RESCISAO_DIAS} dias (até ${dataBR(prazo)})</b>.`;
+    const dados = { titulo, intro, linhas: [linhaContrato(contrato), 'Etapas: transferência de água e energia · cálculo de débitos · desconto de reparos · caução/garantia · termo de rescisão assinado'] };
+    await enviarEmail({ para, assunto: `${motivo === 'orcamentos' ? 'Orçamentos' : 'Rescisão'}: ${contrato.contrato} · prazo ${dataBR(prazo)}`, html: htmlEmail(dados), texto: textoEmail(dados) });
+  } catch (erro) { console.error('❌ aviso de rescisão:', erro.message); }
+}
+
+async function avisarChaves(contrato, mov) {
+  try {
+    const cfg = await lerConfigAlertas();
+    if (!cfg.chaves) return;
+    const usuarios = await Usuario.find({ ativo: true });
+    const resp = responsavelDoContrato(contrato, usuarios);
+    if (!resp) return;
+    const papel = { 'retirada-vistoriador': 'vistoriador', 'retirada-prestador': 'prestador', 'retirada-locatario': 'locatario' }[mov.tipo];
+    let titulo, intro;
+    if (papel) {
+      const prazo = PRAZOS_CHAVES[papel];
+      const quem = { vistoriador: 'o vistoriador', prestador: 'o prestador', locatario: 'o locatário (para reparos)' }[papel];
+      titulo = `Chaves com ${quem}`;
+      intro = `${escaparHtml(mov.pessoa || '')} retirou as chaves em ${dataHoraBR(mov.data)}. Prazo para devolver: <b>${prazo} dia(s) (até ${dataBR(somarDias(mov.data, prazo))})</b>. Registre a devolução no controle de chaves.`;
+    } else if (mov.tipo === 'devolucao-vistoriador' && mov.resultado === 'com-reparos') {
+      titulo = 'Vistoria com reparos';
+      intro = contrato.tipoDesocupacao === 'despejo'
+        ? 'A vistoria apontou reparos. Como é despejo, o contrato foi para os orçamentos com prestador (mínimo de 2 orçamentos).'
+        : `A vistoria apontou reparos. Envie o laudo ao locatário: ele tem <b>${PRAZO_LAUDO_DIAS} dias</b> para retirar as chaves e fazer os reparos.`;
+    } else return;
+    const dados = { titulo, intro, linhas: [linhaContrato(contrato)] };
+    await enviarEmail({ para: [resp.email], assunto: `${titulo}: ${contrato.contrato}`, html: htmlEmail(dados), texto: textoEmail(dados) });
+  } catch (erro) { console.error('❌ aviso de chaves:', erro.message); }
+}
+
+async function avisarNovoResponsavel(contrato, quemAlterou) {
+  try {
+    const cfg = await lerConfigAlertas();
+    if (!cfg.responsavel) return;
+    const usuarios = await Usuario.find({ ativo: true });
+    const resp = responsavelDoContrato(contrato, usuarios);
+    if (!resp || (quemAlterou && String(resp._id) === String(quemAlterou._id))) return; // quem se atribuiu não precisa de aviso
+    const dados = {
+      titulo: 'Você é o responsável por uma desocupação',
+      intro: `${escaparHtml(quemAlterou ? quemAlterou.nome : 'O sistema')} definiu você como responsável por este contrato.`,
+      linhas: [linhaContrato(contrato)]
+    };
+    await enviarEmail({ para: [resp.email], assunto: `Novo contrato sob sua responsabilidade: ${contrato.contrato}`, html: htmlEmail(dados), texto: textoEmail(dados) });
+  } catch (erro) { console.error('❌ aviso de responsável:', erro.message); }
+}
+
+// --- Resumo diário ---
+// Pendências de um contrato (mesmas regras do "Atenção hoje" do painel)
+function pendenciasDoContrato(c, hoje) {
+  const itens = [];
+  if (c.finalizado === 'sim') return itens;
+  const movs = c.movimentacoesChaves || [];
+  const ultima = movs[movs.length - 1];
+  const posse = posseChaves(c);
+  const recebidas = c.statusChaves === 'recebidas';
+  const diasDesdeMov = ultima ? diasEntre(diaBR(ultima.data), hoje) : null;
+  const vistoriaFeita = movs.some(m => m.tipo === 'devolucao-vistoriador');
+  const fase = ['orcamentos', 'execucao'].includes(c.faseReparo) ? c.faseReparo
+    : ((c.reparos || []).some(r => r.status !== 'CONCLUIDO') ? 'execucao' : (c.faseReparo !== 'concluido' && c.statusImovel === 'em-reparo' ? 'orcamentos' : null));
+
+  if ((c.reparos || []).some(r => r.status !== 'CONCLUIDO' && r.urgencia === 'URGENTE')) itens.push({ grave: true, texto: 'Reparo urgente em aberto' });
+  if (posse === 'vistoriador' && diasDesdeMov > PRAZOS_CHAVES.vistoriador) itens.push({ grave: true, texto: `Vistoriador (${ultima.pessoa || ''}) com as chaves há ${diasDesdeMov} dias` });
+  if (posse === 'prestador' && diasDesdeMov > PRAZOS_CHAVES.prestador) itens.push({ grave: true, texto: `Prestador (${ultima.pessoa || ''}) com as chaves há ${diasDesdeMov} dias` });
+  if (posse === 'locatario' && ultima && ultima.tipo === 'retirada-locatario' && diasDesdeMov > PRAZOS_CHAVES.locatario) itens.push({ grave: true, texto: `Locatário com as chaves para reparos há ${diasDesdeMov} dias` });
+  if (posse === 'imobiliaria' && ultima && ultima.tipo === 'devolucao-vistoriador' && ultima.resultado === 'com-reparos' && c.tipoDesocupacao !== 'despejo' && !fase) {
+    if (!c.laudoEnviadoEm) itens.push({ grave: false, texto: 'Vistoria com reparos: enviar o laudo ao locatário' });
+    else if (diasEntre(diaGravado(c.laudoEnviadoEm), hoje) > PRAZO_LAUDO_DIAS) itens.push({ grave: true, texto: 'Laudo enviado há mais de 2 dias e o locatário não retirou as chaves' });
+  }
+  const entrega = diaGravado(c.entregaChaves);
+  if (!recebidas && entrega && entrega < hoje) itens.push({ grave: true, texto: `Entrega das chaves atrasada (prevista ${dataBR(`${entrega}T12:00:00Z`)})` });
+  if (!recebidas && entrega === hoje) itens.push({ grave: false, hoje: true, texto: 'Entrega das chaves prevista para hoje' });
+  const vistoria = diaGravado(c.agendamentoVistoria);
+  if (vistoria === hoje && !vistoriaFeita) itens.push({ grave: false, hoje: true, texto: `Vistoria hoje${c.horaVistoria ? ` às ${c.horaVistoria}` : ''}` });
+  const comunicacao = diaGravado(c.comunicacaoInquilino);
+  if (!recebidas && comunicacao && diasEntre(comunicacao, hoje) > 30) itens.push({ grave: false, texto: 'Aviso prévio de 30 dias vencido sem as chaves' });
+  if (!recebidas && comunicacao && !c.agendamentoVistoria && diasEntre(comunicacao, hoje) >= 7) itens.push({ grave: false, texto: 'Comunicado há 7+ dias sem vistoria agendada' });
+  if (fase === 'orcamentos' && (c.orcamentos || []).length < 2) itens.push({ grave: false, texto: `Orçamentos incompletos (${(c.orcamentos || []).length} de 2)` });
+  const enc = c.encaminhamento || {};
+  if (fase === 'orcamentos' && enc.situacao === 'aguardando' && enc.enviadoEm && diasEntre(diaBR(enc.enviadoEm), hoje) >= 7) itens.push({ grave: false, texto: `${enc.empresa || 'Seguradora/garantidora'} sem resposta há ${diasEntre(diaBR(enc.enviadoEm), hoje)} dias` });
+  return itens;
+}
+
+async function enviarResumoDiario({ forcar = false } = {}) {
+  const hoje = diaBR(new Date());
+  const cfg = await lerConfigAlertas();
+  if (!cfg.resumo && !forcar) return { enviado: false, motivo: 'resumo diário desligado' };
+  if (!smtpConfigurado()) return { enviado: false, motivo: 'envio de e-mail não configurado no Render (SMTP_USER e SMTP_PASS)' };
+  if (!forcar) {
+    const ultimo = await Config.findOne({ chave: 'alertasUltimoResumo' });
+    if (ultimo && ultimo.valor === hoje) return { enviado: false, motivo: 'resumo de hoje já enviado' };
+  }
+  await salvarConfig('alertasUltimoResumo', hoje);
+
+  const contratos = await Contract.find();
+  const usuarios = await Usuario.find({ ativo: true });
+  const porUsuario = new Map();
+  for (const c of contratos) {
+    const itens = pendenciasDoContrato(c, hoje);
+    if (!itens.length) continue;
+    const resp = responsavelDoContrato(c, usuarios);
+    if (!resp) continue;
+    if (!porUsuario.has(resp.email)) porUsuario.set(resp.email, { usuario: resp, lista: [] });
+    porUsuario.get(resp.email).lista.push({ c, itens });
+  }
+
+  const resultado = { enviado: true, dia: hoje, responsaveis: 0, administrativo: 0 };
+  for (const { usuario, lista } of porUsuario.values()) {
+    lista.sort((a, b) => b.itens.some(i => i.grave) - a.itens.some(i => i.grave));
+    const total = lista.reduce((s, x) => s + x.itens.length, 0);
+    const dados = {
+      titulo: `Bom dia, ${usuario.nome.split(/\s+/)[0]}! ${total} ponto(s) de atenção hoje`,
+      intro: `Estes são os contratos sob sua responsabilidade que pedem ação hoje (${dataBR(new Date())}).`,
+      linhas: lista.map(({ c, itens }) => `${linhaContrato(c)}<br>${itens.map(i => `<span style="color:${i.grave ? '#c0392b' : (i.hoje ? '#2c5aa0' : '#b35a12')};font-size:13px;">${i.grave ? '⚠️' : (i.hoje ? '📅' : '•')} ${escaparHtml(i.texto)}</span>`).join('<br>')}`)
+    };
+    if (await enviarEmail({ para: [usuario.email], assunto: `Desocupações: ${total} ponto(s) de atenção hoje (${dataBR(new Date()).slice(0, 5)})`, html: htmlEmail(dados), texto: textoEmail(dados) })) resultado.responsaveis++;
+  }
+
+  // Administrativo: rescisões em aberto com o prazo de 2 dias
+  const para = emailsAdministrativo(cfg);
+  if (para.length) {
+    const abertas = contratos.filter(c => c.get('rescisao.encaminhadoEm') && !c.get('rescisao.concluidaEm'))
+      .map(c => {
+        const desde = c.get('rescisao.encaminhadoEm');
+        const prazo = somarDias(desde, PRAZO_RESCISAO_DIAS);
+        const restam = diasEntre(hoje, diaBR(prazo));
+        const feitas = ETAPAS_RESCISAO.filter(k => c.get(`rescisao.${k}`) === true).length;
+        return { c, prazo, restam, feitas };
+      })
+      .sort((a, b) => a.restam - b.restam);
+    if (abertas.length) {
+      const atrasadas = abertas.filter(a => a.restam < 0).length;
+      const situacao = (a) => a.restam < 0 ? `<span style="color:#c0392b;font-weight:bold;">⚠️ prazo vencido há ${-a.restam} dia(s)</span>`
+        : (a.restam === 0 ? '<span style="color:#b35a12;font-weight:bold;">vence hoje</span>' : `<span style="color:#2c5aa0;">vence em ${a.restam} dia(s)</span>`);
+      const dados = {
+        titulo: `Rescisões em aberto: ${abertas.length}${atrasadas ? ` (${atrasadas} com prazo vencido)` : ''}`,
+        intro: `Prazo para emitir o termo de rescisão: ${PRAZO_RESCISAO_DIAS} dias a partir do encaminhamento.`,
+        linhas: abertas.map(a => `${linhaContrato(a.c)}<br><span style="font-size:13px;">Prazo ${dataBR(a.prazo)} · ${situacao(a)} · etapas ${a.feitas}/${ETAPAS_RESCISAO.length}</span>`)
+      };
+      if (await enviarEmail({ para, assunto: `Rescisões: ${abertas.length} em aberto${atrasadas ? `, ${atrasadas} atrasada(s)` : ''} (${dataBR(new Date()).slice(0, 5)})`, html: htmlEmail(dados), texto: textoEmail(dados) })) resultado.administrativo = para.length;
+    }
+  }
+  return resultado;
+}
+
+function chaveAlertasValida(chave) {
+  const esperada = String(process.env.ALERTAS_CHAVE || '');
+  if (esperada.length < 16 || typeof chave !== 'string') return false;
+  const a = Buffer.from(chave), b = Buffer.from(esperada);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 // CONECTAR MONGODB
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => { console.log('✅ MongoDB conectado'); return criarAdminInicial(); })
@@ -369,6 +733,17 @@ app.get('/', (req, res) => {
 // Health
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', version: 'V34-Login' });
+});
+
+// RESUMO DIÁRIO (público, protegido pela ALERTAS_CHAVE) — chamado todo dia por um agendador externo
+// (ex.: cron-job.org às 7h). No plano gratuito do Render o servidor dorme; a chamada também o acorda.
+app.get('/api/alertas/resumo-diario', async (req, res) => {
+  if (!chaveAlertasValida(req.query.chave)) return res.status(403).json({ sucesso: false, erro: 'Chave inválida' });
+  try {
+    res.json({ sucesso: true, ...(await enviarResumoDiario()) });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
 });
 
 // LOGIN (público)
@@ -514,6 +889,68 @@ app.put('/api/usuarios/:id', exigirAdmin, async (req, res) => {
   }
 });
 
+// ===== ALERTAS POR E-MAIL: configuração (somente administradores) =====
+app.get('/api/alertas/config', exigirAdmin, async (req, res) => {
+  try {
+    const ultimo = await Config.findOne({ chave: 'alertasUltimoResumo' });
+    res.json({
+      sucesso: true,
+      config: await lerConfigAlertas(),
+      smtpConfigurado: smtpConfigurado(),
+      remetente: smtpConfigurado() ? String(process.env.SMTP_USER).trim() : '',
+      agendadorConfigurado: String(process.env.ALERTAS_CHAVE || '').length >= 16,
+      urlResumo: `${PAINEL_URL}/api/alertas/resumo-diario?chave=…`,
+      ultimoResumo: ultimo ? ultimo.valor : null,
+      ultimoErro: ultimoErroEmail,
+      prazoRescisaoDias: PRAZO_RESCISAO_DIAS
+    });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+app.put('/api/alertas/config', exigirAdmin, async (req, res) => {
+  try {
+    const atual = await lerConfigAlertas();
+    const b = req.body || {};
+    const novo = { ...atual };
+    if (b.emailsAdministrativo !== undefined) {
+      const lista = (Array.isArray(b.emailsAdministrativo) ? b.emailsAdministrativo : String(b.emailsAdministrativo).split(/[,;\s]+/))
+        .map(e => String(e).trim().toLowerCase()).filter(Boolean);
+      const invalidos = lista.filter(e => !emailValido(e));
+      if (invalidos.length) return res.status(400).json({ sucesso: false, erro: `E-mail inválido: ${invalidos.join(', ')}` });
+      novo.emailsAdministrativo = [...new Set(lista)].slice(0, 10);
+    }
+    ['rescisao', 'chaves', 'responsavel', 'resumo'].forEach(k => { if (typeof b[k] === 'boolean') novo[k] = b[k]; });
+    await salvarConfig('alertas', JSON.stringify(novo));
+    res.json({ sucesso: true, config: novo });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// E-mail de teste para quem está logado
+app.post('/api/alertas/teste', exigirAdmin, async (req, res) => {
+  try {
+    if (!smtpConfigurado()) return res.status(400).json({ sucesso: false, erro: 'Configure SMTP_USER e SMTP_PASS no Render antes de testar' });
+    const dados = { titulo: 'Teste de alertas por e-mail', intro: `Se você recebeu este e-mail, os alertas do painel estão funcionando. Enviado por ${escaparHtml(req.usuario.nome)}.` };
+    const ok = await enviarEmail({ para: [req.usuario.email], assunto: 'Teste: alertas do Painel Integrativa Desocupação', html: htmlEmail(dados), texto: textoEmail(dados) });
+    if (!ok) return res.status(502).json({ sucesso: false, erro: ultimoErroEmail ? ultimoErroEmail.erro : 'Falha no envio' });
+    res.json({ sucesso: true, para: req.usuario.email });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// Enviar o resumo diário agora (mesmo que já tenha sido enviado hoje)
+app.post('/api/alertas/resumo', exigirAdmin, async (req, res) => {
+  try {
+    res.json({ sucesso: true, ...(await enviarResumoDiario({ forcar: true })) });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
 // GET contratos
 app.get('/api/contracts', async (req, res) => {
   try {
@@ -565,6 +1002,9 @@ app.post('/api/contracts', async (req, res) => {
     });
     await novoContrato.save();
     res.status(201).json({ sucesso: true, contrato: novoContrato });
+    // V43: avisos por e-mail (depois de responder, sem atrasar quem cadastrou)
+    if (novoContrato.finalizado === 'sim') avisarRescisao(novoContrato, 'finalizado');
+    if (normalizarNome(novoContrato.responsavel) !== normalizarNome(req.usuario.nome)) avisarNovoResponsavel(novoContrato, req.usuario);
   } catch (erro) {
     res.status(500).json({ sucesso: false, erro: erro.message });
   }
@@ -589,12 +1029,15 @@ app.put('/api/contracts/:id', async (req, res) => {
     contrato.statusChaves = req.body.statusChaves || contrato.statusChaves;
     // Data de finalização: grava quando passa para "sim" e limpa se voltar para "nao"
     const estavaFinalizado = contrato.finalizado === 'sim';
+    const responsavelAntes = contrato.responsavel;
+    let encaminhouRescisao = false;
     contrato.finalizado = req.body.finalizado || contrato.finalizado;
     if (contrato.finalizado === 'sim' && !estavaFinalizado) {
       contrato.dataFinalizacao = new Date();
       // Encaminha ao administrativo para a rescisão (mantém a data se já tinha sido encaminhado)
       if (!contrato.get('rescisao.encaminhadoEm')) {
         contrato.set('rescisao.encaminhadoEm', new Date());
+        encaminhouRescisao = true;
       }
     } else if (contrato.finalizado !== 'sim') {
       contrato.dataFinalizacao = undefined;
@@ -618,6 +1061,9 @@ app.put('/api/contracts/:id', async (req, res) => {
 
     await contrato.save();
     res.json({ sucesso: true, contrato });
+    // V43: avisos por e-mail
+    if (encaminhouRescisao) avisarRescisao(contrato, 'finalizado');
+    if (normalizarNome(contrato.responsavel) !== normalizarNome(responsavelAntes)) avisarNovoResponsavel(contrato, req.usuario);
   } catch (erro) {
     res.status(500).json({ sucesso: false, erro: erro.message });
   }
@@ -763,6 +1209,7 @@ app.post('/api/contracts/:id/enviar-administrativo', async (req, res) => {
     contrato.dataAtualizacao = new Date();
     await contrato.save();
     res.json({ sucesso: true, contrato });
+    avisarRescisao(contrato, 'orcamentos'); // V43
   } catch (erro) {
     res.status(500).json({ sucesso: false, erro: erro.message });
   }
@@ -784,8 +1231,10 @@ app.put('/api/contracts/:id/rescisao', async (req, res) => {
       return res.status(400).json({ sucesso: false, erro: 'Finalize a desocupação antes de encaminhar a rescisão' });
     }
 
+    let encaminhouAgora = false;
     if (!contrato.get('rescisao.encaminhadoEm')) {
       contrato.set('rescisao.encaminhadoEm', new Date());
+      encaminhouAgora = true;
     }
     if (req.body.responsavel !== undefined) contrato.set('rescisao.responsavel', String(req.body.responsavel).trim());
     if (req.body.observacoes !== undefined) contrato.set('rescisao.observacoes', String(req.body.observacoes));
@@ -797,6 +1246,7 @@ app.put('/api/contracts/:id/rescisao', async (req, res) => {
 
     await contrato.save();
     res.json({ sucesso: true, contrato });
+    if (encaminhouAgora) avisarRescisao(contrato, 'finalizado'); // V43
   } catch (erro) {
     res.status(500).json({ sucesso: false, erro: erro.message });
   }
@@ -889,7 +1339,9 @@ app.post('/api/contracts/:id/chaves', async (req, res) => {
     }
     contrato.dataAtualizacao = new Date();
     await contrato.save();
-    res.status(201).json({ sucesso: true, contrato, movimentacao: contrato.movimentacoesChaves[contrato.movimentacoesChaves.length - 1] });
+    const registrada = contrato.movimentacoesChaves[contrato.movimentacoesChaves.length - 1];
+    res.status(201).json({ sucesso: true, contrato, movimentacao: registrada });
+    avisarChaves(contrato, registrada); // V43: aviso ao responsável (retiradas e vistoria com reparos)
   } catch (erro) {
     res.status(500).json({ sucesso: false, erro: erro.message });
   }
