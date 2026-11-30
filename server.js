@@ -373,6 +373,72 @@ function smtpConfigurado() {
   return !!(String(process.env.SMTP_USER || '').trim() && String(process.env.SMTP_PASS || '').trim());
 }
 
+// V43.1: o plano gratuito do Render bloqueia as portas de e-mail (SMTP).
+// Por isso o envio padrão é pela API do Gmail (HTTPS), usando a mesma autorização do Google Drive
+// (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REFRESH_TOKEN, gerado com o escopo gmail.send).
+// EMAIL_VIA=smtp força o envio por SMTP (para servidores que liberam essas portas).
+const GMAIL_API = process.env.GMAIL_API || 'https://gmail.googleapis.com/gmail/v1';
+function viaEnvio() {
+  const escolha = String(process.env.EMAIL_VIA || '').trim().toLowerCase();
+  if (escolha === 'smtp') return smtpConfigurado() ? 'smtp' : null;
+  if (driveConfigurado()) return 'gmail';
+  return smtpConfigurado() ? 'smtp' : null;
+}
+function emailConfigurado() { return !!viaEnvio(); }
+function enderecoRemetente() {
+  return String(process.env.EMAIL_REMETENTE || process.env.SMTP_USER || '').trim();
+}
+
+// Monta a mensagem MIME (texto + HTML, UTF-8)
+function montarMensagem({ destinos, assunto, html, texto, remetente }) {
+  const nomeRemetente = process.env.EMAIL_NOME || 'Integrativa Desocupação';
+  const limite = `alt_${crypto.randomBytes(10).toString('hex')}`;
+  return [
+    ...(remetente ? [`From: ${cabecalhoUtf8(nomeRemetente)} <${remetente}>`] : []),
+    `To: ${destinos.join(', ')}`,
+    `Subject: ${cabecalhoUtf8(assunto)}`,
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${crypto.randomBytes(12).toString('hex')}@integrativa-desocupacao>`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/alternative; boundary="${limite}"`,
+    '',
+    `--${limite}`,
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    base64Linhas(texto),
+    `--${limite}`,
+    'Content-Type: text/html; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    base64Linhas(html),
+    `--${limite}--`,
+    ''
+  ].join('\r\n');
+}
+
+async function gmailEnviar({ para, assunto, html, texto }) {
+  const destinos = [...new Set(para.map(e => String(e).trim().toLowerCase()).filter(emailValido))];
+  if (!destinos.length) throw new Error('nenhum destinatário válido');
+  const mensagem = montarMensagem({ destinos, assunto, html, texto, remetente: enderecoRemetente() });
+  const raw = Buffer.from(mensagem, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const resp = await fetch(`${GMAIL_API}/users/me/messages/send`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${await driveToken()}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ raw })
+  });
+  const dados = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const msg = (dados.error && (dados.error.message || dados.error.status)) || `HTTP ${resp.status}`;
+    const semPermissao = resp.status === 403 && /scope|insufficient|permission/i.test(JSON.stringify(dados));
+    const desativada = /has not been used|is disabled|SERVICE_DISABLED/i.test(JSON.stringify(dados));
+    const dica = desativada ? ' — ative a "Gmail API" no Google Cloud (APIs e serviços → Biblioteca)'
+      : (semPermissao ? ' — gere um novo GOOGLE_REFRESH_TOKEN incluindo o escopo https://www.googleapis.com/auth/gmail.send' : '');
+    throw new Error(`Gmail recusou o envio (${msg})${dica}`);
+  }
+  return destinos;
+}
+
 async function lerConfigAlertas() {
   const c = await Config.findOne({ chave: 'alertas' });
   let salvo = {};
@@ -398,13 +464,18 @@ async function smtpEnviar({ para, assunto, html, texto }) {
   const port = Number(process.env.SMTP_PORT || 465);
   const usuario = String(process.env.SMTP_USER || '').trim();
   const senha = String(process.env.SMTP_PASS || '').replace(/\s+/g, ''); // senha de app do Google vem com espaços
-  const nomeRemetente = process.env.EMAIL_NOME || 'Integrativa Desocupação';
   const destinos = [...new Set(para.map(e => String(e).trim().toLowerCase()).filter(emailValido))];
   if (!destinos.length) throw new Error('nenhum destinatário válido');
 
   const socket = await new Promise((resolve, reject) => {
     const s = tls.connect({ host, port, servername: host, rejectUnauthorized: process.env.SMTP_INSEGURO !== '1' }, () => resolve(s));
-    s.once('error', reject);
+    const limite = setTimeout(() => { s.destroy(); reject(new Error(`sem resposta de ${host}:${port} (a porta pode estar bloqueada pela hospedagem)`)); }, 15000);
+    s.once('secureConnect', () => clearTimeout(limite));
+    s.once('error', (e) => {
+      clearTimeout(limite);
+      const codigos = [e.code, ...((e.errors || []).map(x => x.code))].filter(Boolean);
+      reject(new Error(`não foi possível conectar a ${host}:${port}${codigos.length ? ` (${[...new Set(codigos)].join(', ')})` : ''} — a hospedagem pode estar bloqueando as portas de e-mail`));
+    });
   });
   socket.setTimeout(20000);
   let resto = '', linhas = [];
@@ -447,30 +518,7 @@ async function smtpEnviar({ para, assunto, html, texto }) {
     await comando(`MAIL FROM:<${usuario}>`, [250]);
     for (const d of destinos) await comando(`RCPT TO:<${d}>`, [250, 251]);
     await comando('DATA', [354]);
-    const limite = `alt_${crypto.randomBytes(10).toString('hex')}`;
-    const mensagem = [
-      `From: ${cabecalhoUtf8(nomeRemetente)} <${usuario}>`,
-      `To: ${destinos.join(', ')}`,
-      `Subject: ${cabecalhoUtf8(assunto)}`,
-      `Date: ${new Date().toUTCString()}`,
-      `Message-ID: <${crypto.randomBytes(12).toString('hex')}@integrativa-desocupacao>`,
-      'MIME-Version: 1.0',
-      `Content-Type: multipart/alternative; boundary="${limite}"`,
-      '',
-      `--${limite}`,
-      'Content-Type: text/plain; charset=UTF-8',
-      'Content-Transfer-Encoding: base64',
-      '',
-      base64Linhas(texto),
-      `--${limite}`,
-      'Content-Type: text/html; charset=UTF-8',
-      'Content-Transfer-Encoding: base64',
-      '',
-      base64Linhas(html),
-      `--${limite}--`,
-      ''
-    ].join('\r\n');
-    socket.write(mensagem);
+    socket.write(montarMensagem({ destinos, assunto, html, texto, remetente: usuario }));
     await comando('.', [250]);
     socket.write('QUIT\r\n');
   } finally {
@@ -481,15 +529,17 @@ async function smtpEnviar({ para, assunto, html, texto }) {
 
 // Envia sem nunca derrubar a operação que disparou o aviso
 async function enviarEmail(msg) {
-  if (!smtpConfigurado()) { console.log(`✉️  (e-mail não configurado) ${msg.assunto} → ${msg.para.join(', ')}`); return false; }
+  const via = viaEnvio();
+  if (!via) { console.log(`✉️  (e-mail não configurado) ${msg.assunto} → ${msg.para.join(', ')}`); return false; }
   try {
-    const destinos = await smtpEnviar(msg);
-    console.log(`✉️  enviado: ${msg.assunto} → ${destinos.join(', ')}`);
+    const destinos = via === 'gmail' ? await gmailEnviar(msg) : await smtpEnviar(msg);
+    console.log(`✉️  enviado (${via}): ${msg.assunto} → ${destinos.join(', ')}`);
     ultimoErroEmail = null;
     return true;
   } catch (erro) {
-    ultimoErroEmail = { quando: new Date(), erro: erro.message };
-    console.error(`❌ e-mail não enviado (${msg.assunto}): ${erro.message}`);
+    const texto = erro.message || erro.code || String(erro) || 'erro desconhecido';
+    ultimoErroEmail = { quando: new Date(), erro: `${via === 'gmail' ? 'API do Gmail' : 'SMTP'}: ${texto}` };
+    console.error(`❌ e-mail não enviado (${msg.assunto}) via ${via}: ${texto}`);
     return false;
   }
 }
@@ -653,7 +703,7 @@ async function enviarResumoDiario({ forcar = false } = {}) {
   const hoje = diaBR(new Date());
   const cfg = await lerConfigAlertas();
   if (!cfg.resumo && !forcar) return { enviado: false, motivo: 'resumo diário desligado' };
-  if (!smtpConfigurado()) return { enviado: false, motivo: 'envio de e-mail não configurado no Render (SMTP_USER e SMTP_PASS)' };
+  if (!emailConfigurado()) return { enviado: false, motivo: 'envio de e-mail não configurado (autorização do Google ou SMTP)' };
   if (!forcar) {
     const ultimo = await Config.findOne({ chave: 'alertasUltimoResumo' });
     if (ultimo && ultimo.valor === hoje) return { enviado: false, motivo: 'resumo de hoje já enviado' };
@@ -896,8 +946,9 @@ app.get('/api/alertas/config', exigirAdmin, async (req, res) => {
     res.json({
       sucesso: true,
       config: await lerConfigAlertas(),
-      smtpConfigurado: smtpConfigurado(),
-      remetente: smtpConfigurado() ? String(process.env.SMTP_USER).trim() : '',
+      smtpConfigurado: emailConfigurado(),
+      via: viaEnvio(),
+      remetente: enderecoRemetente() || (viaEnvio() === 'gmail' ? 'a conta Google autorizada (a mesma do Drive)' : ''),
       agendadorConfigurado: String(process.env.ALERTAS_CHAVE || '').length >= 16,
       urlResumo: `${PAINEL_URL}/api/alertas/resumo-diario?chave=…`,
       ultimoResumo: ultimo ? ultimo.valor : null,
@@ -932,7 +983,7 @@ app.put('/api/alertas/config', exigirAdmin, async (req, res) => {
 // E-mail de teste para quem está logado
 app.post('/api/alertas/teste', exigirAdmin, async (req, res) => {
   try {
-    if (!smtpConfigurado()) return res.status(400).json({ sucesso: false, erro: 'Configure SMTP_USER e SMTP_PASS no Render antes de testar' });
+    if (!emailConfigurado()) return res.status(400).json({ sucesso: false, erro: 'Envio de e-mail não configurado: autorize o Google (Gmail) ou configure SMTP no Render' });
     const dados = { titulo: 'Teste de alertas por e-mail', intro: `Se você recebeu este e-mail, os alertas do painel estão funcionando. Enviado por ${escaparHtml(req.usuario.nome)}.` };
     const ok = await enviarEmail({ para: [req.usuario.email], assunto: 'Teste: alertas do Painel Integrativa Desocupação', html: htmlEmail(dados), texto: textoEmail(dados) });
     if (!ok) return res.status(502).json({ sucesso: false, erro: ultimoErroEmail ? ultimoErroEmail.erro : 'Falha no envio' });
