@@ -773,6 +773,33 @@
     .comunic-resumo { font-size: 13px; color: #555; margin-top: 10px; }
     .comunic-resumo .sobe { color: #27ae60; font-weight: bold; }
     .comunic-resumo .desce { color: #c0392b; font-weight: bold; }
+    /* V42: filtro "Só os meus" e bloco "Atenção hoje" */
+    .dash-filtro { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -4px 0 16px; }
+    .dash-filtro-botoes { display: inline-flex; border: 1px solid #cfd8e3; border-radius: 20px; overflow: hidden; background: #fff; }
+    .dash-filtro-botoes button { background: transparent; color: #555; border: 0; border-radius: 0; padding: 7px 14px; font-size: 13px; font-weight: 600; }
+    .dash-filtro-botoes button:hover { background: #eef3fb; }
+    .dash-filtro-botoes button.ativo { background: var(--primary); color: #fff; }
+    .dash-filtro-info { font-size: 12px; color: #7f8c8d; }
+    .atencao-lista { display: flex; flex-direction: column; gap: 6px; }
+    .atencao-item { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #e3e8ef; border-left: 4px solid #e74c3c; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+    .atencao-item:hover { background: #fff7f7; }
+    .atencao-item.medio { border-left-color: #f39c12; }
+    .atencao-item.medio:hover { background: #fffaf2; }
+    .atencao-item .n { font-size: 20px; font-weight: bold; color: #c0392b; min-width: 30px; text-align: center; font-variant-numeric: tabular-nums; }
+    .atencao-item.medio .n { color: #d35400; }
+    .atencao-item .t { flex: 1; min-width: 0; font-size: 13px; color: #2c3e50; font-weight: 600; }
+    .atencao-contratos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .chip-contrato { background: #eef3fb; color: #2c5aa0; border: 1px solid #d6e2f3; border-radius: 12px; padding: 1px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .chip-contrato:hover { background: #dce8f8; }
+    .atencao-mais { font-size: 11px; color: #7f8c8d; align-self: center; }
+    .atencao-ver { font-size: 12px; color: #2c5aa0; font-weight: bold; white-space: nowrap; }
+    .atencao-ok { padding: 12px; text-align: center; color: #27ae60; font-weight: bold; font-size: 13px; }
+    .atencao-subtitulo { font-size: 13px; font-weight: bold; color: #555; margin: 14px 0 6px; }
+    body.dark-mode .dash-filtro-botoes { background: #383838; border-color: #4a4a4a; }
+    body.dark-mode .dash-filtro-botoes button { color: #ccc; }
+    body.dark-mode .atencao-item { background: #383838; border-color: #4a4a4a; }
+    body.dark-mode .atencao-item .t, body.dark-mode .atencao-subtitulo { color: #ecf0f1; }
+    body.dark-mode .chip-contrato { background: #24384d; color: #cfe0f5; border-color: #33506e; }
     .dash-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .dash-duas > .dash-bloco { margin-bottom: 20px; }
     @media (max-width: 900px) {
@@ -1156,7 +1183,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V41.2 📌 Dashboard enxuto</div>
+    <div class="version-badge">V42 👤 Meus + Atenção hoje</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1180,6 +1207,15 @@
     <div id="dashboard" class="tab-content active">
       <h2 class="section-title">📊 RESUMO DA DESOCUPAÇÃO <span class="sync-status synced" id="syncStatus">✅ Sincronizado</span></h2>
 
+      <!-- V42: todos os contratos ou só os do usuário logado -->
+      <div class="dash-filtro">
+        <div class="dash-filtro-botoes" role="group" aria-label="Quais contratos mostrar no dashboard">
+          <button type="button" id="dashBtnTodos" class="ativo" aria-pressed="true" onclick="definirSoMeus(false)">👥 Todos</button>
+          <button type="button" id="dashBtnMeus" aria-pressed="false" onclick="definirSoMeus(true)">👤 Só os meus</button>
+        </div>
+        <span class="dash-filtro-info" id="dashFiltroInfo"></span>
+      </div>
+
       <!-- V40: funil por etapa -->
       <div class="dash-bloco">
         <h2>🧭 Onde estão as desocupações <small>Clique numa etapa para ver os contratos</small></h2>
@@ -1187,16 +1223,11 @@
         <div class="funil" id="dashFunil"></div>
       </div>
 
-      <!-- V40: atrasos -->
+      <!-- V42: atenção hoje (atrasos + chaves fora da imobiliária) -->
       <div class="dash-bloco">
-        <h2>🚨 Atrasos e pendências <small id="dashAtrasosTotal"></small></h2>
-        <div class="atrasos-grid" id="dashAtrasos"></div>
-      </div>
-
-      <!-- V41: chaves fora da imobiliária -->
-      <div class="dash-bloco">
-        <h2>🔑 Chaves fora da imobiliária <small id="dashChavesForaSub"></small></h2>
-        <div class="chaves-fora-lista" id="dashChavesFora"></div>
+        <h2>⚠️ Atenção hoje <small id="dashAtencaoSub"></small></h2>
+        <div class="atencao-lista" id="dashAtencao"></div>
+        <div id="dashChavesForaBloco"></div>
       </div>
 
       <!-- V40: agenda -->
@@ -2715,22 +2746,58 @@
 
     // ========= DASHBOARD (V40): funil, atrasos, agenda e comunicados =========
     const AVISO_PREVIO_DASH = 30;
+    // V42: em ordem de gravidade (aparece nessa ordem em "Atenção hoje"); nivel 'medio' = laranja
+    // abrir: o que abre ao clicar num contrato do item
     const TIPOS_ATRASO = [
-      { chave: 'chaves', titulo: 'Chaves atrasadas', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && c.entregaChaves && calcularDiasAte(c.entregaChaves) < 0 },
-      { chave: 'aviso', titulo: `Aviso prévio vencido (${AVISO_PREVIO_DASH} dias) sem chaves`, regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > AVISO_PREVIO_DASH },
-      { chave: 'vistoria', titulo: 'Comunicados há 7+ dias sem vistoria agendada', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && !c.agendamentoVistoria && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) >= 7 },
-      // V41: prazos do controle de chaves
-      { chave: 'vistoriador', titulo: 'Vistoriador com as chaves há mais de 1 dia', regra: c => { const s = situacaoChaves(c); return s.etapa === 'em-vistoria' && s.atrasado; } },
-      { chave: 'semlaudo', titulo: 'Vistoria com reparos e laudo não enviado', regra: c => { const s = situacaoChaves(c); return s.etapa === 'laudo' && !c.laudoEnviadoEm; } },
-      { chave: 'laudo', titulo: 'Laudo enviado há 2+ dias e locatário não retirou as chaves', regra: c => { const s = situacaoChaves(c); return s.etapa === 'laudo' && s.atrasado; } },
-      { chave: 'reparolocatario', titulo: 'Locatário com as chaves há mais de 5 dias (reparos)', regra: c => { const s = situacaoChaves(c); return s.etapa === 'reparo-locatario' && s.atrasado; } },
-      { chave: 'prestador', titulo: 'Prestador com as chaves há mais de 2 dias', regra: c => { const s = situacaoChaves(c); return s.etapa === 'com-prestador' && s.atrasado; } },
-      { chave: 'urgentes', titulo: 'Com reparo urgente em aberto', regra: c => c.finalizado !== 'sim' && reparosPendentes(c).some(r => r.urgencia === 'URGENTE') },
-      { chave: 'orcamentos', get titulo() { return `Orçamentos incompletos (menos de ${MINIMO_ORCAMENTOS})`; }, regra: c => faseReparoAtual(c) === 'orcamentos' && (c.orcamentos || []).length < MINIMO_ORCAMENTOS },
-      { chave: 'resposta', titulo: 'Seguradora/garantidora sem resposta há 7+ dias', regra: c => { const e = c.encaminhamento || {}; return faseReparoAtual(c) === 'orcamentos' && e.situacao === 'aguardando' && e.enviadoEm && calcularDiasDesde(e.enviadoEm) >= 7; } },
-      { chave: 'rescisao', titulo: 'Rescisão parada há mais de 30 dias', regra: c => { const i = infoRescisao(c); return i.pendente && i.dias !== null && i.dias > 30; } },
-      { chave: 'longas', titulo: 'Desocupações há mais de 45 dias', regra: c => c.finalizado !== 'sim' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > 45 }
+      { chave: 'urgentes', titulo: 'Com reparo urgente em aberto', abrir: 'reparos', regra: c => c.finalizado !== 'sim' && reparosPendentes(c).some(r => r.urgencia === 'URGENTE') },
+      { chave: 'chaves', titulo: 'Locatário com a entrega das chaves atrasada', abrir: 'chaves', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && c.entregaChaves && calcularDiasAte(c.entregaChaves) < 0 },
+      { chave: 'vistoriador', titulo: 'Vistoriador com as chaves há mais de 1 dia', abrir: 'chaves', regra: c => { const s = situacaoChaves(c); return s.etapa === 'em-vistoria' && s.atrasado; } },
+      { chave: 'prestador', titulo: 'Prestador com as chaves há mais de 2 dias', abrir: 'chaves', regra: c => { const s = situacaoChaves(c); return s.etapa === 'com-prestador' && s.atrasado; } },
+      { chave: 'reparolocatario', titulo: 'Locatário com as chaves há mais de 5 dias (reparos)', abrir: 'chaves', regra: c => { const s = situacaoChaves(c); return s.etapa === 'reparo-locatario' && s.atrasado; } },
+      { chave: 'laudo', titulo: 'Laudo enviado há 2+ dias e locatário não retirou as chaves', abrir: 'chaves', regra: c => { const s = situacaoChaves(c); return s.etapa === 'laudo' && s.atrasado; } },
+      { chave: 'semlaudo', titulo: 'Vistoria com reparos e laudo não enviado', abrir: 'chaves', regra: c => { const s = situacaoChaves(c); return s.etapa === 'laudo' && !c.laudoEnviadoEm; } },
+      { chave: 'aviso', titulo: `Aviso prévio vencido (${AVISO_PREVIO_DASH} dias) sem chaves`, abrir: 'editar', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > AVISO_PREVIO_DASH },
+      { chave: 'vistoria', titulo: 'Comunicados há 7+ dias sem vistoria agendada', abrir: 'editar', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && !c.agendamentoVistoria && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) >= 7 },
+      { chave: 'resposta', titulo: 'Seguradora/garantidora sem resposta há 7+ dias', abrir: 'orcamentos', regra: c => { const e = c.encaminhamento || {}; return faseReparoAtual(c) === 'orcamentos' && e.situacao === 'aguardando' && e.enviadoEm && calcularDiasDesde(e.enviadoEm) >= 7; } },
+      { chave: 'orcamentos', nivel: 'medio', abrir: 'orcamentos', get titulo() { return `Orçamentos incompletos (menos de ${MINIMO_ORCAMENTOS})`; }, regra: c => faseReparoAtual(c) === 'orcamentos' && (c.orcamentos || []).length < MINIMO_ORCAMENTOS },
+      { chave: 'rescisao', nivel: 'medio', titulo: 'Rescisão parada há mais de 30 dias', abrir: 'rescisao', regra: c => { const i = infoRescisao(c); return i.pendente && i.dias !== null && i.dias > 30; } },
+      { chave: 'longas', nivel: 'medio', titulo: 'Desocupações há mais de 45 dias', abrir: 'editar', regra: c => c.finalizado !== 'sim' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > 45 }
     ];
+
+    // ----- V42: "Só os meus" (contratos em que o usuário logado é o responsável) -----
+    let dashSoMeus = false;
+    try { dashSoMeus = localStorage.getItem('dashSoMeus') === '1'; } catch (e) { /* sem armazenamento */ }
+
+    function normalizarNome(s) {
+      return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+    }
+    function ehMeu(c) {
+      if (!usuarioAtual || !usuarioAtual.nome) return false;
+      const eu = normalizarNome(usuarioAtual.nome);
+      const resp = normalizarNome(c.responsavel);
+      if (!resp) return false;
+      if (resp === eu) return true;
+      // Responsáveis antigos (ex.: "cassio") valem para o primeiro nome do usuário
+      const legado = normalizarNome(NOMES_RESPONSAVEL[c.responsavel]);
+      const primeiro = eu.split(/\s+/)[0];
+      return (legado && (legado === eu || legado === primeiro)) || resp === primeiro;
+    }
+    function baseDashboard() {
+      return dashSoMeus ? contratos.filter(ehMeu) : contratos;
+    }
+    function definirSoMeus(v) {
+      dashSoMeus = !!v;
+      try { localStorage.setItem('dashSoMeus', dashSoMeus ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
+      atualizarDashboard();
+      atualizarProximasAcoes();
+    }
+    function abrirPeloAtraso(tipo, id) {
+      if (tipo === 'chaves') return abrirModalChaves(id);
+      if (tipo === 'orcamentos') return abrirModalOrcamentos(id);
+      if (tipo === 'rescisao') return abrirModalRescisao(id);
+      if (tipo === 'reparos') return abrirModalReparos(id);
+      return abrirModalEditar(id);
+    }
     const NOMES_MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
     const DIAS_AGENDA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -2743,71 +2810,102 @@
 
     // Filtros que vêm do dashboard: "estagio:N", "atraso:chave", "mes:AAAA-MM", "andamento", "encerrados"
     function dadosDoFiltro(tipo) {
+      const r = dadosDoFiltroBase(tipo);
+      if (r && dashSoMeus) r.titulo += ' · só os meus'; // V42: os filtros do dashboard respeitam "Só os meus"
+      return r;
+    }
+    function dadosDoFiltroBase(tipo) {
+      const base = baseDashboard();
       const [grupo, valor] = String(tipo).split(':');
       if (grupo === 'estagio') {
         const n = Number(valor);
-        return { titulo: COLUNAS_QUADRO[n] ? COLUNAS_QUADRO[n].titulo.replace(/^\S+\s/, '') : 'Etapa', dados: contratos.filter(c => estagioKanban(c) === n) };
+        return { titulo: COLUNAS_QUADRO[n] ? COLUNAS_QUADRO[n].titulo.replace(/^\S+\s/, '') : 'Etapa', dados: base.filter(c => estagioKanban(c) === n) };
       }
       if (grupo === 'atraso') {
         const t = TIPOS_ATRASO.find(x => x.chave === valor);
-        return { titulo: t ? t.titulo : 'Atrasos', dados: t ? contratos.filter(t.regra) : [] };
+        return { titulo: t ? t.titulo : 'Atrasos', dados: t ? base.filter(t.regra) : [] };
       }
       if (grupo === 'mes') {
         const [a, m] = valor.split('-');
-        return { titulo: `Comunicados em ${NOMES_MES_CURTO[Number(m) - 1]}/${a}`, dados: contratos.filter(c => diaISO(c.comunicacaoInquilino).slice(0, 7) === valor) };
+        return { titulo: `Comunicados em ${NOMES_MES_CURTO[Number(m) - 1]}/${a}`, dados: base.filter(c => diaISO(c.comunicacaoInquilino).slice(0, 7) === valor) };
       }
-      if (grupo === 'andamento') return { titulo: 'Em andamento', dados: contratos.filter(c => c.finalizado !== 'sim') };
-      if (grupo === 'encerrados') return { titulo: 'Encerrados', dados: contratos.filter(c => estagioKanban(c) === COL.ENCERRADO) };
+      if (grupo === 'andamento') return { titulo: 'Em andamento', dados: base.filter(c => c.finalizado !== 'sim') };
+      if (grupo === 'encerrados') return { titulo: 'Encerrados', dados: base.filter(c => estagioKanban(c) === COL.ENCERRADO) };
+      if (grupo === 'despejo') return { titulo: 'Despejos (Jurídico)', dados: base.filter(c => c.tipoDesocupacao === 'despejo') };
+      if (grupo === 'todos') return { titulo: 'Todos os contratos', dados: base.slice() };
       return null;
     }
 
     function atualizarDashboard() {
       if (!document.getElementById('dashFunil')) return;
       const e = escaparHTML;
+      const base = baseDashboard(); // V42: todos ou só os meus
+
+      // Filtro "Todos / Só os meus"
+      document.getElementById('dashBtnTodos').classList.toggle('ativo', !dashSoMeus);
+      document.getElementById('dashBtnMeus').classList.toggle('ativo', dashSoMeus);
+      document.getElementById('dashBtnTodos').setAttribute('aria-pressed', String(!dashSoMeus));
+      document.getElementById('dashBtnMeus').setAttribute('aria-pressed', String(dashSoMeus));
+      document.getElementById('dashFiltroInfo').textContent = dashSoMeus
+        ? `Mostrando só os contratos em que ${usuarioAtual ? usuarioAtual.nome : 'você'} é o responsável (${base.filter(c => c.finalizado !== 'sim').length} em andamento)`
+        : `Mostrando todos os contratos (${contratos.filter(c => c.finalizado !== 'sim').length} em andamento)`;
 
       // Resumo e funil
-      const andamento = contratos.filter(c => c.finalizado !== 'sim').length;
-      const despejos = contratos.filter(c => c.tipoDesocupacao === 'despejo').length;
+      const andamento = base.filter(c => c.finalizado !== 'sim').length;
+      const despejos = base.filter(c => c.tipoDesocupacao === 'despejo').length;
       const porEtapa = COLUNAS_QUADRO.map(() => 0);
-      contratos.forEach(c => { porEtapa[estagioKanban(c)]++; });
+      base.forEach(c => { porEtapa[estagioKanban(c)]++; });
       document.getElementById('dashResumo').innerHTML = `
         <span class="dash-chip" onclick="filtrarPor('andamento')">🏃 Em andamento <b>${andamento}</b></span>
-        <span class="dash-chip" onclick="filtrarPor('despejos')">⚖️ Despejos <b>${despejos}</b></span>
+        <span class="dash-chip" onclick="filtrarPor('despejo')">⚖️ Despejos <b>${despejos}</b></span>
         <span class="dash-chip" onclick="filtrarPor('encerrados')">🏁 Encerrados <b>${porEtapa[COL.ENCERRADO]}</b></span>
-        <span class="dash-chip" onclick="filtrarPor('total')">📋 Total <b>${contratos.length}</b></span>`;
+        <span class="dash-chip" onclick="filtrarPor('todos')">📋 Total <b>${base.length}</b></span>`;
       document.getElementById('dashFunil').innerHTML = COLUNAS_QUADRO.slice(0, COL.ENCERRADO).map((col, i) => `
         <div class="funil-etapa ${porEtapa[i] ? '' : 'zero'}" style="--cor:${col.cor}" onclick="filtrarPor('estagio:${i}')" title="Ver contratos em: ${e(col.titulo)}">
           <div class="n">${porEtapa[i]}</div>
           <div class="t">${e(col.titulo)}</div>
         </div>`).join('');
 
-      // Atrasos
-      let totalAtrasos = 0;
-      document.getElementById('dashAtrasos').innerHTML = TIPOS_ATRASO.map(t => {
-        const n = contratos.filter(t.regra).length;
-        totalAtrasos += n;
-        return `<div class="atraso ${n ? '' : 'ok'}" ${n ? `onclick="filtrarPor('atraso:${t.chave}')" title="Ver os contratos"` : ''}>
-          <div class="n">${n || '✓'}</div><div class="t">${e(t.titulo)}</div></div>`;
-      }).join('');
-      document.getElementById('dashAtrasosTotal').textContent = totalAtrasos ? 'Clique num item para ver os contratos' : 'Tudo em dia ✅';
+      // V42: Atenção hoje — só o que existe, em ordem de gravidade
+      const itens = TIPOS_ATRASO.map(t => ({ t, lista: base.filter(t.regra) })).filter(x => x.lista.length);
+      const LIMITE_CHIPS = 5;
+      document.getElementById('dashAtencao').innerHTML = itens.map(({ t, lista }) => `
+        <div class="atencao-item ${t.nivel || ''}" onclick="filtrarPor('atraso:${t.chave}')" title="Ver a lista desses contratos">
+          <div class="n">${lista.length}</div>
+          <div class="t">${e(t.titulo)}
+            <div class="atencao-contratos">
+              ${lista.slice(0, LIMITE_CHIPS).map(c => `<button type="button" class="chip-contrato" title="${e(`${c.contrato} · ${c.locatario || ''}`)}" onclick="event.stopPropagation(); abrirPeloAtraso('${t.abrir}', '${c._id}')">${e(c.contrato)}</button>`).join('')}
+              ${lista.length > LIMITE_CHIPS ? `<span class="atencao-mais">+${lista.length - LIMITE_CHIPS}</span>` : ''}
+            </div>
+          </div>
+          <span class="atencao-ver">ver ›</span>
+        </div>`).join('');
 
-      // V41: chaves fora da imobiliária (vistoriador, locatário fazendo reparos, prestador)
-      const fora = contratos.filter(c => c.finalizado !== 'sim')
+      // Chaves fora da imobiliária ainda dentro do prazo (as atrasadas já aparecem acima)
+      const fora = base.filter(c => c.finalizado !== 'sim')
         .map(c => ({ c, s: situacaoChaves(c) }))
-        .filter(({ s }) => ['em-vistoria', 'reparo-locatario', 'com-prestador'].includes(s.etapa))
-        .sort((a, b) => (b.s.atrasado - a.s.atrasado) || ((b.s.dias || 0) - (a.s.dias || 0)));
-      document.getElementById('dashChavesForaSub').textContent = fora.length
-        ? `${fora.length} imóvel(is) · clique para abrir o controle de chaves` : '';
-      document.getElementById('dashChavesFora').innerHTML = fora.length ? fora.map(({ c, s }) => `
-        <div class="chaves-fora ${s.atrasado ? 'atrasado' : ''}" onclick="abrirModalChaves('${c._id}')">
-          <span class="quem">${e(NOMES_POSSE_CHAVES[s.posse])}${s.pessoa ? ` · ${e(s.pessoa)}` : ''}</span>
-          <span>${e(c.contrato)} · ${e(c.endereco || c.locatario || '')}</span>
-          <span class="tempo">${e(textoPrazoChaves(s))}</span>
-        </div>`).join('') : '<div class="agenda-vazio" style="text-align:left">✅ Todas as chaves estão na imobiliária ou com os locatários que ainda não entregaram.</div>';
+        .filter(({ s }) => ['em-vistoria', 'reparo-locatario', 'com-prestador'].includes(s.etapa) && !s.atrasado)
+        .sort((a, b) => (b.s.dias || 0) - (a.s.dias || 0));
+      document.getElementById('dashChavesForaBloco').innerHTML = fora.length ? `
+        <div class="atencao-subtitulo">🔑 Chaves fora da imobiliária, no prazo (${fora.length})</div>
+        <div class="chaves-fora-lista">${fora.map(({ c, s }) => `
+          <div class="chaves-fora" onclick="abrirModalChaves('${c._id}')">
+            <span class="quem">${e(NOMES_POSSE_CHAVES[s.posse])}${s.pessoa ? ` · ${e(s.pessoa)}` : ''}</span>
+            <span>${e(c.contrato)} · ${e(c.endereco || c.locatario || '')}</span>
+            <span class="tempo">${e(textoPrazoChaves(s))}</span>
+          </div>`).join('')}</div>` : '';
+
+      if (!itens.length) {
+        document.getElementById('dashAtencao').innerHTML = `<div class="atencao-ok">✅ Nenhum atraso${dashSoMeus ? ' nos seus contratos' : ''}.${fora.length ? '' : ' Todas as chaves estão na imobiliária ou com os locatários que ainda não entregaram.'}</div>`;
+      }
+      const totalContratosAtencao = new Set(itens.flatMap(x => x.lista.map(c => c._id))).size;
+      document.getElementById('dashAtencaoSub').textContent = itens.length
+        ? `${totalContratosAtencao} contrato(s) · clique no item para ver a lista, ou no número do contrato para abri-lo`
+        : '';
 
       // Agenda dos próximos 7 dias
       const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-      const abertos = contratos.filter(c => c.finalizado !== 'sim');
+      const abertos = base.filter(c => c.finalizado !== 'sim');
       document.getElementById('dashAgenda').innerHTML = Array.from({ length: 7 }, (_, i) => {
         const d = new Date(hoje); d.setDate(hoje.getDate() + i);
         const k = chaveDia(d);
@@ -2830,7 +2928,7 @@
         const d = new Date(hoje.getFullYear(), hoje.getMonth() - 5 + i, 1);
         const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
         return { k, rotulo: `${NOMES_MES_CURTO[d.getMonth()]}${d.getMonth() === 0 || i === 0 ? '/' + String(d.getFullYear()).slice(2) : ''}`,
-          n: contratos.filter(c => diaISO(c.comunicacaoInquilino).slice(0, 7) === k).length };
+          n: base.filter(c => diaISO(c.comunicacaoInquilino).slice(0, 7) === k).length };
       });
       const maior = Math.max(1, ...meses.map(m => m.n));
       document.getElementById('dashComunicados').innerHTML = meses.map((m, i) => `
@@ -4639,7 +4737,7 @@ ${htmlTermo(t, false)}
     function montarProximasAcoes() {
       const acoes = [];
 
-      contratos.forEach(c => {
+      baseDashboard().forEach(c => { // V42: respeita "Só os meus"
         if (c.finalizado === 'sim') {
           // Rescisão em andamento no administrativo
           const info = infoRescisao(c);
