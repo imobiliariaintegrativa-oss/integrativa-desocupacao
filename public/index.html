@@ -1202,7 +1202,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V43 📧 Alertas por e-mail</div>
+    <div class="version-badge">V43.1 📧 Alertas via Gmail</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -2345,8 +2345,8 @@
         ['rescisao', 'chaves', 'responsavel', 'resumo'].forEach(k => { document.getElementById(`alertas-${k}`).checked = !!c[k]; });
         const linhas = [];
         linhas.push(d.smtpConfigurado
-          ? `<div class="linha ok">✅ Envio de e-mail configurado. Remetente: <b>${e(d.remetente)}</b></div>`
-          : `<div class="linha pendente">⏳ Envio de e-mail ainda não configurado. No Render, em <b>Environment</b>, crie <code>SMTP_USER</code> (o e-mail que envia, ex.: o Gmail da imobiliária) e <code>SMTP_PASS</code> (a <b>senha de app</b> do Google, criada em myaccount.google.com → Segurança → Senhas de app).</div>`);
+          ? `<div class="linha ok">✅ Envio de e-mail configurado ${d.via === 'gmail' ? 'pela <b>API do Gmail</b>' : 'por <b>SMTP</b>'}. Remetente: <b>${e(d.remetente)}</b>. Use “Enviar e-mail de teste” para confirmar.</div>`
+          : `<div class="linha pendente">⏳ Envio de e-mail ainda não configurado. Os e-mails saem pela API do Gmail, com a mesma autorização do Google Drive (<code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code> e <code>GOOGLE_REFRESH_TOKEN</code> com o escopo <code>gmail.send</code>).</div>`);
         linhas.push(d.agendadorConfigurado
           ? `<div class="linha ok">✅ Resumo diário pronto para o agendador. Configure no cron-job.org uma chamada diária às 7h para <code>${e(d.urlResumo.replace('…', 'SUA_CHAVE'))}</code>, trocando SUA_CHAVE pelo valor de <code>ALERTAS_CHAVE</code>.${d.ultimoResumo ? ` Último resumo enviado: <b>${e(d.ultimoResumo.split('-').reverse().join('/'))}</b>.` : ''}</div>`
           : `<div class="linha pendente">⏳ Resumo diário: no Render, crie <code>ALERTAS_CHAVE</code> com um segredo de pelo menos 16 caracteres. Depois, no cron-job.org (gratuito), agende uma chamada diária às 7h para <code>${e(d.urlResumo.replace('…', 'SUA_CHAVE'))}</code>. Isso também acorda o servidor, que dorme no plano gratuito.</div>`);
