@@ -684,6 +684,37 @@
     body.dark-mode .acao-titulo { color: #ecf0f1; }
     body.dark-mode .acao-botoes .btn-leve { background: #4a4a4a; color: #ecf0f1; }
 
+    /* ===== TAREFAS (V46) ===== */
+    .tarefas-lista { display: flex; flex-direction: column; gap: 6px; }
+    .tarefa { display: flex; align-items: center; gap: 10px; border: 1px solid #e3e8ef; border-left: 4px solid #3498db; border-radius: 6px; padding: 8px 10px; background: #fff; font-size: 13px; }
+    .tarefa.atrasada { border-left-color: #e74c3c; background: #fff8f8; }
+    .tarefa.hoje { border-left-color: #f39c12; }
+    .tarefa.feita { border-left-color: #27ae60; opacity: .7; }
+    .tarefa.feita .tarefa-txt b { text-decoration: line-through; }
+    .tarefa-check { width: 22px !important; height: 22px; min-width: 22px; padding: 0 !important; border-radius: 5px; border: 2px solid #9aa4b5; background: #fff; color: #fff; font-size: 13px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .tarefa.feita .tarefa-check { background: #27ae60; border-color: #27ae60; }
+    .tarefa-txt { flex: 1; min-width: 0; }
+    .tarefa-txt b { color: var(--dark); }
+    .tarefa-txt .sub { display: block; font-size: 11px; color: #7f8c8d; margin-top: 2px; }
+    .tarefa-txt .sub .atraso { color: #c0392b; font-weight: bold; }
+    .tarefa-excluir { background: none !important; color: #c0392b !important; padding: 4px 6px !important; font-size: 14px; flex-shrink: 0; }
+    .tarefas-vazio { font-size: 12px; color: #95a5a6; padding: 6px 0; }
+    .tarja-tarefas { background: #f3eefb; color: #6c3483; border: 1px solid #ddd0ef; }
+    .tarja-tarefas.atrasada { background: #fdecea; color: #c0392b; border-color: #f5c6c0; }
+    .minhas-tarefas { display: flex; flex-direction: column; gap: 6px; }
+    .minha-tarefa { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #e3e8ef; border-left: 4px solid #3498db; border-radius: 6px; padding: 8px 12px; font-size: 13px; }
+    .minha-tarefa.atrasada { border-left-color: #e74c3c; background: #fff8f8; }
+    .minha-tarefa.hoje { border-left-color: #f39c12; }
+    .minha-tarefa .quando { min-width: 86px; font-size: 11px; font-weight: bold; text-transform: uppercase; color: #7f8c8d; }
+    .minha-tarefa.atrasada .quando { color: #c0392b; }
+    .minha-tarefa.hoje .quando { color: #d35400; }
+    .minha-tarefa .txt { flex: 1; min-width: 0; cursor: pointer; }
+    .minha-tarefa .txt .sub { display: block; font-size: 11px; color: #7f8c8d; }
+    .minha-tarefa .txt b { color: var(--dark); }
+    @media (max-width: 600px) { .minha-tarefa { flex-wrap: wrap; } .minha-tarefa .quando { min-width: 0; } }
+    body.dark-mode .tarefa, body.dark-mode .minha-tarefa { background: #383838; border-color: #4a4a4a; }
+    body.dark-mode .tarefa-txt b, body.dark-mode .minha-tarefa .txt b { color: #ecf0f1; }
+
     /* ===== CONTROLE DE CHAVES (V41) ===== */
     .chaves-cabecalho { background: #f4f8fd; border: 1px solid #dbe7f5; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; line-height: 1.5; }
     .chaves-cabecalho .posse { font-size: 15px; font-weight: bold; color: var(--dark); }
@@ -1224,7 +1255,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V45.1 📋 Checklist de saída</div>
+    <div class="version-badge">V46 📝 Tarefas</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1269,6 +1300,12 @@
         <h2>⚠️ Atenção hoje <small id="dashAtencaoSub"></small></h2>
         <div class="atencao-lista" id="dashAtencao"></div>
         <div id="dashChavesForaBloco"></div>
+      </div>
+
+      <!-- V46: minhas tarefas -->
+      <div class="dash-bloco">
+        <h2>✅ Tarefas <small id="dashTarefasSub"></small></h2>
+        <div class="minhas-tarefas" id="dashTarefas"></div>
       </div>
 
       <!-- V40: agenda -->
@@ -1519,6 +1556,7 @@
           <label class="alertas-opcao"><input type="checkbox" id="alertas-rescisao"> <span><b>Contrato foi para rescisão</b> — aviso ao administrativo na hora, com o prazo de 2 dias para o termo</span></label>
           <label class="alertas-opcao"><input type="checkbox" id="alertas-chaves"> <span><b>Chaves retiradas</b> — aviso ao responsável quando vistoriador, prestador ou locatário retira as chaves (com o prazo de devolução) e quando a vistoria aponta reparos</span></label>
           <label class="alertas-opcao"><input type="checkbox" id="alertas-responsavel"> <span><b>Novo responsável</b> — aviso a quem passou a ser o responsável por um contrato</span></label>
+          <label class="alertas-opcao"><input type="checkbox" id="alertas-tarefas"> <span><b>Nova tarefa</b> — aviso a quem recebeu uma tarefa (as tarefas que vencem hoje ou estão atrasadas também entram no resumo diário)</span></label>
           <label class="alertas-opcao"><input type="checkbox" id="alertas-resumo"> <span><b>Resumo diário (7h)</b> — cada responsável recebe as pendências dos seus contratos; o administrativo recebe as rescisões em aberto</span></label>
         </div>
 
@@ -1792,6 +1830,7 @@
           <div class="edit-chaves-painel">
             <div class="linha" id="edit-chaves-resumo"></div>
             <button type="button" class="btn-primary" onclick="abrirModalChaves(contratoEmEdicao)">🔑 Movimentar chaves / recibos</button>
+            <button type="button" class="btn-primary" style="background:#6c3483" onclick="abrirModalTarefas(contratoEmEdicao)">📝 Tarefas</button>
           </div>
         </div>
         <div style="display: none;">
@@ -2193,6 +2232,41 @@
     </div>
   </div>
 
+  <!-- MODAL: TAREFAS DO CONTRATO (V46) -->
+  <div id="modalTarefas" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">📝 Tarefas</div>
+      <div id="tarefasCabecalho" class="chaves-cabecalho"></div>
+      <form id="formTarefa" class="tarefa-form" onsubmit="salvarTarefa(event)">
+        <div class="modal-form-group">
+          <label for="tarefa-descricao">O que precisa ser feito?</label>
+          <input type="text" id="tarefa-descricao" maxlength="200" placeholder="ex.: Ligar para o locatário cobrando a conta de luz" required>
+        </div>
+        <div class="chaves-linha">
+          <div class="modal-form-group">
+            <label for="tarefa-para">👤 Para quem</label>
+            <select id="tarefa-para"></select>
+          </div>
+          <div class="modal-form-group">
+            <label for="tarefa-prazo">📅 Prazo</label>
+            <input type="date" id="tarefa-prazo">
+          </div>
+        </div>
+        <div class="modal-form-group">
+          <label for="tarefa-obs">📝 Observação</label>
+          <input type="text" id="tarefa-obs" maxlength="500" placeholder="Opcional">
+        </div>
+        <div id="tarefa-aviso" class="chaves-aviso"></div>
+        <div class="modal-buttons">
+          <button type="submit" class="btn-primary" id="tarefa-salvar">➕ Criar tarefa</button>
+          <button type="button" class="btn-secondary" onclick="fecharModalTarefas()">Fechar</button>
+        </div>
+      </form>
+      <div class="chaves-historico-titulo">📋 Tarefas deste contrato</div>
+      <div id="tarefasLista" class="tarefas-lista"></div>
+    </div>
+  </div>
+
   <!-- MODAL: VER REPAROS -->
   <div id="modalReparos" class="modal">
     <div class="modal-content">
@@ -2381,7 +2455,7 @@
         const e = escaparHTML;
         const c = d.config;
         document.getElementById('alertas-adm').value = (c.emailsAdministrativo || []).join(', ');
-        ['rescisao', 'chaves', 'responsavel', 'resumo'].forEach(k => { document.getElementById(`alertas-${k}`).checked = !!c[k]; });
+        ['rescisao', 'chaves', 'responsavel', 'resumo', 'tarefas'].forEach(k => { document.getElementById(`alertas-${k}`).checked = !!c[k]; });
         const linhas = [];
         linhas.push(d.smtpConfigurado
           ? `<div class="linha ok">✅ Envio de e-mail configurado ${d.via === 'gmail' ? 'pela <b>API do Gmail</b>' : 'por <b>SMTP</b>'}. Remetente: <b>${e(d.remetente)}</b>. Use “Enviar e-mail de teste” para confirmar.</div>`
@@ -2404,7 +2478,8 @@
         rescisao: document.getElementById('alertas-rescisao').checked,
         chaves: document.getElementById('alertas-chaves').checked,
         responsavel: document.getElementById('alertas-responsavel').checked,
-        resumo: document.getElementById('alertas-resumo').checked
+        resumo: document.getElementById('alertas-resumo').checked,
+        tarefas: document.getElementById('alertas-tarefas').checked
       };
       try {
         const resp = await fetch(`${API_URL}/alertas/config`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
@@ -2928,6 +3003,7 @@
       { chave: 'resposta', titulo: 'Seguradora/garantidora sem resposta há 7+ dias', abrir: 'orcamentos', regra: c => { const e = c.encaminhamento || {}; return faseReparoAtual(c) === 'orcamentos' && e.situacao === 'aguardando' && e.enviadoEm && calcularDiasDesde(e.enviadoEm) >= 7; } },
       { chave: 'orcamentos', nivel: 'medio', abrir: 'orcamentos', get titulo() { return `Orçamentos incompletos (menos de ${MINIMO_ORCAMENTOS})`; }, regra: c => faseReparoAtual(c) === 'orcamentos' && (c.orcamentos || []).length < MINIMO_ORCAMENTOS },
       { chave: 'rescisao', titulo: `Rescisão com prazo vencido (${PRAZO_RESCISAO_DIAS} dias para o termo)`, abrir: 'rescisao', regra: c => { const i = infoRescisao(c); return i.pendente && i.dias !== null && i.dias > PRAZO_RESCISAO_DIAS; } },
+      { chave: 'tarefas', titulo: 'Tarefas com prazo vencido', abrir: 'tarefas', regra: c => tarefasDe(c).some(tarefaAtrasada) },
       { chave: 'longas', nivel: 'medio', titulo: 'Desocupações há mais de 45 dias', abrir: 'editar', regra: c => c.finalizado !== 'sim' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > 45 }
     ];
 
@@ -2963,6 +3039,7 @@
       if (tipo === 'orcamentos') return abrirModalOrcamentos(id);
       if (tipo === 'rescisao') return abrirModalRescisao(id);
       if (tipo === 'reparos') return abrirModalReparos(id);
+      if (tipo === 'tarefas') return abrirModalTarefas(id);
       return abrirModalEditar(id);
     }
     const NOMES_MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -3069,6 +3146,27 @@
       document.getElementById('dashAtencaoSub').textContent = itens.length
         ? `${totalContratosAtencao} contrato(s) · clique no item para ver a lista, ou no número do contrato para abri-lo`
         : '';
+
+      // V46: tarefas pendentes (só as minhas em "Só os meus"; todas em "Todos")
+      const tarefas = contratos.flatMap(c => tarefasPendentes(c).map(t => ({ c, t })))
+        .filter(({ t }) => !dashSoMeus || ehMinhaTarefa(t))
+        .sort((a, b) => (diasParaTarefa(a.t) ?? 9999) - (diasParaTarefa(b.t) ?? 9999));
+      const LIMITE_TAREFAS = 8;
+      const atrasadasT = tarefas.filter(({ t }) => tarefaAtrasada(t)).length;
+      document.getElementById('dashTarefasSub').textContent = tarefas.length
+        ? `${tarefas.length} pendente(s)${atrasadasT ? ` · ${atrasadasT} atrasada(s)` : ''}${dashSoMeus ? ' · só as suas' : ''} · para criar, use o botão 📝 do contrato`
+        : 'Crie tarefas pelo botão 📝 no cartão ou na edição do contrato';
+      document.getElementById('dashTarefas').innerHTML = tarefas.length ? tarefas.slice(0, LIMITE_TAREFAS).map(({ c, t }) => {
+        const d = diasParaTarefa(t);
+        const classe = d !== null && d < 0 ? 'atrasada' : (d === 0 ? 'hoje' : '');
+        return `<div class="minha-tarefa ${classe}">
+          <button type="button" class="tarefa-check" title="Concluir" onclick="alternarTarefa('${c._id}', '${t._id}', true)"></button>
+          <span class="quando">${e(textoPrazoTarefa(t))}</span>
+          <span class="txt" onclick="abrirModalTarefas('${c._id}')"><b>${e(t.descricao)}</b>
+            <span class="sub">${e(c.contrato)} · ${e(c.locatario || '')}${!dashSoMeus ? ` · para ${e(t.para || '—')}` : ''}</span></span>
+        </div>`;
+      }).join('') + (tarefas.length > LIMITE_TAREFAS ? `<div class="agenda-vazio" style="text-align:left">+ ${tarefas.length - LIMITE_TAREFAS} tarefa(s)…</div>` : '')
+        : `<div class="agenda-vazio" style="text-align:left">✅ Nenhuma tarefa pendente${dashSoMeus ? ' para você' : ''}.</div>`;
 
       // Agenda dos próximos 7 dias
       const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
@@ -4314,10 +4412,16 @@ ${htmlTermo(t, false)}
 
     // V44: tarjas de situação no cartão (vistoria realizada; chaves já entregues antes da vistoria)
     function tarjasCartao(c, finalizado) {
-      if (finalizado) return '';
+      const t = [];
+      // V46: tarefas pendentes
+      const pend = tarefasPendentes(c);
+      if (pend.length) {
+        const atrasadas = pend.filter(tarefaAtrasada).length;
+        t.push(`<span class="tarja tarja-tarefas ${atrasadas ? 'atrasada' : ''}" title="Clique em 📝 para ver">📝 ${pend.length} tarefa${pend.length > 1 ? 's' : ''}${atrasadas ? ` · ${atrasadas} atrasada${atrasadas > 1 ? 's' : ''}` : ''}</span>`);
+      }
+      if (finalizado) return t.length ? `<div class="cartao-tarjas">${t.join('')}</div>` : '';
       const s = situacaoChaves(c);
       const devVist = [...movimentosChaves(c)].reverse().find(m => m.tipo === 'devolucao-vistoriador');
-      const t = [];
       if (devVist || (!movimentosChaves(c).length && c.dataDevolucaoChaves)) {
         const reparos = devVist && devVist.resultado === 'com-reparos';
         t.push(`<span class="tarja tarja-vistoria ${reparos ? 'reparos' : ''}">✓ Vistoria realizada${reparos ? ' · com reparos' : ''}</span>`);
@@ -4376,6 +4480,7 @@ ${htmlTermo(t, false)}
                 <option value="">⇄</option>
                 ${COLUNAS_QUADRO.map((col, i) => i === estagio ? '' : `<option value="${i}">${col.titulo}</option>`).join('')}
               </select>
+              <button class="cartao-acao cartao-acao-leve" title="Tarefas deste contrato" onclick="event.stopPropagation(); abrirModalTarefas('${c._id}')">📝</button>
               ${!finalizado ? `<button class="cartao-acao cartao-acao-leve" title="Registrar reparo" onclick="event.stopPropagation(); abrirModalReparo('${c._id}')">➕🔧</button>` : ''}
               ${acao ? `<button class="cartao-acao" onclick="event.stopPropagation(); ${acao.acao}">${acao.rotulo}</button>` : ''}
             </span>
@@ -5287,6 +5392,135 @@ ${htmlTermo(t, false)}
           mostrarToast('❌ Erro ao finalizar!', true);
           atualizarSyncStatus('error');
         });
+    }
+
+    // ========= TAREFAS (V46) =========
+    let contratoEmTarefas = null;
+
+    function tarefasDe(c) { return (c && c.tarefas) || []; }
+    function diasParaTarefa(t) { return t.prazo ? calcularDiasAte(String(t.prazo)) : null; }
+    function tarefaAtrasada(t) { const d = diasParaTarefa(t); return !t.concluida && d !== null && d < 0; }
+    function tarefasPendentes(c) { return tarefasDe(c).filter(t => !t.concluida); }
+    function textoPrazoTarefa(t) {
+      const d = diasParaTarefa(t);
+      if (d === null) return 'Sem prazo';
+      if (d < 0) return `Atrasada ${-d} dia(s)`;
+      if (d === 0) return 'Hoje';
+      if (d === 1) return 'Amanhã';
+      return formatarDataCompleta(String(t.prazo));
+    }
+    function ehMinhaTarefa(t) {
+      if (!usuarioAtual) return false;
+      return ehMeu({ responsavel: t.para });
+    }
+
+    function abrirModalTarefas(id) {
+      const c = contratos.find(x => x._id === id);
+      if (!c) return;
+      contratoEmTarefas = id;
+      document.getElementById('tarefasCabecalho').innerHTML =
+        `<div><b>${escaparHTML(c.contrato)}</b> · ${escaparHTML(c.locatario || '')}</div><div>${escaparHTML(c.endereco || '')}</div>`;
+      preencherResponsaveis('tarefa-para', usuarioAtual ? usuarioAtual.nome : '');
+      document.getElementById('formTarefa').reset();
+      document.getElementById('tarefa-para').value = usuarioAtual ? usuarioAtual.nome : '';
+      document.getElementById('tarefa-aviso').textContent = '';
+      renderizarListaTarefas(c);
+      document.getElementById('modalTarefas').classList.add('show');
+      setTimeout(() => document.getElementById('tarefa-descricao').focus(), 100);
+    }
+
+    function fecharModalTarefas() {
+      document.getElementById('modalTarefas').classList.remove('show');
+      contratoEmTarefas = null;
+    }
+
+    function renderizarListaTarefas(c) {
+      const e = escaparHTML;
+      const lista = [...tarefasDe(c)].sort((a, b) =>
+        (a.concluida - b.concluida) || ((diasParaTarefa(a) ?? 9999) - (diasParaTarefa(b) ?? 9999)));
+      document.getElementById('tarefasLista').innerHTML = lista.length ? lista.map(t => {
+        const d = diasParaTarefa(t);
+        const classe = t.concluida ? 'feita' : (d !== null && d < 0 ? 'atrasada' : (d === 0 ? 'hoje' : ''));
+        const info = t.concluida
+          ? `Concluída por ${e(t.concluidaPor || '—')} em ${new Date(t.concluidaEm).toLocaleDateString('pt-BR')}`
+          : `${e(t.para || '—')} · <span class="${d !== null && d < 0 ? 'atraso' : ''}">${e(textoPrazoTarefa(t))}</span>`;
+        return `<div class="tarefa ${classe}">
+          <button type="button" class="tarefa-check" title="${t.concluida ? 'Reabrir' : 'Concluir'}" onclick="alternarTarefa('${c._id}', '${t._id}', ${!t.concluida})">${t.concluida ? '✓' : ''}</button>
+          <div class="tarefa-txt"><b>${e(t.descricao)}</b>${t.observacao ? ` — ${e(t.observacao)}` : ''}
+            <span class="sub">${info} · criada por ${e(t.criadaPor || '—')}</span></div>
+          <button type="button" class="tarefa-excluir" title="Excluir tarefa" onclick="excluirTarefa('${c._id}', '${t._id}')">🗑</button>
+        </div>`;
+      }).join('') : '<div class="tarefas-vazio">Nenhuma tarefa ainda. Crie a primeira acima.</div>';
+    }
+
+    function atualizarContratoLocal(contrato) {
+      const idx = contratos.findIndex(x => x._id === contrato._id);
+      if (idx >= 0) contratos[idx] = contrato;
+    }
+
+    async function salvarTarefa(ev) {
+      ev.preventDefault();
+      const id = contratoEmTarefas;
+      if (!id) return;
+      const prazo = document.getElementById('tarefa-prazo').value;
+      const corpo = {
+        descricao: document.getElementById('tarefa-descricao').value.trim(),
+        para: document.getElementById('tarefa-para').value,
+        prazo: prazo ? `${prazo}T00:00:00.000Z` : null,
+        observacao: document.getElementById('tarefa-obs').value.trim()
+      };
+      const aviso = document.getElementById('tarefa-aviso');
+      if (!corpo.descricao) { aviso.className = 'chaves-aviso erro'; aviso.textContent = '❌ Descreva a tarefa.'; return; }
+      const botao = document.getElementById('tarefa-salvar');
+      botao.disabled = true;
+      try {
+        const resp = await fetch(`${API_URL}/contracts/${id}/tarefas`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+        const data = await resp.json().catch(() => ({}));
+        if (!data.sucesso) throw new Error(data.erro || 'Erro ao criar a tarefa');
+        atualizarContratoLocal(data.contrato);
+        document.getElementById('formTarefa').reset();
+        document.getElementById('tarefa-para').value = usuarioAtual ? usuarioAtual.nome : '';
+        aviso.className = 'chaves-aviso'; aviso.textContent = '';
+        renderizarListaTarefas(data.contrato);
+        mostrarToast(`📝 Tarefa criada${corpo.para && usuarioAtual && corpo.para !== usuarioAtual.nome ? ` para ${corpo.para}` : ''}`);
+        carregarDados();
+      } catch (e) {
+        aviso.className = 'chaves-aviso erro'; aviso.textContent = '❌ ' + e.message;
+      } finally {
+        botao.disabled = false;
+      }
+    }
+
+    async function alternarTarefa(id, tid, concluir) {
+      try {
+        const resp = await fetch(`${API_URL}/contracts/${id}/tarefas/${tid}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ concluida: concluir }) });
+        const data = await resp.json().catch(() => ({}));
+        if (!data.sucesso) throw new Error(data.erro || 'Erro ao atualizar a tarefa');
+        atualizarContratoLocal(data.contrato);
+        if (contratoEmTarefas === id) renderizarListaTarefas(data.contrato);
+        mostrarToast(concluir ? '✅ Tarefa concluída' : '↩️ Tarefa reaberta');
+        atualizarDashboard();
+        carregarDados();
+      } catch (e) {
+        mostrarToast('❌ ' + e.message, true);
+      }
+    }
+
+    async function excluirTarefa(id, tid) {
+      const c = contratos.find(x => x._id === id);
+      const t = tarefasDe(c).find(x => x._id === tid);
+      if (!t || !confirm(`Excluir a tarefa "${t.descricao}"?`)) return;
+      try {
+        const resp = await fetch(`${API_URL}/contracts/${id}/tarefas/${tid}`, { method: 'DELETE' });
+        const data = await resp.json().catch(() => ({}));
+        if (!data.sucesso) throw new Error(data.erro || 'Erro ao excluir');
+        atualizarContratoLocal(data.contrato);
+        if (contratoEmTarefas === id) renderizarListaTarefas(data.contrato);
+        mostrarToast('🗑 Tarefa excluída');
+        carregarDados();
+      } catch (e) {
+        mostrarToast('❌ ' + e.message, true);
+      }
     }
 
     // ========= CONTROLE DE CHAVES (V41) =========
