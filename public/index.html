@@ -1255,7 +1255,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V46 📝 Tarefas</div>
+    <div class="version-badge">V46.1 📝 Tarefas</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -4343,6 +4343,10 @@ ${htmlTermo(t, false)}
     // Em qual coluna o contrato está (0 a 9)
     function estagioKanban(c) {
       if (c.finalizado === 'sim') return infoRescisao(c).pendente ? COL.RESCISAO : COL.ENCERRADO;
+      // V46.1: locatário com as chaves fazendo os reparos (ou acabou de devolver) vem antes de "Orçamentos",
+      // mesmo que o contrato tenha sido marcado como em reparo antes
+      const sLoc = situacaoChaves(c);
+      if (sLoc.etapa === 'reparo-locatario' || sLoc.etapa === 'conferencia') return COL.REPARO_LOCATARIO;
       const fase = faseReparoAtual(c);
       if (fase === 'orcamentos') return COL.ORCAMENTOS;
       if (fase === 'execucao') return COL.REPARO;
