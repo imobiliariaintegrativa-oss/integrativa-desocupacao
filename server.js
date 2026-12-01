@@ -141,6 +141,18 @@ const contractSchema = new mongoose.Schema({
     registradoEm: { type: Date, default: Date.now }
   }],
   laudoEnviadoEm: Date,    // V41: laudo da vistoria enviado ao locatário (prazo de 2 dias para retirar as chaves)
+  // V46: tarefas avulsas do contrato (o que o sistema não controla sozinho)
+  tarefas: [{
+    descricao: String,
+    para: String,          // nome do usuário responsável pela tarefa
+    prazo: Date,           // dia (meia-noite UTC), opcional
+    observacao: String,
+    criadaPor: String,
+    criadaEm: { type: Date, default: Date.now },
+    concluida: { type: Boolean, default: false },
+    concluidaPor: String,
+    concluidaEm: Date
+  }],
   dataCriacao: { type: Date, default: Date.now },
   dataAtualizacao: { type: Date, default: Date.now }
 });
@@ -404,7 +416,7 @@ const PRAZO_RESCISAO_DIAS = 2;      // prazo para o administrativo emitir o term
 const PRAZOS_CHAVES = { vistoriador: 1, prestador: 2, locatario: 5 };
 const PRAZO_LAUDO_DIAS = 2;
 const PAINEL_URL = String(process.env.PAINEL_URL || 'https://integrativa-desocupacao.onrender.com').replace(/\/+$/, '');
-const ALERTAS_PADRAO = { emailsAdministrativo: [], rescisao: true, chaves: true, responsavel: true, resumo: true };
+const ALERTAS_PADRAO = { emailsAdministrativo: [], rescisao: true, chaves: true, responsavel: true, resumo: true, tarefas: true };
 let ultimoErroEmail = null;
 
 function smtpConfigurado() {
@@ -606,10 +618,31 @@ function normalizarNome(s) { return String(s || '').normalize('NFD').replace(/[�
 
 // Usuário responsável pelo contrato (pelo nome; nomes antigos como "cassio" valem para o primeiro nome)
 function responsavelDoContrato(contrato, usuarios) {
-  const resp = normalizarNome(contrato.responsavel);
+  return usuarioPorNome(contrato.responsavel, usuarios);
+}
+function usuarioPorNome(nome, usuarios) {
+  const resp = normalizarNome(nome);
   if (!resp) return null;
   return usuarios.find(u => normalizarNome(u.nome) === resp)
     || usuarios.find(u => normalizarNome(u.nome).split(/\s+/)[0] === resp) || null;
+}
+
+// V46: aviso a quem recebeu uma tarefa
+async function avisarTarefa(contrato, tarefa, quemCriou) {
+  try {
+    const cfg = await lerConfigAlertas();
+    if (!cfg.tarefas) return;
+    const usuarios = await Usuario.find({ ativo: true });
+    const u = usuarioPorNome(tarefa.para, usuarios);
+    if (!u || (quemCriou && String(u._id) === String(quemCriou._id))) return; // quem criou para si mesmo não precisa de aviso
+    const prazo = tarefa.prazo ? dataBR(`${diaGravado(tarefa.prazo)}T12:00:00Z`) : null;
+    const dados = {
+      titulo: 'Nova tarefa para você',
+      intro: `${escaparHtml(quemCriou ? quemCriou.nome : 'O sistema')} criou uma tarefa para você${prazo ? `, com prazo até <b>${prazo}</b>` : ''}: <b>${escaparHtml(tarefa.descricao)}</b>${tarefa.observacao ? `<br><span style="color:#666">${escaparHtml(tarefa.observacao)}</span>` : ''}`,
+      linhas: [linhaContrato(contrato)]
+    };
+    await enviarEmail({ para: [u.email], assunto: `Tarefa: ${tarefa.descricao.slice(0, 60)} · ${contrato.contrato}${prazo ? ` · até ${prazo.slice(0, 5)}` : ''}`, html: htmlEmail(dados), texto: textoEmail(dados) });
+  } catch (erro) { console.error('❌ aviso de tarefa:', erro.message); }
 }
 
 function emailsAdministrativo(cfg) {
@@ -766,6 +799,22 @@ async function enviarResumoDiario({ forcar = false } = {}) {
     if (!resp) continue;
     if (!porUsuario.has(resp.email)) porUsuario.set(resp.email, { usuario: resp, lista: [] });
     porUsuario.get(resp.email).lista.push({ c, itens });
+  }
+  // V46: tarefas com prazo hoje ou vencido vão para quem recebeu a tarefa
+  for (const c of contratos) {
+    for (const t of (c.tarefas || [])) {
+      if (t.concluida || !t.prazo) continue;
+      const dia = diaGravado(t.prazo);
+      if (dia > hoje) continue;
+      const u = usuarioPorNome(t.para, usuarios);
+      if (!u) continue;
+      if (!porUsuario.has(u.email)) porUsuario.set(u.email, { usuario: u, lista: [] });
+      const lista = porUsuario.get(u.email).lista;
+      let entrada = lista.find(x => String(x.c._id) === String(c._id));
+      if (!entrada) { entrada = { c, itens: [] }; lista.push(entrada); }
+      const atraso = diasEntre(dia, hoje);
+      entrada.itens.push({ grave: atraso > 0, hoje: atraso === 0, texto: `📝 Tarefa: ${t.descricao}${atraso > 0 ? ` (venceu há ${atraso} dia(s))` : ' (vence hoje)'}` });
+    }
   }
 
   const resultado = { enviado: true, dia: hoje, responsaveis: 0, administrativo: 0 };
@@ -1018,7 +1067,7 @@ app.put('/api/alertas/config', exigirAdmin, async (req, res) => {
       if (invalidos.length) return res.status(400).json({ sucesso: false, erro: `E-mail inválido: ${invalidos.join(', ')}` });
       novo.emailsAdministrativo = [...new Set(lista)].slice(0, 10);
     }
-    ['rescisao', 'chaves', 'responsavel', 'resumo'].forEach(k => { if (typeof b[k] === 'boolean') novo[k] = b[k]; });
+    ['rescisao', 'chaves', 'responsavel', 'resumo', 'tarefas'].forEach(k => { if (typeof b[k] === 'boolean') novo[k] = b[k]; });
     await salvarConfig('alertas', JSON.stringify(novo));
     res.json({ sucesso: true, config: novo });
   } catch (erro) {
@@ -1453,6 +1502,77 @@ app.post('/api/contracts/:id/chaves', async (req, res) => {
     const registrada = contrato.movimentacoesChaves[contrato.movimentacoesChaves.length - 1];
     res.status(201).json({ sucesso: true, contrato, movimentacao: registrada });
     avisarChaves(contrato, registrada); // V43: aviso ao responsável (retiradas e vistoria com reparos)
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// ===== TAREFAS (V46) =====
+function dadosTarefa(b) {
+  const d = {};
+  if (b.descricao !== undefined) d.descricao = String(b.descricao || '').trim().slice(0, 200);
+  if (b.para !== undefined) d.para = String(b.para || '').trim().slice(0, 120);
+  if (b.observacao !== undefined) d.observacao = String(b.observacao || '').trim().slice(0, 500);
+  if (b.prazo !== undefined) {
+    const p = b.prazo ? new Date(b.prazo) : null;
+    d.prazo = p && !isNaN(p) ? p : undefined;
+  }
+  return d;
+}
+
+app.post('/api/contracts/:id/tarefas', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const d = dadosTarefa(req.body || {});
+    if (!d.descricao) return res.status(400).json({ sucesso: false, erro: 'Descreva a tarefa' });
+    if (!d.para) d.para = req.usuario ? req.usuario.nome : '';
+    contrato.tarefas.push({ ...d, criadaPor: req.usuario ? req.usuario.nome : '' });
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    const tarefa = contrato.tarefas[contrato.tarefas.length - 1];
+    res.status(201).json({ sucesso: true, contrato, tarefa });
+    avisarTarefa(contrato, tarefa, req.usuario);
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// Concluir/reabrir ou editar uma tarefa
+app.put('/api/contracts/:id/tarefas/:tid', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const t = contrato.tarefas.id(req.params.tid);
+    if (!t) return res.status(404).json({ sucesso: false, erro: 'Tarefa não encontrada' });
+    const d = dadosTarefa(req.body || {});
+    if (d.descricao === '') return res.status(400).json({ sucesso: false, erro: 'Descreva a tarefa' });
+    const paraAntes = t.para;
+    t.set(d);
+    if (typeof req.body.concluida === 'boolean' && req.body.concluida !== t.concluida) {
+      t.concluida = req.body.concluida;
+      t.concluidaPor = req.body.concluida && req.usuario ? req.usuario.nome : undefined;
+      t.concluidaEm = req.body.concluida ? new Date() : undefined;
+    }
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.json({ sucesso: true, contrato, tarefa: t });
+    if (d.para && normalizarNome(d.para) !== normalizarNome(paraAntes) && !t.concluida) avisarTarefa(contrato, t, req.usuario);
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+app.delete('/api/contracts/:id/tarefas/:tid', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const t = contrato.tarefas.id(req.params.tid);
+    if (!t) return res.status(404).json({ sucesso: false, erro: 'Tarefa não encontrada' });
+    t.deleteOne();
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
   } catch (erro) {
     res.status(500).json({ sucesso: false, erro: erro.message });
   }
