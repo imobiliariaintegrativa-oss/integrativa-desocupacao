@@ -141,6 +141,26 @@ const contractSchema = new mongoose.Schema({
     registradoEm: { type: Date, default: Date.now }
   }],
   laudoEnviadoEm: Date,    // V41: laudo da vistoria enviado ao locatário (prazo de 2 dias para retirar as chaves)
+  // V47: ação de despejo (processo judicial antes da desocupação)
+  despejo: {
+    ativo: { type: Boolean, default: false },
+    processo: String,
+    vara: String,
+    dataDistribuicao: Date,
+    motivo: { type: String, enum: ['falta-pagamento', 'denuncia-vazia', 'infracao', 'outro', null], default: null },
+    advogado: String,
+    fase: { type: String, enum: ['distribuida', 'citacao', 'liminar', 'sentenca', 'mandado', 'agendado', 'cumprido', 'acordo', null], default: null },
+    dataLiminar: Date,
+    prazoDesocupacao: Date,   // fim do prazo para desocupação voluntária
+    dataCumprimento: Date,    // data agendada para o cumprimento do mandado
+    andamentos: [{
+      data: Date,
+      fase: String,
+      nota: String,
+      usuario: String,
+      registradoEm: { type: Date, default: Date.now }
+    }]
+  },
   // V46: tarefas avulsas do contrato (o que o sistema não controla sozinho)
   tarefas: [{
     descricao: String,
@@ -749,6 +769,30 @@ function pendenciasDoContrato(c, hoje) {
     : ((c.reparos || []).some(r => r.status !== 'CONCLUIDO') ? 'execucao' : (c.faseReparo !== 'concluido' && c.statusImovel === 'em-reparo' ? 'orcamentos' : null));
 
   if ((c.reparos || []).some(r => r.status !== 'CONCLUIDO' && r.urgencia === 'URGENTE')) itens.push({ grave: true, texto: 'Reparo urgente em aberto' });
+  // V47: ação de despejo em andamento
+  const dsp = c.despejo || {};
+  if (dsp.ativo && dsp.fase && !['cumprido', 'acordo'].includes(dsp.fase)) {
+    const agendado = diaGravado(dsp.dataCumprimento);
+    if (agendado) {
+      const d = diasEntre(hoje, agendado);
+      if (d === 0 || d === 1) itens.push({ grave: false, hoje: true, texto: `⚖️ Despejo agendado para ${d === 0 ? 'hoje' : 'amanhã'} — preparar vistoriador e chaveiro` });
+    }
+    const prazo = diaGravado(dsp.prazoDesocupacao);
+    if (prazo && ['liminar', 'sentenca'].includes(dsp.fase)) {
+      const d = diasEntre(hoje, prazo);
+      if (d >= 0 && d <= 2) itens.push({ grave: false, hoje: true, texto: `⚖️ Prazo de desocupação voluntária vence ${d === 0 ? 'hoje' : `em ${d} dia(s)`}` });
+      else if (d < 0) itens.push({ grave: true, texto: `⚖️ Prazo de desocupação voluntária venceu há ${-d} dia(s) — pedir o mandado de despejo` });
+    }
+    const andamentos = dsp.andamentos || [];
+    const ultimo = andamentos.length ? andamentos[andamentos.length - 1].data : dsp.dataDistribuicao;
+    if (ultimo) {
+      // datas digitadas ficam à meia-noite UTC; as automáticas têm hora (dia no fuso de Brasília)
+      const u = new Date(ultimo);
+      const diaUlt = u.getUTCHours() === 0 && u.getUTCMinutes() === 0 ? diaGravado(u) : diaBR(u);
+      const parado = diasEntre(diaUlt, hoje);
+      if (parado > 30) itens.push({ grave: false, texto: `⚖️ Processo sem andamento há ${parado} dias — cobrar o advogado` });
+    }
+  }
   if (posse === 'vistoriador' && diasDesdeMov > PRAZOS_CHAVES.vistoriador) itens.push({ grave: true, texto: `Vistoriador (${ultima.pessoa || ''}) com as chaves há ${diasDesdeMov} dias` });
   if (posse === 'prestador' && diasDesdeMov > PRAZOS_CHAVES.prestador) itens.push({ grave: true, texto: `Prestador (${ultima.pessoa || ''}) com as chaves há ${diasDesdeMov} dias` });
   if (posse === 'locatario' && ultima && ultima.tipo === 'retirada-locatario' && diasDesdeMov > PRAZOS_CHAVES.locatario) itens.push({ grave: true, texto: `Locatário com as chaves para reparos há ${diasDesdeMov} dias` });
@@ -1507,6 +1551,55 @@ app.post('/api/contracts/:id/chaves', async (req, res) => {
     const registrada = contrato.movimentacoesChaves[contrato.movimentacoesChaves.length - 1];
     res.status(201).json({ sucesso: true, contrato, movimentacao: registrada });
     avisarChaves(contrato, registrada); // V43: aviso ao responsável (retiradas e vistoria com reparos)
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// ===== AÇÃO DE DESPEJO (V47) =====
+const FASES_DESPEJO = ['distribuida', 'citacao', 'liminar', 'sentenca', 'mandado', 'agendado', 'cumprido', 'acordo'];
+const NOMES_FASE_DESPEJO = {
+  distribuida: 'Distribuída', citacao: 'Citação / aguardando liminar', liminar: 'Liminar deferida', sentenca: 'Sentença',
+  mandado: 'Mandado de despejo expedido', agendado: 'Despejo agendado', cumprido: 'Despejo cumprido / imissão na posse',
+  acordo: 'Encerrada por acordo / pagamento'
+};
+function dataOuNada(v) {
+  if (v === undefined) return undefined;
+  const d = v ? new Date(v) : null;
+  return d && !isNaN(d) ? d : null;
+}
+
+// Grava os dados da ação; mudança de fase entra no histórico de andamentos
+app.put('/api/contracts/:id/despejo', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    if (b.fase !== undefined && b.fase && !FASES_DESPEJO.includes(b.fase)) return res.status(400).json({ sucesso: false, erro: 'Fase inválida' });
+    const faseAntes = contrato.get('despejo.fase');
+    contrato.set('despejo.ativo', b.ativo === false ? false : true);
+    ['processo', 'vara', 'advogado'].forEach(k => { if (b[k] !== undefined) contrato.set(`despejo.${k}`, String(b[k] || '').trim().slice(0, 120)); });
+    if (b.motivo !== undefined) contrato.set('despejo.motivo', ['falta-pagamento', 'denuncia-vazia', 'infracao', 'outro'].includes(b.motivo) ? b.motivo : null);
+    ['dataDistribuicao', 'dataLiminar', 'prazoDesocupacao', 'dataCumprimento'].forEach(k => {
+      const d = dataOuNada(b[k]);
+      if (d !== undefined) contrato.set(`despejo.${k}`, d || undefined);
+    });
+    if (b.fase !== undefined) contrato.set('despejo.fase', b.fase || null);
+    const faseNova = contrato.get('despejo.fase');
+    const nota = String(b.nota || '').trim().slice(0, 500);
+    if ((faseNova && faseNova !== faseAntes) || nota) {
+      contrato.despejo.andamentos.push({
+        data: dataOuNada(b.dataAndamento) || new Date(),
+        fase: faseNova !== faseAntes ? faseNova : undefined,
+        nota,
+        usuario: req.usuario ? req.usuario.nome : ''
+      });
+    }
+    // "Não é despejo" (ativo=false) volta o contrato para desocupação comum
+    contrato.tipoDesocupacao = contrato.get('despejo.ativo') ? 'despejo' : 'comum';
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
   } catch (erro) {
     res.status(500).json({ sucesso: false, erro: erro.message });
   }
