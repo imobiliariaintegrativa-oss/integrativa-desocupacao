@@ -689,7 +689,15 @@ function pendenciasDoContrato(c, hoje) {
   if (!recebidas && entrega && entrega < hoje) itens.push({ grave: true, texto: `Entrega das chaves atrasada (prevista ${dataBR(`${entrega}T12:00:00Z`)})` });
   if (!recebidas && entrega === hoje) itens.push({ grave: false, hoje: true, texto: 'Entrega das chaves prevista para hoje' });
   const vistoria = diaGravado(c.agendamentoVistoria);
-  if (vistoria === hoje && !vistoriaFeita) itens.push({ grave: false, hoje: true, texto: `Vistoria hoje${c.horaVistoria ? ` às ${c.horaVistoria}` : ''}` });
+  const amanha = diaGravado(somarDias(`${hoje}T00:00:00Z`, 1));
+  const semChaves = !recebidas && posse === 'locatario';
+  if (vistoria === hoje && !vistoriaFeita) {
+    itens.push({ grave: false, hoje: true, texto: `Vistoria hoje${c.horaVistoria ? ` às ${c.horaVistoria}` : ''}${semChaves ? ' — o locatário ainda não trouxe as chaves' : (recebidas ? ' — chaves já na imobiliária' : '')}` });
+  }
+  // V44: véspera da vistoria sem as chaves — lembrar o locatário
+  if (vistoria === amanha && !vistoriaFeita && semChaves) {
+    itens.push({ grave: false, hoje: true, texto: `Vistoria amanhã${c.horaVistoria ? ` às ${c.horaVistoria}` : ''} e o locatário ainda não trouxe as chaves — lembrar o locatário` });
+  }
   const comunicacao = diaGravado(c.comunicacaoInquilino);
   if (!recebidas && comunicacao && diasEntre(comunicacao, hoje) > 30) itens.push({ grave: false, texto: 'Aviso prévio de 30 dias vencido sem as chaves' });
   if (!recebidas && comunicacao && !c.agendamentoVistoria && diasEntre(comunicacao, hoje) >= 7) itens.push({ grave: false, texto: 'Comunicado há 7+ dias sem vistoria agendada' });
