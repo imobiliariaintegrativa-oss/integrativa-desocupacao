@@ -1488,6 +1488,11 @@ app.post('/api/contracts/:id/chaves', async (req, res) => {
     contrato.movimentacoesChaves.push(mov);
     // Efeitos no contrato
     if (b.tipo === 'entrega-locatario') contrato.statusChaves = 'recebidas';
+    // V46.1: o locatário vai fazer os reparos — sai da fase de orçamentos com prestador (se estava)
+    if (b.tipo === 'retirada-locatario' && (contrato.faseReparo === 'orcamentos' || (!contrato.faseReparo && contrato.statusImovel === 'em-reparo'))) {
+      contrato.faseReparo = null;
+      if (contrato.statusImovel === 'em-reparo') contrato.statusImovel = 'em-desocupacao';
+    }
     if (b.tipo === 'retirada-vistoriador') { contrato.dataRetiradaChaves = data; contrato.nomeVistoriador = mov.pessoa; }
     if (b.tipo === 'devolucao-vistoriador') {
       contrato.dataDevolucaoChaves = data;
