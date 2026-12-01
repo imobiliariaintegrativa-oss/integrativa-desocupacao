@@ -80,6 +80,21 @@ const contractSchema = new mongoose.Schema({
     descontoReparos: { type: Boolean, default: false },
     caucao: { type: Boolean, default: false },              // Caução / garantia
     termoAssinado: { type: Boolean, default: false },       // Termo de rescisão assinado
+    // V45: checklist do Administrativo (Locador / Locatário). Os 5 campos acima ficam para o histórico.
+    transferirAgua: { type: Boolean, default: false },
+    transferirEnergia: { type: Boolean, default: false },
+    alterarDespesas: { type: Boolean, default: false },
+    cancelarSeguro: { type: Boolean, default: false },
+    consultarDebitos: { type: Boolean, default: false },
+    gerarCobrancas: { type: Boolean, default: false },
+    emitirTermo: { type: Boolean, default: false },
+    assinaturaTermo: { type: Boolean, default: false },
+    rescindirGarantidora: { type: Boolean, default: false },
+    anexarDocumentos: { type: Boolean, default: false },
+    naoAplica: { type: [String], default: undefined },      // itens marcados como "não se aplica"
+    matriculaAgua: String,
+    instalacaoEnergia: String,
+    dataRescisao: Date,
     observacoes: String,
     concluidaEm: Date,
     orcamentosEnviadosEm: Date // V36: orçamentos repassados ao administrativo (antes mesmo de finalizar)
@@ -236,11 +251,34 @@ async function driveEnviarArquivo(nome, tipo, conteudo, pastaId) {
   return dados;
 }
 
-const ETAPAS_RESCISAO = ['transferenciaContas', 'calculoDebitos', 'descontoReparos', 'caucao', 'termoAssinado'];
+// V45: itens do checklist do Administrativo
+const ETAPAS_RESCISAO = ['transferirAgua', 'transferirEnergia', 'alterarDespesas', 'cancelarSeguro', 'consultarDebitos',
+  'gerarCobrancas', 'emitirTermo', 'assinaturaTermo', 'rescindirGarantidora', 'anexarDocumentos'];
+// Marcações do checklist antigo (V33) que valem para os itens novos, em rescisões já em andamento
+const ETAPAS_ANTIGAS = {
+  transferirAgua: 'transferenciaContas', transferirEnergia: 'transferenciaContas',
+  consultarDebitos: 'calculoDebitos', gerarCobrancas: 'calculoDebitos',
+  emitirTermo: 'termoAssinado', assinaturaTermo: 'termoAssinado', rescindirGarantidora: 'caucao'
+};
 
-// Grava/limpa a data de conclusão conforme todas as etapas estejam marcadas
+function etapaRescisaoFeita(contrato, k) {
+  if (contrato.get(`rescisao.${k}`) === true) return true;
+  const antiga = ETAPAS_ANTIGAS[k];
+  return !!antiga && contrato.get(`rescisao.${antiga}`) === true;
+}
+function etapaRescisaoNaoAplica(contrato, k) {
+  return (contrato.get('rescisao.naoAplica') || []).includes(k);
+}
+// Quantas etapas foram feitas, entre as que se aplicam ao contrato
+function progressoRescisao(contrato) {
+  const aplicaveis = ETAPAS_RESCISAO.filter(k => !etapaRescisaoNaoAplica(contrato, k));
+  return { feitas: aplicaveis.filter(k => etapaRescisaoFeita(contrato, k)).length, total: aplicaveis.length };
+}
+
+// Grava/limpa a data de conclusão conforme todas as etapas que se aplicam estejam marcadas
 function atualizarConclusaoRescisao(contrato) {
-  const todas = ETAPAS_RESCISAO.every(k => contrato.get(`rescisao.${k}`) === true);
+  const p = progressoRescisao(contrato);
+  const todas = p.feitas === p.total;
   if (todas && !contrato.get('rescisao.concluidaEm')) contrato.set('rescisao.concluidaEm', new Date());
   if (!todas) contrato.set('rescisao.concluidaEm', undefined);
 }
@@ -617,7 +655,7 @@ async function avisarRescisao(contrato, motivo) {
     const intro = motivo === 'orcamentos'
       ? `Os orçamentos de reparo foram enviados ao administrativo e a rescisão já está aberta. Prazo para emitir o termo de rescisão: <b>${PRAZO_RESCISAO_DIAS} dias (até ${dataBR(prazo)})</b>.`
       : `A desocupação foi finalizada e o contrato está com o administrativo. Prazo para emitir o termo de rescisão: <b>${PRAZO_RESCISAO_DIAS} dias (até ${dataBR(prazo)})</b>.`;
-    const dados = { titulo, intro, linhas: [linhaContrato(contrato), 'Etapas: transferência de água e energia · cálculo de débitos · desconto de reparos · caução/garantia · termo de rescisão assinado'] };
+    const dados = { titulo, intro, linhas: [linhaContrato(contrato), 'Checklist de saída: transferir água e energia ao locador · alterar despesas e invalidar boletos · cancelar seguro incêndio · consultar débitos · gerar cobranças · emitir e assinar o termo de rescisão · rescindir garantidora · anexar documentos'] };
     await enviarEmail({ para, assunto: `${motivo === 'orcamentos' ? 'Orçamentos' : 'Rescisão'}: ${contrato.contrato} · prazo ${dataBR(prazo)}`, html: htmlEmail(dados), texto: textoEmail(dados) });
   } catch (erro) { console.error('❌ aviso de rescisão:', erro.message); }
 }
@@ -750,8 +788,8 @@ async function enviarResumoDiario({ forcar = false } = {}) {
         const desde = c.get('rescisao.encaminhadoEm');
         const prazo = somarDias(desde, PRAZO_RESCISAO_DIAS);
         const restam = diasEntre(hoje, diaBR(prazo));
-        const feitas = ETAPAS_RESCISAO.filter(k => c.get(`rescisao.${k}`) === true).length;
-        return { c, prazo, restam, feitas };
+        const p = progressoRescisao(c);
+        return { c, prazo, restam, feitas: p.feitas, total: p.total };
       })
       .sort((a, b) => a.restam - b.restam);
     if (abertas.length) {
@@ -761,7 +799,7 @@ async function enviarResumoDiario({ forcar = false } = {}) {
       const dados = {
         titulo: `Rescisões em aberto: ${abertas.length}${atrasadas ? ` (${atrasadas} com prazo vencido)` : ''}`,
         intro: `Prazo para emitir o termo de rescisão: ${PRAZO_RESCISAO_DIAS} dias a partir do encaminhamento.`,
-        linhas: abertas.map(a => `${linhaContrato(a.c)}<br><span style="font-size:13px;">Prazo ${dataBR(a.prazo)} · ${situacao(a)} · etapas ${a.feitas}/${ETAPAS_RESCISAO.length}</span>`)
+        linhas: abertas.map(a => `${linhaContrato(a.c)}<br><span style="font-size:13px;">Prazo ${dataBR(a.prazo)} · ${situacao(a)} · checklist ${a.feitas}/${a.total}</span>`)
       };
       if (await enviarEmail({ para, assunto: `Rescisões: ${abertas.length} em aberto${atrasadas ? `, ${atrasadas} atrasada(s)` : ''} (${dataBR(new Date()).slice(0, 5)})`, html: htmlEmail(dados), texto: textoEmail(dados) })) resultado.administrativo = para.length;
     }
@@ -1278,9 +1316,9 @@ app.get('/api/drive/status', (req, res) => {
   res.json({ sucesso: true, configurado: driveConfigurado() });
 });
 
-// RESCISÃO (V33) - encaminhar ao administrativo e atualizar o checklist
-// Corpo aceito: { encaminhar: true, responsavel, observacoes, transferenciaContas, calculoDebitos,
-//                 descontoReparos, caucao, termoAssinado }
+// RESCISÃO (V33 → V45) - encaminhar ao administrativo e atualizar o checklist
+// Corpo aceito: { responsavel, observacoes, <itens de ETAPAS_RESCISAO>: boolean, naoAplica: [itens],
+//                 matriculaAgua, instalacaoEnergia, dataRescisao }
 app.put('/api/contracts/:id/rescisao', async (req, res) => {
   try {
     const contrato = await Contract.findById(req.params.id);
@@ -1297,9 +1335,23 @@ app.put('/api/contracts/:id/rescisao', async (req, res) => {
     }
     if (req.body.responsavel !== undefined) contrato.set('rescisao.responsavel', String(req.body.responsavel).trim());
     if (req.body.observacoes !== undefined) contrato.set('rescisao.observacoes', String(req.body.observacoes));
+    // V45: leva as marcações do checklist antigo para os itens novos (uma vez) e depois aplica o que veio
+    ETAPAS_RESCISAO.forEach(k => { if (etapaRescisaoFeita(contrato, k)) contrato.set(`rescisao.${k}`, true); });
+    ['transferenciaContas', 'calculoDebitos', 'caucao', 'termoAssinado'].forEach(k => {
+      if (contrato.get(`rescisao.${k}`) === true) contrato.set(`rescisao.${k}`, false);
+    });
     ETAPAS_RESCISAO.forEach(k => {
       if (typeof req.body[k] === 'boolean') contrato.set(`rescisao.${k}`, req.body[k]);
     });
+    if (Array.isArray(req.body.naoAplica)) {
+      contrato.set('rescisao.naoAplica', [...new Set(req.body.naoAplica.filter(k => ETAPAS_RESCISAO.includes(k)))]);
+    }
+    if (req.body.matriculaAgua !== undefined) contrato.set('rescisao.matriculaAgua', String(req.body.matriculaAgua || '').trim().slice(0, 40));
+    if (req.body.instalacaoEnergia !== undefined) contrato.set('rescisao.instalacaoEnergia', String(req.body.instalacaoEnergia || '').trim().slice(0, 40));
+    if (req.body.dataRescisao !== undefined) {
+      const d = req.body.dataRescisao ? new Date(req.body.dataRescisao) : null;
+      contrato.set('rescisao.dataRescisao', d && !isNaN(d) ? d : undefined);
+    }
     atualizarConclusaoRescisao(contrato);
     contrato.dataAtualizacao = new Date();
 
