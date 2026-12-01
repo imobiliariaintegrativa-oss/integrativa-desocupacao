@@ -941,6 +941,15 @@
     .cartao-acao-leve:hover { background: #dfe6e9; }
     body.dark-mode .cartao-acao-leve { background: #4a4a4a; color: #ecf0f1; }
     .tag-despejo { background: #c0392b; color: #fff; border-radius: 8px; padding: 0 6px; font-size: 10px; font-weight: bold; }
+    /* V44: tarjas de situação no cartão */
+    .cartao-tarjas { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
+    .tarja { border-radius: 4px; padding: 1px 7px; font-size: 10px; font-weight: bold; letter-spacing: .3px; text-transform: uppercase; }
+    .tarja-vistoria { background: #e6f5ec; color: #1e7b45; border: 1px solid #b7e2c7; }
+    .tarja-vistoria.reparos { background: #fff1e3; color: #b35a12; border-color: #f5cfa6; }
+    .tarja-chaves { background: #eaf2fb; color: #2c5aa0; border: 1px solid #c9daf1; }
+    body.dark-mode .tarja-vistoria { background: #173326; color: #7fd6a2; border-color: #285c40; }
+    body.dark-mode .tarja-vistoria.reparos { background: #3a2a18; color: #f3b071; border-color: #6b4a22; }
+    body.dark-mode .tarja-chaves { background: #1b2a3d; color: #9dc0ee; border-color: #2c4766; }
     .quadro-mais { font-size: 12px; background: none; color: var(--primary); padding: 4px; }
     .quadro-mais:hover { background: none; text-decoration: underline; }
     .quadro-dica { font-size: 11px; color: #95a5a6; margin-top: 6px; }
@@ -1202,7 +1211,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V43.1 📧 Alertas via Gmail</div>
+    <div class="version-badge">V44 ✓ Vistoria realizada</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -2877,6 +2886,8 @@
     const TIPOS_ATRASO = [
       { chave: 'urgentes', titulo: 'Com reparo urgente em aberto', abrir: 'reparos', regra: c => c.finalizado !== 'sim' && reparosPendentes(c).some(r => r.urgencia === 'URGENTE') },
       { chave: 'chaves', titulo: 'Locatário com a entrega das chaves atrasada', abrir: 'chaves', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && c.entregaChaves && calcularDiasAte(c.entregaChaves) < 0 },
+      // V44: véspera da vistoria sem as chaves — lembrar o locatário
+      { chave: 'vesperavistoria', nivel: 'medio', titulo: 'Vistoria hoje ou amanhã e o locatário ainda não trouxe as chaves', abrir: 'chaves', regra: c => { if (c.finalizado === 'sim' || c.statusChaves === 'recebidas' || !c.agendamentoVistoria) return false; const s = situacaoChaves(c); const d = calcularDiasAte(c.agendamentoVistoria); return s.posse === 'locatario' && s.etapa !== 'reparo-locatario' && d !== null && d >= 0 && d <= 1; } },
       { chave: 'vistoriador', titulo: 'Vistoriador com as chaves há mais de 1 dia', abrir: 'chaves', regra: c => { const s = situacaoChaves(c); return s.etapa === 'em-vistoria' && s.atrasado; } },
       { chave: 'prestador', titulo: 'Prestador com as chaves há mais de 2 dias', abrir: 'chaves', regra: c => { const s = situacaoChaves(c); return s.etapa === 'com-prestador' && s.atrasado; } },
       { chave: 'reparolocatario', titulo: 'Locatário com as chaves há mais de 5 dias (reparos)', abrir: 'chaves', regra: c => { const s = situacaoChaves(c); return s.etapa === 'reparo-locatario' && s.atrasado; } },
@@ -3038,7 +3049,7 @@
         const vistorias = abertos.filter(c => diaISO(c.agendamentoVistoria) === k && !situacaoChaves(c).vistoriaFeita)
           .sort((a, b) => String(a.horaVistoria || '99').localeCompare(String(b.horaVistoria || '99')))
           .map(c => `<div class="agenda-item vistoria" onclick="abrirModalEditar('${c._id}')" title="${e(`Vistoria · ${c.contrato} · ${c.locatario || ''} · ${c.endereco || ''}`)}">
-              <b>${c.horaVistoria ? e(c.horaVistoria) + ' · ' : ''}${e(c.contrato)}</b>${e(c.endereco || c.locatario || '')}</div>`);
+              <b>${situacaoChaves(c).posse === 'imobiliaria' ? '🔑 ' : ''}${c.horaVistoria ? e(c.horaVistoria) + ' · ' : ''}${e(c.contrato)}</b>${e(c.endereco || c.locatario || '')}</div>`);
         const chaves = abertos.filter(c => c.statusChaves !== 'recebidas' && diaISO(c.entregaChaves) === k)
           .map(c => `<div class="agenda-item chaves" onclick="abrirModalEditar('${c._id}')" title="${e(`Entrega de chaves · ${c.contrato} · ${c.locatario || ''}`)}">
               <b>🔑 ${e(c.contrato)}</b>${e(c.locatario || c.endereco || '')}</div>`);
@@ -4122,6 +4133,21 @@ ${htmlTermo(t, false)}
       return linhas.join('');
     }
 
+    // V44: tarjas de situação no cartão (vistoria realizada; chaves já entregues antes da vistoria)
+    function tarjasCartao(c, finalizado) {
+      if (finalizado) return '';
+      const s = situacaoChaves(c);
+      const devVist = [...movimentosChaves(c)].reverse().find(m => m.tipo === 'devolucao-vistoriador');
+      const t = [];
+      if (devVist || (!movimentosChaves(c).length && c.dataDevolucaoChaves)) {
+        const reparos = devVist && devVist.resultado === 'com-reparos';
+        t.push(`<span class="tarja tarja-vistoria ${reparos ? 'reparos' : ''}">✓ Vistoria realizada${reparos ? ' · com reparos' : ''}</span>`);
+      } else if (s.posse === 'imobiliaria' && c.statusChaves === 'recebidas') {
+        t.push('<span class="tarja tarja-chaves">🔑 Chaves na imobiliária</span>');
+      }
+      return t.length ? `<div class="cartao-tarjas">${t.join('')}</div>` : '';
+    }
+
     function renderizarCartao(c, estagio) {
       const etapas = calcularEtapas(c);
       const ehReparo = estagio === COL.ORCAMENTOS || estagio === COL.REPARO;
@@ -4157,6 +4183,7 @@ ${htmlTermo(t, false)}
             <span class="cartao-contrato">${escaparHTML(c.contrato)}</span>
             <span>${c.tipoDesocupacao === 'despejo' ? '<span class="tag-despejo">DESPEJO</span>' : ''}${dias}</span>
           </div>
+          ${tarjasCartao(c, finalizado)}
           <div class="cartao-locatario">${escaparHTML(c.locatario)}</div>
           <div class="cartao-endereco" title="${escaparHTML(c.endereco || '')}">${escaparHTML(c.endereco || '-')}</div>
           <div class="cartao-proximo ${atrasada ? 'atrasada' : ''}">➜ ${escaparHTML(proximo)}</div>
