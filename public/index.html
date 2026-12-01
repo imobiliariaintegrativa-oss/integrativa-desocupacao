@@ -735,6 +735,13 @@
     .chaves-mov.para-vistoriador { border-left-color: #3498db; }
     .chaves-mov.para-locatario { border-left-color: #e67e22; }
     .chaves-mov.para-prestador { border-left-color: #8e44ad; }
+    .chaves-mov.para-despejo { border-left-color: #7b241c; }
+    .despejo-previsao { font-size: 13px; color: #555; margin: 4px 0 8px; }
+    .despejo-previsao:empty { display: none; }
+    .dsp-atraso { color: #c0392b; font-weight: bold; }
+    .tarja-despejo { background: #f9ebea; color: #7b241c; border: 1px solid #e6b0aa; }
+    body.dark-mode .tarja-despejo { background: #3b1d1a; color: #f1948a; border-color: #6e2c25; }
+    body.dark-mode .despejo-previsao { color: #ccc; }
     .chaves-mov .info { flex: 1; min-width: 0; }
     .chaves-mov .titulo { font-weight: bold; font-size: 13px; color: var(--dark); }
     .chaves-mov .sub { color: #7f8c8d; margin-top: 2px; }
@@ -764,7 +771,7 @@
     .dash-chip { background: #fff; border: 1px solid #e3e8ef; border-radius: 16px; padding: 5px 12px; font-size: 12px; color: #555; cursor: pointer; }
     .dash-chip b { color: var(--dark); font-size: 14px; margin-left: 3px; }
     .dash-chip:hover { border-color: var(--primary); }
-    .funil { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
+    .funil { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
     .funil-etapa { position: relative; background: #fff; border: 1px solid #e3e8ef; border-top: 4px solid var(--cor); border-radius: 6px; padding: 10px 8px; text-align: center; cursor: pointer; transition: transform .15s, box-shadow .15s; }
     .funil-etapa:hover { transform: translateY(-2px); box-shadow: 0 3px 10px rgba(0,0,0,.08); }
     .funil-etapa .n { font-size: 26px; font-weight: bold; color: var(--cor); line-height: 1.1; }
@@ -794,6 +801,7 @@
     .agenda-legenda span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
     .agenda-legenda .lv::before { background: #3498db; }
     .agenda-legenda .lc::before { background: #f39c12; }
+    .agenda-legenda .ld::before { background: #7b241c; }
     .comunic-grafico { display: flex; align-items: flex-end; gap: 10px; height: 150px; padding-top: 18px; }
     .comunic-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; cursor: pointer; }
     .comunic-barra { width: 100%; max-width: 64px; background: #a9c4e8; border-radius: 4px 4px 0 0; min-height: 3px; position: relative; transition: background .15s; }
@@ -849,6 +857,17 @@
     body.dark-mode .agenda-dia.fds { background: #333; }
     body.dark-mode .agenda-item.vistoria { background: #24384d; color: #ecf0f1; }
     body.dark-mode .agenda-item.chaves { background: #4a3a1f; color: #ecf0f1; }
+    .agenda-item.despejo { background: #f9ebea; border-left: 3px solid #7b241c; }
+    body.dark-mode .agenda-item.despejo { background: #3b1d1a; color: #ecf0f1; }
+    .despejos-lista { display: flex; flex-direction: column; gap: 6px; }
+    .despejo-linha { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; align-items: center; background: #fff; border: 1px solid #e3e8ef; border-left: 4px solid #7b241c; border-radius: 6px; padding: 8px 12px; font-size: 13px; cursor: pointer; }
+    .despejo-linha:hover { background: #fdf6f5; }
+    .despejo-linha .fase { font-size: 11px; font-weight: bold; color: #7b241c; }
+    .despejo-linha .sub { display: block; font-size: 11px; color: #7f8c8d; }
+    .despejo-linha .prev { font-size: 12px; text-align: right; white-space: nowrap; }
+    .despejo-linha .prev.vencido { color: #c0392b; font-weight: bold; }
+    body.dark-mode .despejo-linha { background: #383838; border-color: #4a4a4a; border-left-color: #c0392b; }
+    @media (max-width: 600px) { .despejo-linha { grid-template-columns: 1fr; } .despejo-linha .prev { text-align: left; } }
 
     /* ===== ETAPAS NA TABELA ===== */
     .etapas { display: flex; align-items: center; min-width: 150px; }
@@ -893,7 +912,7 @@
 
     .quadro {
       display: grid;
-      grid-template-columns: repeat(10, minmax(205px, 1fr));
+      grid-template-columns: repeat(11, minmax(205px, 1fr));
       gap: 12px;
       overflow-x: auto;
       padding-bottom: 8px;
@@ -1255,7 +1274,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V46.1 📝 Tarefas</div>
+    <div class="version-badge">V47 ⚖️ Ação de despejo</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1308,11 +1327,17 @@
         <div class="minhas-tarefas" id="dashTarefas"></div>
       </div>
 
+      <!-- V47: ações de despejo em andamento (some quando não há) -->
+      <div class="dash-bloco" id="dashDespejosBloco" style="display:none">
+        <h2>⚖️ Ações de despejo em andamento <small id="dashDespejosSub"></small></h2>
+        <div class="despejos-lista" id="dashDespejos"></div>
+      </div>
+
       <!-- V40: agenda -->
       <div class="dash-bloco">
         <h2>📅 Agenda da semana <small>Vistorias e entregas de chaves dos próximos 7 dias</small></h2>
         <div class="agenda" id="dashAgenda"></div>
-        <div class="agenda-legenda"><span class="lv">Vistoria</span><span class="lc">Entrega de chaves</span></div>
+        <div class="agenda-legenda"><span class="lv">Vistoria</span><span class="lc">Entrega de chaves</span><span class="ld">Despejo / fim do prazo</span></div>
       </div>
 
       <!-- V41.2: Próximas ações recolhidas por padrão (o operador abre se quiser; o sistema lembra) -->
@@ -1831,6 +1856,7 @@
             <div class="linha" id="edit-chaves-resumo"></div>
             <button type="button" class="btn-primary" onclick="abrirModalChaves(contratoEmEdicao)">🔑 Movimentar chaves / recibos</button>
             <button type="button" class="btn-primary" style="background:#6c3483" onclick="abrirModalTarefas(contratoEmEdicao)">📝 Tarefas</button>
+            <button type="button" class="btn-primary" style="background:#7b241c" onclick="abrirModalDespejo(contratoEmEdicao)">⚖️ Ação de despejo</button>
           </div>
         </div>
         <div style="display: none;">
@@ -2264,6 +2290,85 @@
       </form>
       <div class="chaves-historico-titulo">📋 Tarefas deste contrato</div>
       <div id="tarefasLista" class="tarefas-lista"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: AÇÃO DE DESPEJO (V47) -->
+  <div id="modalDespejo" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">⚖️ Ação de despejo</div>
+      <div id="despejoCabecalho" class="chaves-cabecalho"></div>
+      <form id="formDespejo" onsubmit="salvarDespejo(event)">
+        <div class="chaves-linha">
+          <div class="modal-form-group">
+            <label for="dsp-processo">Nº do processo</label>
+            <input type="text" id="dsp-processo" maxlength="120" placeholder="0000000-00.0000.8.26.0000">
+          </div>
+          <div class="modal-form-group">
+            <label for="dsp-vara">Vara / Foro</label>
+            <input type="text" id="dsp-vara" maxlength="120" placeholder="ex.: 2ª Vara Cível de Campinas">
+          </div>
+        </div>
+        <div class="chaves-linha">
+          <div class="modal-form-group">
+            <label for="dsp-distribuicao">📅 Data da distribuição</label>
+            <input type="date" id="dsp-distribuicao">
+          </div>
+          <div class="modal-form-group">
+            <label for="dsp-motivo">Motivo</label>
+            <select id="dsp-motivo">
+              <option value="">—</option>
+              <option value="falta-pagamento">Falta de pagamento</option>
+              <option value="denuncia-vazia">Denúncia vazia</option>
+              <option value="infracao">Infração contratual</option>
+              <option value="outro">Outro</option>
+            </select>
+          </div>
+        </div>
+        <div class="chaves-linha">
+          <div class="modal-form-group">
+            <label for="dsp-advogado">Advogado / escritório</label>
+            <input type="text" id="dsp-advogado" maxlength="120">
+          </div>
+          <div class="modal-form-group">
+            <label for="dsp-fase">Fase atual</label>
+            <select id="dsp-fase"></select>
+          </div>
+        </div>
+        <div class="chaves-linha">
+          <div class="modal-form-group">
+            <label for="dsp-liminar">Liminar / sentença em</label>
+            <input type="date" id="dsp-liminar">
+          </div>
+          <div class="modal-form-group">
+            <label for="dsp-prazo">Prazo p/ desocupação voluntária</label>
+            <input type="date" id="dsp-prazo">
+          </div>
+        </div>
+        <div class="chaves-linha">
+          <div class="modal-form-group">
+            <label for="dsp-cumprimento">🚚 Despejo agendado / cumprido em</label>
+            <input type="date" id="dsp-cumprimento">
+          </div>
+          <div class="modal-form-group">
+            <label for="dsp-data-andamento">Data do andamento</label>
+            <input type="date" id="dsp-data-andamento">
+          </div>
+        </div>
+        <div class="modal-form-group">
+          <label for="dsp-nota">📝 Novo andamento (opcional)</label>
+          <input type="text" id="dsp-nota" maxlength="500" placeholder="ex.: Réu citado; aguardando contestação">
+        </div>
+        <div id="dsp-previsao" class="despejo-previsao"></div>
+        <div id="dsp-aviso" class="chaves-aviso"></div>
+        <div class="modal-buttons">
+          <button type="submit" class="btn-primary" id="dsp-salvar" style="background:#7b241c">💾 Salvar</button>
+          <button type="button" class="btn-secondary" id="dsp-remover" onclick="removerDespejo()">Não é despejo</button>
+          <button type="button" class="btn-secondary" onclick="fecharModalDespejo()">Fechar</button>
+        </div>
+      </form>
+      <div class="chaves-historico-titulo">📜 Andamentos</div>
+      <div id="despejoAndamentos" class="chaves-historico"></div>
     </div>
   </div>
 
@@ -3004,6 +3109,10 @@
       { chave: 'orcamentos', nivel: 'medio', abrir: 'orcamentos', get titulo() { return `Orçamentos incompletos (menos de ${MINIMO_ORCAMENTOS})`; }, regra: c => faseReparoAtual(c) === 'orcamentos' && (c.orcamentos || []).length < MINIMO_ORCAMENTOS },
       { chave: 'rescisao', titulo: `Rescisão com prazo vencido (${PRAZO_RESCISAO_DIAS} dias para o termo)`, abrir: 'rescisao', regra: c => { const i = infoRescisao(c); return i.pendente && i.dias !== null && i.dias > PRAZO_RESCISAO_DIAS; } },
       { chave: 'tarefas', titulo: 'Tarefas com prazo vencido', abrir: 'tarefas', regra: c => tarefasDe(c).some(tarefaAtrasada) },
+      // V47: ação de despejo
+      { chave: 'despejoprazo', titulo: 'Despejo: prazo de desocupação voluntária vencido (pedir o mandado)', abrir: 'despejo', regra: c => { if (!despejoEmAndamento(c) || !['liminar', 'sentenca'].includes(c.despejo.fase)) return false; const d = diasAteDespejo(c.despejo.prazoDesocupacao); return d !== null && d < 0; } },
+      { chave: 'despejoagenda', nivel: 'medio', titulo: 'Despejo agendado para hoje ou amanhã', abrir: 'despejo', regra: c => { if (!despejoEmAndamento(c)) return false; const d = diasAteDespejo(c.despejo.dataCumprimento); return d !== null && d >= 0 && d <= 1; } },
+      { chave: 'despejoparado', nivel: 'medio', titulo: 'Ação de despejo sem andamento há mais de 30 dias', abrir: 'despejo', regra: c => { if (!despejoEmAndamento(c)) return false; const a = c.despejo.andamentos || []; const ult = a.length ? a[a.length - 1].data : c.despejo.dataDistribuicao; return !!ult && calcularDiasDesde(dataISOBR(ult)) > 30; } },
       { chave: 'longas', nivel: 'medio', titulo: 'Desocupações há mais de 45 dias', abrir: 'editar', regra: c => c.finalizado !== 'sim' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > 45 }
     ];
 
@@ -3040,6 +3149,7 @@
       if (tipo === 'rescisao') return abrirModalRescisao(id);
       if (tipo === 'reparos') return abrirModalReparos(id);
       if (tipo === 'tarefas') return abrirModalTarefas(id);
+      if (tipo === 'despejo') return abrirModalDespejo(id);
       return abrirModalEditar(id);
     }
     const NOMES_MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -3168,6 +3278,24 @@
       }).join('') + (tarefas.length > LIMITE_TAREFAS ? `<div class="agenda-vazio" style="text-align:left">+ ${tarefas.length - LIMITE_TAREFAS} tarefa(s)…</div>` : '')
         : `<div class="agenda-vazio" style="text-align:left">✅ Nenhuma tarefa pendente${dashSoMeus ? ' para você' : ''}.</div>`;
 
+      // V47: ações de despejo em andamento, da mais próxima da desocupação para a mais distante
+      const ordemFase = FASES_DESPEJO.map(f => f[0]);
+      const despejosAtivos = base.filter(despejoEmAndamento).sort((a, b) =>
+        (ordemFase.indexOf(b.despejo.fase) - ordemFase.indexOf(a.despejo.fase)) ||
+        ((diasAteDespejo((previsaoDespejo(a) || {}).data) ?? 9999) - (diasAteDespejo((previsaoDespejo(b) || {}).data) ?? 9999)));
+      document.getElementById('dashDespejosBloco').style.display = despejosAtivos.length ? '' : 'none';
+      document.getElementById('dashDespejosSub').textContent = `${despejosAtivos.length} processo(s) · previsão de imóveis voltando para a imobiliária`;
+      document.getElementById('dashDespejos').innerHTML = despejosAtivos.map(c => {
+        const d = c.despejo; const p = previsaoDespejo(c); const dias = p ? diasAteDespejo(p.data) : null;
+        const distrib = d.dataDistribuicao ? Math.max(0, -calcularDiasAte(String(d.dataDistribuicao))) : null;
+        return `<div class="despejo-linha" onclick="abrirModalDespejo('${c._id}')">
+          <span class="fase">${e(NOME_FASE_DESPEJO[d.fase] || '')}</span>
+          <span><b>${e(c.contrato)}</b> · ${e(c.endereco || c.locatario || '')}
+            <span class="sub">${d.vara ? e(d.vara) + ' · ' : ''}${d.processo ? 'Proc. ' + e(d.processo) + ' · ' : ''}${distrib !== null ? `distribuída há ${distrib} dia(s)` : ''}</span></span>
+          <span class="prev ${dias !== null && dias < 0 ? 'vencido' : ''}">${p ? `${e(p.rotulo)}: ${formatarDataCompleta(String(p.data))}${dias !== null ? (dias < 0 ? ` (há ${-dias}d)` : dias === 0 ? ' (hoje)' : ` (em ${dias}d)`) : ''}` : 'Sem previsão'}</span>
+        </div>`;
+      }).join('');
+
       // Agenda dos próximos 7 dias
       const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
       const abertos = base.filter(c => c.finalizado !== 'sim');
@@ -3181,7 +3309,13 @@
         const chaves = abertos.filter(c => c.statusChaves !== 'recebidas' && diaISO(c.entregaChaves) === k)
           .map(c => `<div class="agenda-item chaves" onclick="abrirModalEditar('${c._id}')" title="${e(`Entrega de chaves · ${c.contrato} · ${c.locatario || ''}`)}">
               <b>🔑 ${e(c.contrato)}</b>${e(c.locatario || c.endereco || '')}</div>`);
-        const itens = [...vistorias, ...chaves];
+        // V47: despejos agendados e fim do prazo de desocupação voluntária
+        const despejos = base.filter(c => despejoEmAndamento(c) && (diaISO(c.despejo.dataCumprimento) === k ||
+            (['liminar', 'sentenca'].includes(c.despejo.fase) && diaISO(c.despejo.prazoDesocupacao) === k)))
+          .map(c => { const ag = diaISO(c.despejo.dataCumprimento) === k;
+            return `<div class="agenda-item despejo" onclick="abrirModalDespejo('${c._id}')" title="${e(`${ag ? 'Despejo agendado' : 'Fim do prazo de desocupação'} · ${c.contrato} · ${c.locatario || ''}`)}">
+              <b>⚖️ ${e(c.contrato)}</b>${ag ? 'Despejo' : 'Fim do prazo'} · ${e(c.endereco || c.locatario || '')}</div>`; });
+        const itens = [...despejos, ...vistorias, ...chaves];
         const rotulo = i === 0 ? 'Hoje' : (i === 1 ? 'Amanhã' : DIAS_AGENDA[d.getDay()]);
         return `<div class="agenda-dia ${i === 0 ? 'hoje' : ''} ${d.getDay() === 0 || d.getDay() === 6 ? 'fds' : ''}">
           <div class="agenda-cab">${rotulo} · ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}</div>
@@ -4295,8 +4429,10 @@ ${htmlTermo(t, false)}
     // ========= QUADRO KANBAN (V32 → V36) =========
     // V36: a antiga coluna "Reparos" virou duas: "Orçamentos" e "Em reparo"
     // V41: novas colunas "Em vistoria" (chaves com o vistoriador) e "Reparos pelo locatário" (laudo / chaves com o locatário)
-    const COL = { COMUNICAR: 0, VISTORIA: 1, CHAVES: 2, EM_VISTORIA: 3, REPARO_LOCATARIO: 4, ORCAMENTOS: 5, REPARO: 6, PRONTO: 7, RESCISAO: 8, ENCERRADO: 9 };
+    // V47: nova coluna inicial "Ação de despejo"
+    const COL = { DESPEJO: 0, COMUNICAR: 1, VISTORIA: 2, CHAVES: 3, EM_VISTORIA: 4, REPARO_LOCATARIO: 5, ORCAMENTOS: 6, REPARO: 7, PRONTO: 8, RESCISAO: 9, ENCERRADO: 10 };
     const COLUNAS_QUADRO = [
+      { titulo: '⚖️ Ação de despejo', cor: '#7b241c' },
       { titulo: '📨 Comunicar inquilino', cor: '#95a5a6' },
       { titulo: '📅 Vistoria', cor: '#3498db' },
       { titulo: '🔑 Aguardando chaves', cor: '#f39c12' },
@@ -4343,6 +4479,9 @@ ${htmlTermo(t, false)}
     // Em qual coluna o contrato está (0 a 9)
     function estagioKanban(c) {
       if (c.finalizado === 'sim') return infoRescisao(c).pendente ? COL.RESCISAO : COL.ENCERRADO;
+      // V47: ação de despejo — encerrada por acordo sai do quadro ativo; em andamento fica na coluna própria até o cumprimento
+      if (despejoAtivo(c) && c.despejo.fase === 'acordo') return COL.ENCERRADO;
+      if (despejoEmAndamento(c) && !movimentosChaves(c).length && c.statusChaves !== 'recebidas') return COL.DESPEJO;
       // V46.1: locatário com as chaves fazendo os reparos (ou acabou de devolver) vem antes de "Orçamentos",
       // mesmo que o contrato tenha sido marcado como em reparo antes
       const sLoc = situacaoChaves(c);
@@ -4360,11 +4499,12 @@ ${htmlTermo(t, false)}
         return c.comunicacaoInquilino ? COL.VISTORIA : COL.COMUNICAR; // chaves entregues, falta a vistoria
       }
       const idx = calcularEtapas(c).findIndex(e => e.estado !== 'feita');
-      return idx >= 0 && idx <= 2 ? idx : COL.PRONTO;
+      return idx >= 0 && idx <= 2 ? COL.COMUNICAR + idx : COL.PRONTO;
     }
 
     function acaoCartao(c, estagio) {
       const id = c._id;
+      if (estagio === COL.DESPEJO) return { rotulo: '⚖️ Processo', acao: `abrirModalDespejo('${id}')` }; // V47
       if (estagio === COL.COMUNICAR) return { rotulo: '📨 Comunicar', acao: `abrirModalEditar('${id}')` };
       // V41: chaves já entregues → o próximo passo é o vistoriador retirar
       if (estagio === COL.VISTORIA && situacaoChaves(c).posse === 'imobiliaria') return { rotulo: '🔑 Vistoriador retirou', acao: `abrirModalChaves('${id}', 'retirada-vistoriador')` };
@@ -4423,6 +4563,13 @@ ${htmlTermo(t, false)}
         const atrasadas = pend.filter(tarefaAtrasada).length;
         t.push(`<span class="tarja tarja-tarefas ${atrasadas ? 'atrasada' : ''}" title="Clique em 📝 para ver">📝 ${pend.length} tarefa${pend.length > 1 ? 's' : ''}${atrasadas ? ` · ${atrasadas} atrasada${atrasadas > 1 ? 's' : ''}` : ''}</span>`);
       }
+      // V47: ação de despejo
+      if (despejoAtivo(c)) {
+        const d = c.despejo;
+        const txt = despejoEmAndamento(c) ? (d.vara || 'Ação de despejo') : (NOME_FASE_DESPEJO[d.fase] || 'Ação de despejo');
+        const dica = `${textoDespejo(c)}${d.processo ? ` · Proc. ${d.processo}` : ''}`;
+        t.push(`<span class="tarja tarja-despejo" title="${escaparHTML(dica)}">⚖️ ${escaparHTML(txt)}</span>`);
+      }
       if (finalizado) return t.length ? `<div class="cartao-tarjas">${t.join('')}</div>` : '';
       const s = situacaoChaves(c);
       const devVist = [...movimentosChaves(c)].reverse().find(m => m.tipo === 'devolucao-vistoriador');
@@ -4441,8 +4588,9 @@ ${htmlTermo(t, false)}
       const finalizado = estagio >= COL.RESCISAO;
       const ehChaves = estagio === COL.EM_VISTORIA || estagio === COL.REPARO_LOCATARIO; // V41
       const sc = situacaoChaves(c);
-      const atual = !finalizado && !ehReparo && !ehChaves ? etapas[Math.min(estagio, etapas.length - 1)] : null;
-      let proximo = finalizado ? textoRescisao(c) : (ehReparo ? rotuloReparos(c) : (estagio === COL.PRONTO ? 'Pronto para finalizar' : (ehChaves ? sc.texto : atual.rotulo)));
+      const ehDespejo = estagio === COL.DESPEJO; // V47
+      const atual = !finalizado && !ehReparo && !ehChaves && !ehDespejo ? etapas[Math.max(0, Math.min(estagio - COL.COMUNICAR, etapas.length - 1))] : null;
+      let proximo = finalizado ? textoRescisao(c) : (ehReparo ? rotuloReparos(c) : (estagio === COL.PRONTO ? 'Pronto para finalizar' : (ehChaves ? sc.texto : (ehDespejo ? textoDespejo(c) : atual.rotulo))));
       if (estagio === COL.VISTORIA && sc.posse === 'imobiliaria' && movimentosChaves(c).length) proximo = 'Chaves na imobiliária · aguardando o vistoriador';
       const atrasada = (atual && atual.estado === 'atrasada') || (ehChaves && sc.atrasado);
       const linhaChaves = !finalizado && sc.prazo !== null && sc.dias !== null
@@ -4460,7 +4608,7 @@ ${htmlTermo(t, false)}
 
       const acao = acaoCartao(c, estagio);
       // Ao clicar: reparos abrem os orçamentos; finalizados abrem a rescisão; os demais, a edição
-      const aoClicar = ehChaves ? `abrirModalChaves('${c._id}')` : (ehReparo ? `abrirModalOrcamentos('${c._id}')`
+      const aoClicar = ehDespejo ? `abrirModalDespejo('${c._id}')` : ehChaves ? `abrirModalChaves('${c._id}')` : (ehReparo ? `abrirModalOrcamentos('${c._id}')`
         : (finalizado && infoRescisao(c).encaminhada ? `abrirModalRescisao('${c._id}')` : `abrirModalEditar('${c._id}')`));
       const resp = finalizado && infoRescisao(c).responsavel ? `Adm.: ${infoRescisao(c).responsavel}` : nomeResponsavel(c);
       return `
@@ -4642,6 +4790,18 @@ ${htmlTermo(t, false)}
       const pendentes = reparosPendentes(c).length;
       const nOrc = (c.orcamentos || []).length;
 
+      // V47: ação de despejo — entrar na coluna abre o cadastro do processo; sair depende da fase ou das chaves
+      if (destino === COL.DESPEJO) {
+        mostrarToast('⚖️ Informe os dados da ação de despejo.');
+        abrirModalDespejo(id);
+        return;
+      }
+      if (origem === COL.DESPEJO && destino < COL.RESCISAO && destino !== COL.EM_VISTORIA && destino !== COL.PRONTO) {
+        mostrarToast('⚖️ O cartão sai desta coluna quando a fase for "Cumprido" / "Acordo" ou quando as chaves forem recebidas.');
+        abrirModalDespejo(id);
+        return;
+      }
+
       // Finalizar (de qualquer etapa aberta para Rescisão/Encerrados): o servidor encaminha ao administrativo
       if (destino >= COL.RESCISAO && origem < COL.RESCISAO) {
         const aviso = origem < COL.PRONTO ? '\n\nAtenção: ainda há etapas anteriores não concluídas.' : '';
@@ -4746,8 +4906,8 @@ ${htmlTermo(t, false)}
 
       // Demais movimentos dependem de datas: abre o formulário
       const mensagens = {
-        1: '📨 Informe a data de comunicação ao inquilino para avançar.',
-        2: '📅 Informe a data da vistoria (hoje ou anterior) para avançar.'
+        [COL.VISTORIA]: '📨 Informe a data de comunicação ao inquilino para avançar.',
+        [COL.CHAVES]: '📅 Informe a data da vistoria (hoje ou anterior) para avançar.'
       };
       if (Object.keys(camposSaida).length) atualizarCamposContrato(id, camposSaida).then(carregarDados).catch(erroMover);
       mostrarToast(destino > origem
@@ -5396,6 +5556,157 @@ ${htmlTermo(t, false)}
           mostrarToast('❌ Erro ao finalizar!', true);
           atualizarSyncStatus('error');
         });
+    }
+
+    // ========= AÇÃO DE DESPEJO (V47) =========
+    const FASES_DESPEJO = [
+      ['distribuida', 'Distribuída'], ['citacao', 'Citação / aguardando liminar'], ['liminar', 'Liminar deferida'],
+      ['sentenca', 'Sentença'], ['mandado', 'Mandado de despejo expedido'], ['agendado', 'Despejo agendado'],
+      ['cumprido', 'Despejo cumprido / imissão na posse'], ['acordo', 'Encerrada por acordo / pagamento']
+    ];
+    const NOME_FASE_DESPEJO = Object.fromEntries(FASES_DESPEJO);
+    let contratoEmDespejo = null;
+
+    function despejoAtivo(c) { return !!(c && c.despejo && c.despejo.ativo); }
+    function despejoEmAndamento(c) { return despejoAtivo(c) && !!c.despejo.fase && !['cumprido', 'acordo'].includes(c.despejo.fase); }
+    function dataISO(v) { return v ? String(v).slice(0, 10) : ''; }
+    // Datas digitadas vêm à meia-noite UTC; as automáticas, com hora — mostra no fuso de Brasília
+    function dataAndamentoBR(v) {
+      const d = new Date(v);
+      const meiaNoiteUTC = d.getUTCHours() === 0 && d.getUTCMinutes() === 0;
+      return d.toLocaleDateString('pt-BR', { timeZone: meiaNoiteUTC ? 'UTC' : 'America/Sao_Paulo' });
+    }
+    function dataISOBR(v) {
+      const d = new Date(v);
+      const meiaNoiteUTC = d.getUTCHours() === 0 && d.getUTCMinutes() === 0;
+      return new Intl.DateTimeFormat('en-CA', { timeZone: meiaNoiteUTC ? 'UTC' : 'America/Sao_Paulo' }).format(d);
+    }
+    function diasAteDespejo(v) { return v ? calcularDiasAte(String(v)) : null; }
+    // Próxima data que interessa ao setor de desocupação
+    function previsaoDespejo(c) {
+      const d = (c && c.despejo) || {};
+      if (d.dataCumprimento) return { data: d.dataCumprimento, rotulo: d.fase === 'cumprido' ? 'Cumprido em' : 'Despejo agendado' };
+      if (d.prazoDesocupacao) return { data: d.prazoDesocupacao, rotulo: 'Prazo de desocupação' };
+      return null;
+    }
+    function textoDespejo(c) {
+      const d = c.despejo || {};
+      const p = previsaoDespejo(c);
+      return `${NOME_FASE_DESPEJO[d.fase] || 'Ação de despejo'}${p ? ` · ${p.rotulo.toLowerCase()} ${formatarDataCompleta(String(p.data))}` : ''}`;
+    }
+
+    function abrirModalDespejo(id) {
+      const c = contratos.find(x => x._id === id);
+      if (!c) return;
+      contratoEmDespejo = id;
+      const d = c.despejo || {};
+      document.getElementById('despejoCabecalho').innerHTML =
+        `<div><b>${escaparHTML(c.contrato)}</b> · ${escaparHTML(c.locatario || '')}</div><div>${escaparHTML(c.endereco || '')}</div>`;
+      document.getElementById('dsp-fase').innerHTML = FASES_DESPEJO.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+      document.getElementById('dsp-processo').value = d.processo || '';
+      document.getElementById('dsp-vara').value = d.vara || '';
+      document.getElementById('dsp-distribuicao').value = dataISO(d.dataDistribuicao);
+      document.getElementById('dsp-motivo').value = d.motivo || '';
+      document.getElementById('dsp-advogado').value = d.advogado || '';
+      document.getElementById('dsp-fase').value = d.fase || 'distribuida';
+      document.getElementById('dsp-liminar').value = dataISO(d.dataLiminar);
+      document.getElementById('dsp-prazo').value = dataISO(d.prazoDesocupacao);
+      document.getElementById('dsp-cumprimento').value = dataISO(d.dataCumprimento);
+      document.getElementById('dsp-data-andamento').value = '';
+      document.getElementById('dsp-nota').value = '';
+      document.getElementById('dsp-aviso').textContent = '';
+      document.getElementById('dsp-remover').style.display = d.ativo ? '' : 'none';
+      renderizarDespejoInfo(c);
+      document.getElementById('modalDespejo').classList.add('show');
+    }
+
+    function fecharModalDespejo() {
+      document.getElementById('modalDespejo').classList.remove('show');
+      contratoEmDespejo = null;
+    }
+
+    function renderizarDespejoInfo(c) {
+      const e = escaparHTML;
+      const d = c.despejo || {};
+      const p = previsaoDespejo(c);
+      const dias = p ? diasAteDespejo(p.data) : null;
+      const distrib = d.dataDistribuicao ? Math.max(0, -calcularDiasAte(String(d.dataDistribuicao))) : null;
+      document.getElementById('dsp-previsao').innerHTML = d.ativo ? [
+        distrib !== null ? `⏱️ Distribuída há <b>${distrib}</b> dia(s)` : '',
+        p ? `📅 ${p.rotulo}: <b>${formatarDataCompleta(String(p.data))}</b>${dias !== null && d.fase !== 'cumprido' ? (dias < 0 ? ` <span class="dsp-atraso">(há ${-dias} dia(s))</span>` : dias === 0 ? ' (hoje)' : ` (em ${dias} dia(s))`) : ''}` : ''
+      ].filter(Boolean).join(' · ') : '';
+      const lista = [...(d.andamentos || [])].reverse();
+      document.getElementById('despejoAndamentos').innerHTML = lista.length ? lista.map(a => `
+        <div class="chaves-mov para-despejo"><div class="info">
+          <div class="titulo">${dataAndamentoBR(a.data)}${a.fase ? ` · ${e(NOME_FASE_DESPEJO[a.fase] || a.fase)}` : ''}</div>
+          ${a.nota ? `<div class="sub">${e(a.nota)}</div>` : ''}
+          <div class="sub">Registrado por ${e(a.usuario || '—')}</div></div></div>`).join('')
+        : '<div class="tarefas-vazio">Nenhum andamento registrado.</div>';
+    }
+
+    async function enviarDespejo(id, corpo) {
+      const resp = await fetch(`${API_URL}/contracts/${id}/despejo`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+      const data = await resp.json().catch(() => ({}));
+      if (!data.sucesso) throw new Error(data.erro || 'Erro ao salvar a ação de despejo');
+      atualizarContratoLocal(data.contrato);
+      return data.contrato;
+    }
+
+    async function salvarDespejo(ev) {
+      ev.preventDefault();
+      const id = contratoEmDespejo;
+      if (!id) return;
+      const data = (campo) => { const v = document.getElementById(campo).value; return v ? `${v}T00:00:00.000Z` : null; };
+      const corpo = {
+        ativo: true,
+        processo: document.getElementById('dsp-processo').value,
+        vara: document.getElementById('dsp-vara').value,
+        advogado: document.getElementById('dsp-advogado').value,
+        motivo: document.getElementById('dsp-motivo').value || null,
+        fase: document.getElementById('dsp-fase').value,
+        dataDistribuicao: data('dsp-distribuicao'),
+        dataLiminar: data('dsp-liminar'),
+        prazoDesocupacao: data('dsp-prazo'),
+        dataCumprimento: data('dsp-cumprimento'),
+        dataAndamento: data('dsp-data-andamento'),
+        nota: document.getElementById('dsp-nota').value.trim()
+      };
+      const aviso = document.getElementById('dsp-aviso');
+      if (!corpo.dataDistribuicao) { aviso.className = 'chaves-aviso erro'; aviso.textContent = '❌ Informe a data da distribuição.'; return; }
+      if (corpo.fase === 'agendado' && !corpo.dataCumprimento) { aviso.className = 'chaves-aviso erro'; aviso.textContent = '❌ Informe a data em que o despejo foi agendado.'; return; }
+      const botao = document.getElementById('dsp-salvar');
+      botao.disabled = true;
+      try {
+        const c = await enviarDespejo(id, corpo);
+        // a edição aberta por trás não pode desfazer o tipo "despejo" ao salvar
+        if (contratoEmEdicao === id) document.getElementById('edit-tipoDesocupacao').value = 'despejo';
+        document.getElementById('dsp-nota').value = '';
+        document.getElementById('dsp-data-andamento').value = '';
+        document.getElementById('dsp-remover').style.display = '';
+        aviso.className = 'chaves-aviso'; aviso.textContent = '';
+        renderizarDespejoInfo(c);
+        mostrarToast(`⚖️ ${c.contrato}: ${NOME_FASE_DESPEJO[corpo.fase]}`);
+        carregarDados();
+      } catch (e) {
+        aviso.className = 'chaves-aviso erro'; aviso.textContent = '❌ ' + e.message;
+      } finally {
+        botao.disabled = false;
+      }
+    }
+
+    async function removerDespejo() {
+      const id = contratoEmDespejo;
+      const c = contratos.find(x => x._id === id);
+      if (!c || !confirm(`Tirar ${c.contrato} do acompanhamento de ação de despejo? Os dados ficam guardados.`)) return;
+      try {
+        await enviarDespejo(id, { ativo: false });
+        if (contratoEmEdicao === id) document.getElementById('edit-tipoDesocupacao').value = 'comum';
+        fecharModalDespejo();
+        mostrarToast(`↩️ ${c.contrato} saiu de "Ação de despejo"`);
+        carregarDados();
+      } catch (e) {
+        mostrarToast('❌ ' + e.message, true);
+      }
     }
 
     // ========= TAREFAS (V46) =========
