@@ -1224,7 +1224,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V45 📋 Checklist de saída</div>
+    <div class="version-badge">V45.1 📋 Checklist de saída</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -3521,46 +3521,89 @@
       const e = escaparHTML;
       const garantia = [NOMES_GARANTIA[c.garantiaTipo], c.garantiaEmpresa].filter(Boolean).join(' - ');
       const dataResc = d.dataRescisao ? new Date(d.dataRescisao).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '';
-      const linha = (rotulo, valor) => `<p class="dado"><b>${rotulo}:</b> ${valor ? e(valor) : '<span class="branco"></span>'}</p>`;
-      let grupoAtual = '';
-      const itens = ETAPAS_RESCISAO.map(et => {
-        const titulo = et.grupo !== grupoAtual ? `<div class="grupo">${e(et.grupo)}</div>` : '';
-        grupoAtual = et.grupo;
-        const na = d.naoAplica.includes(et.chave);
-        const marca = na ? 'N/A' : (d[et.chave] ? '&nbsp;X&nbsp;' : '&nbsp;&nbsp;&nbsp;');
-        return `${titulo}<p class="item ${na ? 'na' : ''}">(<span class="marca">${marca}</span>) ${e(et.nome)};</p>`;
-      }).join('');
+      // V45.1: layout moderno (cartões de dados, seções com caixas de marcar e barra de progresso)
+      const campo = (rotulo, valor, largo) => `<div class="campo ${largo ? 'largo' : ''}"><span class="rot">${rotulo}</span><span class="val">${valor ? e(valor) : '<span class="branco"></span>'}</span></div>`;
+      const aplicaveis = ETAPAS_RESCISAO.filter(et => !d.naoAplica.includes(et.chave));
+      const feitas = aplicaveis.filter(et => d[et.chave]).length;
+      const pct = aplicaveis.length ? Math.round(feitas / aplicaveis.length * 100) : 100;
+      const secao = (grupo, icone) => {
+        const lista = ETAPAS_RESCISAO.filter(et => et.grupo === grupo);
+        const ok = lista.filter(et => d[et.chave] && !d.naoAplica.includes(et.chave)).length;
+        const tot = lista.filter(et => !d.naoAplica.includes(et.chave)).length;
+        return `<section class="secao">
+  <div class="secao-cab"><span>${icone} ${e(grupo)}</span><span class="cont">${ok}/${tot}</span></div>
+  ${lista.map(et => {
+    const na = d.naoAplica.includes(et.chave);
+    const feito = !na && d[et.chave];
+    return `<div class="item ${feito ? 'feito' : ''} ${na ? 'na' : ''}">
+      <span class="caixa">${na ? 'N/A' : (feito ? '✓' : '')}</span><span class="txt">${e(et.nome)}</span>
+    </div>`;
+  }).join('')}
+</section>`;
+      };
+      const hoje = new Date().toLocaleDateString('pt-BR');
       const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Check List - Saída do Imóvel - ${e(c.contrato)}</title>
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 11.5pt; color: #111; }
-  h1 { font-size: 18pt; margin: 0; font-weight: normal; }
-  .sub { font-style: italic; font-size: 10pt; margin: 2pt 0 14pt; }
-  .dado { margin: 0 0 7pt; font-weight: bold; }
-  .dado b { text-decoration: underline; }
-  .branco { display: inline-block; min-width: 55mm; border-bottom: 1px solid #555; height: 11pt; vertical-align: bottom; }
-  .grupo { border: 1px solid #222; padding: 2pt 6pt; margin: 12pt 0 8pt; text-decoration: underline; background: rgba(255,255,255,.85); }
-  .item { margin: 0 0 9pt; }
-  .item .marca { display: inline-block; min-width: 18pt; text-align: center; font-weight: bold; }
-  .item.na { color: #888; text-decoration: line-through; }
-  .item.na .marca { text-decoration: none; color: #555; }
-  .obs { margin-top: 14pt; font-size: 10.5pt; }
-  .ass { margin-top: 30pt; font-size: 10.5pt; }
+  body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; font-size: 10.5pt; color: #1b2333; }
+  .topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 12pt; border-bottom: 2.5pt solid #e8761a; padding-bottom: 6pt; margin-bottom: 10pt; }
+  .topo h1 { font-size: 19pt; margin: 0; color: #16264a; letter-spacing: -.2pt; }
+  .topo .sub { margin-top: 2pt; font-size: 10pt; color: #5b6578; }
+  .selo { background: #16264a; color: #fff; border-radius: 4pt; padding: 4pt 9pt; font-size: 9pt; font-weight: bold; white-space: nowrap; }
+  .selo.ok { background: #1e8a4c; }
+  .dados { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6pt; margin-bottom: 10pt; }
+  .campo { background: rgba(238,243,251,.92); border-radius: 5pt; padding: 5pt 8pt; border-left: 3pt solid #16264a; }
+  .campo.largo { grid-column: span 2; }
+  .campo .rot { display: block; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .6pt; color: #5b6578; font-weight: bold; }
+  .campo .val { display: block; font-size: 10.5pt; font-weight: bold; margin-top: 1pt; }
+  .branco { display: inline-block; width: 100%; border-bottom: 1px solid #9aa4b5; height: 11pt; }
+  .progresso { display: flex; align-items: center; gap: 8pt; margin: 2pt 0 10pt; font-size: 9.5pt; color: #5b6578; }
+  .progresso .barra-p { flex: 1; height: 6pt; background: #e3e8ef; border-radius: 3pt; overflow: hidden; }
+  .progresso .barra-p span { display: block; height: 100%; background: #1e8a4c; }
+  .progresso b { color: #1b2333; }
+  .secao { border: 1px solid #d9dfe8; border-radius: 6pt; overflow: hidden; margin-bottom: 9pt; background: rgba(255,255,255,.92); break-inside: avoid; }
+  .secao-cab { display: flex; justify-content: space-between; background: #16264a; color: #fff; padding: 5pt 10pt; font-weight: bold; font-size: 10pt; letter-spacing: .3pt; text-transform: uppercase; }
+  .secao-cab .cont { font-size: 9pt; background: rgba(255,255,255,.18); border-radius: 8pt; padding: 0 7pt; }
+  .item { display: flex; align-items: center; gap: 9pt; padding: 6pt 10pt; border-top: 1px solid #eef1f5; }
+  .item:first-of-type { border-top: 0; }
+  .caixa { flex: 0 0 13pt; height: 13pt; border: 1.5pt solid #9aa4b5; border-radius: 3pt; display: inline-flex; align-items: center; justify-content: center; font-size: 9pt; font-weight: bold; color: #fff; }
+  .item.feito .caixa { background: #1e8a4c; border-color: #1e8a4c; }
+  .item.feito .txt { color: #1b2333; }
+  .item.na { color: #9aa4b5; }
+  .item.na .caixa { flex-basis: 22pt; width: 22pt; border-color: #c9d0db; background: #eef1f5; color: #7a8497; font-size: 6.5pt; }
+  .item.na .txt { text-decoration: line-through; }
+  .obs { border: 1px dashed #c9d0db; border-radius: 6pt; padding: 6pt 10pt; font-size: 9.5pt; margin-bottom: 10pt; background: rgba(255,255,255,.92); }
+  .obs b { color: #16264a; }
+  .ass { display: grid; grid-template-columns: 2fr 1fr; gap: 18pt; margin-top: 22pt; font-size: 9pt; color: #5b6578; }
+  .ass div { border-top: 1px solid #1b2333; padding-top: 3pt; }
+  .ass b { color: #1b2333; font-size: 10pt; }
+  .rodape-doc { margin-top: 10pt; font-size: 8pt; color: #9aa4b5; text-align: right; }
   .barra { display: flex; gap: 8px; }
-  .barra button { background: #8e44ad; color: #fff; border: 0; border-radius: 5px; padding: 9px 16px; font-weight: bold; cursor: pointer; }
+  .barra button { background: #16264a; color: #fff; border: 0; border-radius: 5px; padding: 9px 16px; font-weight: bold; cursor: pointer; }
   .barra button.sec { background: #95a5a6; }
 </style></head><body>
 <div class="barra"><button onclick="window.print()">🖨️ Imprimir / Salvar PDF</button><button class="sec" onclick="window.close()">Fechar</button></div>
-<h1>Check List - Saída do Imóvel</h1>
-<div class="sub">${garantia ? `Contrato com ${e(garantia)}` : 'Contrato de locação'}</div>
-<p class="dado">Contrato n. ${e(c.contrato)}<br>Data da Rescisão: ${dataResc ? e(dataResc) : '<span class="branco"></span>'}</p>
-${linha('Locatário', c.locatario)}
-${linha('Imóvel', c.endereco)}
-${linha('Água', d.matriculaAgua)}
-${linha('Energia', d.instalacaoEnergia)}
-${linha('Garantia', garantia)}
-${itens}
+<div class="topo">
+  <div><h1>Check List · Saída do Imóvel</h1><div class="sub">${garantia ? `Contrato com ${e(garantia)}` : 'Contrato de locação'}</div></div>
+  <div class="selo ${feitas === aplicaveis.length ? 'ok' : ''}">${feitas === aplicaveis.length ? '✓ Concluído' : `${feitas} de ${aplicaveis.length} concluídos`}</div>
+</div>
+<div class="dados">
+  ${campo('Contrato', c.contrato)}
+  ${campo('Data da rescisão', dataResc)}
+  ${campo('Garantia', garantia)}
+  ${campo('Locatário', c.locatario, true)}
+  ${campo('Responsável', d.responsavel)}
+  ${campo('Imóvel', c.endereco, true)}
+  ${campo('Água · Energia', [d.matriculaAgua, d.instalacaoEnergia].filter(Boolean).join(' · '))}
+</div>
+<div class="progresso"><b>${pct}%</b><div class="barra-p"><span style="width:${pct}%"></span></div><span>${feitas}/${aplicaveis.length} itens${d.naoAplica.length ? ` · ${d.naoAplica.length} N/A` : ''}</span></div>
+${secao('Locador', '🏠')}
+${secao('Locatário', '👤')}
 ${d.observacoes ? `<div class="obs"><b>Observações:</b> ${e(d.observacoes)}</div>` : ''}
-<div class="ass">Responsável: ${d.responsavel ? e(d.responsavel) : '<span class="branco"></span>'} &nbsp;&nbsp; Data: ____/____/______</div>
+<div class="ass">
+  <div><b>${d.responsavel ? e(d.responsavel) : '&nbsp;'}</b><br>Responsável no administrativo</div>
+  <div><b>&nbsp;</b><br>Data: ____/____/______</div>
+</div>
+<div class="rodape-doc">Emitido em ${hoje} pelo Painel Integrativa Desocupação</div>
 </body></html>`;
       abrirDocumentoTimbrado(html);
     }
