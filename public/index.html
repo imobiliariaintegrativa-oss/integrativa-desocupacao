@@ -1119,6 +1119,19 @@
     body.dark-mode .rescisao-etapa { color: #ecf0f1; border-color: #4a4a4a; }
     body.dark-mode .rescisao-etapa:hover { background: #404040; }
     body.dark-mode .rescisao-etapa.feita { background: #1f3a2b; border-color: #2d5a3f; }
+    /* V45: checklist do Administrativo */
+    .rescisao-etapa { align-items: center; cursor: default; }
+    .rescisao-etapa-texto { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-weight: normal; margin: 0; }
+    .rescisao-etapa-texto, .rescisao-etapa-texto span { font-weight: normal !important; }
+    .rescisao-na { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: bold; color: #7f8c8d; cursor: pointer; white-space: nowrap; margin: 0; }
+    .rescisao-na input { transform: none !important; margin: 0 !important; }
+    .rescisao-etapa.na { background: #f4f4f4; }
+    .rescisao-etapa.na .rescisao-etapa-texto span { text-decoration: line-through; color: #95a5a6; }
+    .rescisao-grupo { font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: .5px; color: #555; border-bottom: 2px solid #8e44ad; padding: 6px 0 2px; margin-top: 4px; }
+    .rescisao-dados { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .rescisao-dados { grid-template-columns: 1fr; } }
+    body.dark-mode .rescisao-etapa.na { background: #333; }
+    body.dark-mode .rescisao-grupo { color: #ccc; }
 
     /* ===== RELATÓRIOS ===== */
     .relatorio-periodo {
@@ -1211,7 +1224,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V44 ✓ Vistoria realizada</div>
+    <div class="version-badge">V45 📋 Checklist de saída</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -2081,8 +2094,24 @@
         <datalist id="listaResponsaveisRescisao"></datalist>
       </div>
 
+      <!-- V45: dados do checklist do Administrativo -->
+      <div class="rescisao-dados">
+        <div class="modal-form-group">
+          <label for="rescisao-data">📅 Data da rescisão</label>
+          <input type="date" id="rescisao-data">
+        </div>
+        <div class="modal-form-group">
+          <label for="rescisao-agua">💧 Água (matrícula)</label>
+          <input type="text" id="rescisao-agua" maxlength="40" placeholder="ex.: 2000515071">
+        </div>
+        <div class="modal-form-group">
+          <label for="rescisao-energia">⚡ Energia (instalação)</label>
+          <input type="text" id="rescisao-energia" maxlength="40" placeholder="ex.: 3.443.828.035-70">
+        </div>
+      </div>
+
       <div class="modal-form-group">
-        <label>✅ Etapas da rescisão</label>
+        <label>✅ Check list - Saída do imóvel <small style="font-weight:normal;color:#7f8c8d">(marque “N/A” no que não se aplica a este contrato)</small></label>
         <div id="rescisaoEtapas" class="rescisao-etapas"></div>
         <div id="rescisaoProgresso" class="rescisao-progresso"></div>
       </div>
@@ -2094,6 +2123,7 @@
 
       <div class="modal-buttons">
         <button type="button" class="btn-primary" onclick="salvarRescisao()">💾 Salvar</button>
+        <button type="button" class="btn-primary" style="background:#6c3483" onclick="imprimirChecklistRescisao()">🖨️ Imprimir checklist</button>
         <button type="button" class="btn-secondary" onclick="fecharModalRescisao()">Fechar</button>
       </div>
     </div>
@@ -3316,14 +3346,31 @@
       return `<div class="etapas">${bolinhas}</div><div class="etapa-rotulo ${rotuloClasse}">${escaparHTML(rotulo)}${badge}</div>`;
     }
 
-    // ========= RESCISÃO (V33) =========
+    // ========= RESCISÃO (V33 → V45: checklist do Administrativo) =========
     const ETAPAS_RESCISAO = [
-      { chave: 'transferenciaContas', nome: 'Transferência de água e energia', dica: 'Titularidade das contas de consumo' },
-      { chave: 'calculoDebitos', nome: 'Cálculo de débitos', dica: 'Aluguel proporcional, condomínio, IPTU, multas' },
-      { chave: 'descontoReparos', nome: 'Desconto de reparos', dica: 'Abater os reparos do imóvel' },
-      { chave: 'caucao', nome: 'Caução / garantia', dica: 'Devolução ou execução da caução, seguro-fiança ou fiador' },
-      { chave: 'termoAssinado', nome: 'Termo de rescisão assinado', dica: 'Termo assinado pelas partes' }
+      { chave: 'transferirAgua', grupo: 'Locador', nome: 'Transferir consumo de água para locador (a)' },
+      { chave: 'transferirEnergia', grupo: 'Locador', nome: 'Transferir consumo de energia para locador (a)' },
+      { chave: 'alterarDespesas', grupo: 'Locatário', nome: 'Alterar despesas para Imobiliária e invalidar os boletos pendentes' },
+      { chave: 'cancelarSeguro', grupo: 'Locatário', nome: 'Cancelar seguro incêndio' },
+      { chave: 'consultarDebitos', grupo: 'Locatário', nome: 'Consultar débitos de água e energia' },
+      { chave: 'gerarCobrancas', grupo: 'Locatário', nome: 'Gerar cobranças da rescisão' },
+      { chave: 'emitirTermo', grupo: 'Locatário', nome: 'Emitir Termo de rescisão de contrato' },
+      { chave: 'assinaturaTermo', grupo: 'Locatário', nome: 'Pegar assinatura de termo de rescisão' },
+      { chave: 'rescindirGarantidora', grupo: 'Locatário', nome: 'Rescindir plataforma das garantidoras (Credpago, Porto Seguro, etc)' },
+      { chave: 'anexarDocumentos', grupo: 'Locatário', nome: 'Anexar documentos da saída nos documentos (vistoria, termo de rescisão)' }
     ];
+    // Marcações do checklist antigo (até a V44) que valem para os itens novos
+    const ETAPAS_ANTIGAS = {
+      transferirAgua: 'transferenciaContas', transferirEnergia: 'transferenciaContas',
+      consultarDebitos: 'calculoDebitos', gerarCobrancas: 'calculoDebitos',
+      emitirTermo: 'termoAssinado', assinaturaTermo: 'termoAssinado', rescindirGarantidora: 'caucao'
+    };
+    function etapaRescisaoFeita(r, k) {
+      return r[k] === true || (!!ETAPAS_ANTIGAS[k] && r[ETAPAS_ANTIGAS[k]] === true);
+    }
+    function etapaRescisaoNA(r, k) {
+      return (r.naoAplica || []).includes(k);
+    }
     let contratoEmRescisao = null;
 
     // Dias desde um momento gravado com hora (ex.: encaminhamento), pelo calendário local
@@ -3340,13 +3387,14 @@
     function infoRescisao(c) {
       const r = c.rescisao || {};
       const encaminhada = !!r.encaminhadoEm;
-      const feitas = ETAPAS_RESCISAO.filter(e => r[e.chave] === true).length;
+      const aplicaveis = ETAPAS_RESCISAO.filter(e => !etapaRescisaoNA(r, e.chave));
+      const feitas = aplicaveis.filter(e => etapaRescisaoFeita(r, e.chave)).length;
       return {
         encaminhada,
         concluida: encaminhada && !!r.concluidaEm,
         pendente: encaminhada && !r.concluidaEm,
         feitas,
-        total: ETAPAS_RESCISAO.length,
+        total: aplicaveis.length,
         dias: diasDesdeMomento(r.encaminhadoEm),
         responsavel: r.responsavel || ''
       };
@@ -3399,28 +3447,122 @@
       const nomes = [...new Set(contratos.map(x => (x.rescisao && x.rescisao.responsavel) || '').filter(Boolean))].sort();
       document.getElementById('listaResponsaveisRescisao').innerHTML = nomes.map(n => `<option value="${escaparHTML(n)}">`).join('');
 
+      // V45: dados do checklist do Administrativo
+      document.getElementById('rescisao-agua').value = r.matriculaAgua || '';
+      document.getElementById('rescisao-energia').value = r.instalacaoEnergia || '';
+      document.getElementById('rescisao-data').value = r.dataRescisao ? String(r.dataRescisao).split('T')[0] : '';
+
+      // V45: itens agrupados em Locador / Locatário, cada um com "N/A" (não se aplica)
+      const dicaCobrancas = valorReparos > 0 ? ` (reparos: ${formatarMoeda(valorReparos)})` : '';
+      let grupoAtual = '';
       document.getElementById('rescisaoEtapas').innerHTML = ETAPAS_RESCISAO.map(e => {
-        const extra = e.chave === 'descontoReparos' && valorReparos > 0
-          ? ` — valor dos reparos: ${formatarMoeda(valorReparos)}` : '';
-        return `
-          <label class="rescisao-etapa ${r[e.chave] ? 'feita' : ''}">
-            <input type="checkbox" data-etapa="${e.chave}" ${r[e.chave] ? 'checked' : ''} onchange="atualizarProgressoRescisao()">
-            <span>${escaparHTML(e.nome)}<span class="sub">${escaparHTML(e.dica + extra)}</span></span>
-          </label>`;
+        const feita = etapaRescisaoFeita(r, e.chave);
+        const na = etapaRescisaoNA(r, e.chave);
+        const titulo = e.grupo !== grupoAtual ? `<div class="rescisao-grupo">${escaparHTML(e.grupo)}</div>` : '';
+        grupoAtual = e.grupo;
+        const extra = e.chave === 'gerarCobrancas' ? dicaCobrancas : '';
+        return `${titulo}
+          <div class="rescisao-etapa ${feita ? 'feita' : ''} ${na ? 'na' : ''}" data-linha="${e.chave}">
+            <label class="rescisao-etapa-texto">
+              <input type="checkbox" data-etapa="${e.chave}" ${feita ? 'checked' : ''} ${na ? 'disabled' : ''} onchange="atualizarProgressoRescisao()">
+              <span>${escaparHTML(e.nome)}${extra ? `<span class="sub">${escaparHTML(extra)}</span>` : ''}</span>
+            </label>
+            <label class="rescisao-na" title="Não se aplica a este contrato">
+              <input type="checkbox" data-na="${e.chave}" ${na ? 'checked' : ''} onchange="alternarNARescisao(this)"> N/A
+            </label>
+          </div>`;
       }).join('');
       atualizarProgressoRescisao();
 
       document.getElementById('modalRescisao').classList.add('show');
     }
 
+    function alternarNARescisao(caixaNA) {
+      const linha = caixaNA.closest('.rescisao-etapa');
+      const item = linha.querySelector('input[data-etapa]');
+      item.disabled = caixaNA.checked;
+      if (caixaNA.checked) item.checked = false;
+      linha.classList.toggle('na', caixaNA.checked);
+      atualizarProgressoRescisao();
+    }
+
     function atualizarProgressoRescisao() {
-      const caixas = [...document.querySelectorAll('#rescisaoEtapas input[type=checkbox]')];
+      const caixas = [...document.querySelectorAll('#rescisaoEtapas input[data-etapa]')];
       caixas.forEach(cx => cx.closest('.rescisao-etapa').classList.toggle('feita', cx.checked));
-      const feitas = caixas.filter(cx => cx.checked).length;
-      const pct = Math.round((feitas / caixas.length) * 100);
+      const aplicaveis = caixas.filter(cx => !cx.disabled);
+      const feitas = aplicaveis.filter(cx => cx.checked).length;
+      const total = aplicaveis.length;
+      const pct = total ? Math.round((feitas / total) * 100) : 100;
+      const na = caixas.length - total;
       document.getElementById('rescisaoProgresso').innerHTML =
-        `${feitas} de ${caixas.length} etapas concluídas${feitas === caixas.length ? ' — a rescisão será marcada como concluída' : ''}
+        `${feitas} de ${total} itens concluídos${na ? ` (${na} não se aplica${na > 1 ? 'm' : ''})` : ''}${feitas === total ? ' — a rescisão será marcada como concluída' : ''}
          <div class="rescisao-barra"><span style="width: ${pct}%"></span></div>`;
+    }
+
+    // Lê o que está na janela (para salvar e para imprimir)
+    function dadosFormularioRescisao() {
+      const dados = {
+        responsavel: document.getElementById('rescisao-responsavel').value,
+        observacoes: document.getElementById('rescisao-observacoes').value,
+        matriculaAgua: document.getElementById('rescisao-agua').value,
+        instalacaoEnergia: document.getElementById('rescisao-energia').value,
+        dataRescisao: document.getElementById('rescisao-data').value ? `${document.getElementById('rescisao-data').value}T00:00:00.000Z` : null,
+        naoAplica: [...document.querySelectorAll('#rescisaoEtapas input[data-na]:checked')].map(cx => cx.dataset.na)
+      };
+      document.querySelectorAll('#rescisaoEtapas input[data-etapa]').forEach(cx => { dados[cx.dataset.etapa] = cx.checked; });
+      return dados;
+    }
+
+    // V45: imprime o checklist no formato do Administrativo, no papel timbrado
+    function imprimirChecklistRescisao() {
+      const c = contratos.find(x => x._id === contratoEmRescisao);
+      if (!c) return;
+      const d = dadosFormularioRescisao();
+      const e = escaparHTML;
+      const garantia = [NOMES_GARANTIA[c.garantiaTipo], c.garantiaEmpresa].filter(Boolean).join(' - ');
+      const dataResc = d.dataRescisao ? new Date(d.dataRescisao).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '';
+      const linha = (rotulo, valor) => `<p class="dado"><b>${rotulo}:</b> ${valor ? e(valor) : '<span class="branco"></span>'}</p>`;
+      let grupoAtual = '';
+      const itens = ETAPAS_RESCISAO.map(et => {
+        const titulo = et.grupo !== grupoAtual ? `<div class="grupo">${e(et.grupo)}</div>` : '';
+        grupoAtual = et.grupo;
+        const na = d.naoAplica.includes(et.chave);
+        const marca = na ? 'N/A' : (d[et.chave] ? '&nbsp;X&nbsp;' : '&nbsp;&nbsp;&nbsp;');
+        return `${titulo}<p class="item ${na ? 'na' : ''}">(<span class="marca">${marca}</span>) ${e(et.nome)};</p>`;
+      }).join('');
+      const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Check List - Saída do Imóvel - ${e(c.contrato)}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11.5pt; color: #111; }
+  h1 { font-size: 18pt; margin: 0; font-weight: normal; }
+  .sub { font-style: italic; font-size: 10pt; margin: 2pt 0 14pt; }
+  .dado { margin: 0 0 7pt; font-weight: bold; }
+  .dado b { text-decoration: underline; }
+  .branco { display: inline-block; min-width: 55mm; border-bottom: 1px solid #555; height: 11pt; vertical-align: bottom; }
+  .grupo { border: 1px solid #222; padding: 2pt 6pt; margin: 12pt 0 8pt; text-decoration: underline; background: rgba(255,255,255,.85); }
+  .item { margin: 0 0 9pt; }
+  .item .marca { display: inline-block; min-width: 18pt; text-align: center; font-weight: bold; }
+  .item.na { color: #888; text-decoration: line-through; }
+  .item.na .marca { text-decoration: none; color: #555; }
+  .obs { margin-top: 14pt; font-size: 10.5pt; }
+  .ass { margin-top: 30pt; font-size: 10.5pt; }
+  .barra { display: flex; gap: 8px; }
+  .barra button { background: #8e44ad; color: #fff; border: 0; border-radius: 5px; padding: 9px 16px; font-weight: bold; cursor: pointer; }
+  .barra button.sec { background: #95a5a6; }
+</style></head><body>
+<div class="barra"><button onclick="window.print()">🖨️ Imprimir / Salvar PDF</button><button class="sec" onclick="window.close()">Fechar</button></div>
+<h1>Check List - Saída do Imóvel</h1>
+<div class="sub">${garantia ? `Contrato com ${e(garantia)}` : 'Contrato de locação'}</div>
+<p class="dado">Contrato n. ${e(c.contrato)}<br>Data da Rescisão: ${dataResc ? e(dataResc) : '<span class="branco"></span>'}</p>
+${linha('Locatário', c.locatario)}
+${linha('Imóvel', c.endereco)}
+${linha('Água', d.matriculaAgua)}
+${linha('Energia', d.instalacaoEnergia)}
+${linha('Garantia', garantia)}
+${itens}
+${d.observacoes ? `<div class="obs"><b>Observações:</b> ${e(d.observacoes)}</div>` : ''}
+<div class="ass">Responsável: ${d.responsavel ? e(d.responsavel) : '<span class="branco"></span>'} &nbsp;&nbsp; Data: ____/____/______</div>
+</body></html>`;
+      abrirDocumentoTimbrado(html);
     }
 
     function fecharModalRescisao() {
@@ -3445,13 +3587,7 @@
     function salvarRescisao() {
       if (!contratoEmRescisao) return;
       const id = contratoEmRescisao;
-      const dados = {
-        responsavel: document.getElementById('rescisao-responsavel').value,
-        observacoes: document.getElementById('rescisao-observacoes').value
-      };
-      document.querySelectorAll('#rescisaoEtapas input[type=checkbox]').forEach(cx => {
-        dados[cx.dataset.etapa] = cx.checked;
-      });
+      const dados = dadosFormularioRescisao(); // V45
 
       enviarRescisao(id, dados)
         .then(data => {
@@ -6569,19 +6705,26 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
           ['Há mais de 30 dias', pendentes.filter(c => (infoRescisao(c).dias || 0) > 30).length],
           ['Média de dias (em andamento)', media(pendentes.map(c => infoRescisao(c).dias)) ?? '-']
         ],
-        colunas: ['Contrato', 'Locatário / Endereço', 'Encaminhado', 'Responsável', 'Água/energia', 'Débitos', 'Reparos', 'Caução', 'Termo', 'Situação'],
+        // V45: colunas resumidas do checklist do Administrativo
+        colunas: ['Contrato', 'Locatário / Endereço', 'Encaminhado', 'Responsável', 'Água/energia', 'Despesas/seguro', 'Débitos/cobranças', 'Termo emitido/assinado', 'Garantidora', 'Documentos', 'Situação'],
         linhas: lista.map(c => {
           const r = c.rescisao || {};
           const info = infoRescisao(c);
+          const grupo = (...ks) => {
+            const aplic = ks.filter(k => !etapaRescisaoNA(r, k));
+            if (!aplic.length) return '<span class="sub">N/A</span>';
+            return marca(aplic.every(k => etapaRescisaoFeita(r, k)));
+          };
           return [
             `<strong>${escaparHTML(c.contrato)}</strong>`,
             `${escaparHTML(c.locatario)}<br><span class="sub">${escaparHTML(c.endereco || '-')}</span>`,
             `${new Date(r.encaminhadoEm).toLocaleDateString('pt-BR')}${info.dias !== null ? `<br><span class="sub ${info.pendente && info.dias > PRAZO_RESCISAO_DIAS ? 'alerta' : ''}">${info.dias === 0 ? 'hoje' : `há ${info.dias} dias`}</span>` : ''}`,
             escaparHTML(info.responsavel || '-'),
-            marca(r.transferenciaContas), marca(r.calculoDebitos), marca(r.descontoReparos), marca(r.caucao), marca(r.termoAssinado),
+            grupo('transferirAgua', 'transferirEnergia'), grupo('alterarDespesas', 'cancelarSeguro'), grupo('consultarDebitos', 'gerarCobrancas'),
+            grupo('emitirTermo', 'assinaturaTermo'), grupo('rescindirGarantidora'), grupo('anexarDocumentos'),
             info.concluida
               ? `Concluída em ${new Date(r.concluidaEm).toLocaleDateString('pt-BR')}`
-              : `<strong>${info.feitas}/${info.total}</strong> etapas`
+              : `<strong>${info.feitas}/${info.total}</strong> itens`
           ];
         }),
         observacao: 'Contratos finalizados antes desta versão só aparecem aqui depois de encaminhados (botão "📤 Encaminhar" no quadro).'
