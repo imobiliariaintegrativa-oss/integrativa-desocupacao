@@ -19,6 +19,31 @@ const jsonPadrao = express.json({ limit: '1mb' });
 const jsonArquivos = express.json({ limit: '15mb' });
 app.use((req, res, next) => (req.path.endsWith('/arquivo') ? jsonArquivos : jsonPadrao)(req, res, next));
 
+// V49.1: no plano gratuito o Render "dorme" e a chamada das 7h do cron-job.org recebe 503 sem acordar o sistema.
+// Garantia: a partir das 6h (Brasília), o primeiro acesso do dia ao painel dispara o resumo diário
+// (enviarResumoDiario só envia uma vez por dia e respeita a opção "resumo" das configurações).
+const HORA_RESUMO_NO_ACESSO = 6;
+let resumoVerificadoEm = null, resumoRodando = false, resumoTentativaEm = 0;
+function horaBR() { return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hour12: false }).format(new Date())) % 24; }
+app.use((req, res, next) => {
+  next();
+  if (process.env.RESUMO_NO_ACESSO === '0' || req.path.startsWith('/api/alertas/')) return; // o cron e o "enviar agora" já enviam
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  if (resumoRodando || resumoVerificadoEm === hoje || horaBR() < HORA_RESUMO_NO_ACESSO) return;
+  if (Date.now() - resumoTentativaEm < 10 * 60 * 1000) return; // depois de um erro, tenta de novo em 10 min
+  resumoRodando = true;
+  resumoTentativaEm = Date.now();
+  setTimeout(() => {
+    enviarResumoDiario()
+      .then(r => {
+        resumoVerificadoEm = hoje; // enviado agora, já enviado antes, desligado ou e-mail não configurado: não tenta de novo hoje
+        if (r.enviado) console.log(`✉️  resumo diário enviado no primeiro acesso do dia (${hoje}): ${r.responsaveis} responsável(is), administrativo ${r.administrativo}`);
+      })
+      .catch(e => console.error('❌ resumo diário no acesso:', e.message))
+      .finally(() => { resumoRodando = false; });
+  }, 3000); // deixa o servidor terminar de subir
+});
+
 // ===== LOGIN (V34) =====
 // JWT_SECRET deve ser configurado no Render. Sem ele, gera um segredo temporário:
 // funciona, mas todos precisam entrar de novo sempre que o servidor reiniciar.
