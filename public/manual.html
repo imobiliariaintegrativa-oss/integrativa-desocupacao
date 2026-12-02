@@ -172,7 +172,7 @@
 <div class="timbrado-impresso"><img src="/timbrado-cabecalho.png" alt="Integrativa Imobiliária"></div>
 <header class="capa">
   <div class="capa-dentro">
-    <span class="selo">Versão do painel: V47</span>
+    <span class="selo">Versão do painel: V48</span>
     <h1>Manual do Operador · Integrativa Desocupação</h1>
     <p>Como acompanhar cada desocupação, do aviso do locatário à rescisão no administrativo: o que registrar, quais documentos emitir e quais prazos controlar.</p>
     <div class="acoes">
@@ -352,7 +352,7 @@
 
     <!-- 5 -->
     <section id="reparos">
-      <h2><span class="num">5</span>Reparos e orçamentos</h2>
+      <h2><span class="num">5</span>Reparos, orçamentos e pagamentos</h2>
       <p class="intro">Quando o locatário não faz os reparos, ou em caso de despejo, a imobiliária escolhe prestadores, faz os orçamentos e encaminha para quem vai pagar.</p>
       <ol>
         <li>O cartão vai para <strong>💰 Orçamentos</strong>. Clique nele para abrir a janela de orçamentos.</li>
@@ -362,9 +362,27 @@
         <li>Marque o orçamento escolhido com <span class="botao">⭐ Escolher</span>.</li>
         <li>Registre o <strong>encaminhamento</strong>: seguradora (Porto Seguro, Pottencial), garantidora (Loft, Garantix), jurídico ou proprietário; data de envio e situação (aguardando, aprovado, negado, pago).</li>
         <li>Clique em <span class="botao">📤 Enviar orçamentos ao administrativo</span> para o administrativo já ir preparando a rescisão.</li>
-        <li>Aprovado: o cartão vai para <strong>🛠️ Em reparo</strong>. Registre <em>Prestador retirou as chaves</em> (prazo de 2 dias) e, depois, <em>Prestador devolveu as chaves</em>. O sistema pergunta se os reparos foram concluídos.</li>
+        <li>Aprovado: o cartão vai para <strong>🛠️ Em reparo</strong>. Registre <em>Prestador retirou as chaves</em> (prazo de 2 dias) e, depois, <em>Prestador devolveu as chaves</em>. Veja abaixo “Execução e pagamentos”.</li>
       </ol>
       <div class="nota dica"><b class="tag">Dica</b><p>O prestador pode precisar das chaves mais de uma vez (para orçar e depois para executar). Registre cada retirada e devolução: cada uma gera o seu recibo.</p></div>
+      <h3>🏢 Reparo pela imobiliária</h3>
+      <p>Quando a própria imobiliária faz o reparo, sem orçamentos para seguradora ou garantidora:</p>
+      <ul>
+        <li>Na janela de orçamentos, clique em <span class="botao">🏢 Reparo pela imobiliária (sem orçamentos)</span>. Ou arraste o cartão direto para <strong>🛠️ Em reparo</strong>: sem os 2 orçamentos, o sistema pergunta se é reparo pela imobiliária.</li>
+        <li>O cartão pula a coluna Orçamentos, ganha a tarja <strong>🏢 Reparo pela imobiliária</strong> e não aparece em “Orçamentos incompletos”.</li>
+        <li>Na janela de execução, informe <strong>de quem o custo será cobrado</strong> (locatário, proprietário ou imobiliária). Isso ajuda o Administrativo a gerar as cobranças na rescisão.</li>
+        <li>Para voltar ao fluxo de orçamentos, troque “Quem faz o reparo” para <em>Via orçamentos</em>.</li>
+      </ul>
+      <h3>🛠️ Execução e pagamentos</h3>
+      <p>Clique no cartão da coluna <strong>🛠️ Em reparo</strong> (ou em “Ver reparos”) para abrir a janela <strong>Reparos e execução</strong>. Cada serviço tem:</p>
+      <ul>
+        <li><strong>Prestador, valor do serviço, início, previsão de término e fim.</strong> O início é preenchido sozinho quando o prestador retira as chaves, e o fim quando ele devolve (os serviços daquele prestador são concluídos). Dá para corrigir as datas e clicar em <span class="botao">💾 Salvar datas</span>.</li>
+        <li>Enquanto o reparo ainda está em Orçamentos, a retirada das chaves pelo prestador <em>não</em> conta como início (ele foi orçar).</li>
+        <li><span class="botao">✅ Concluir hoje</span> conclui o serviço; <span class="botao">↩️ Reabrir</span> desfaz. Concluído, aparece quantos dias a execução levou.</li>
+        <li>O cartão mostra “Em execução há N dias · previsão dd/mm” e fica vermelho quando a previsão vence. O serviço atrasado entra em Atenção hoje e no e-mail das 7h.</li>
+        <li><strong>💳 Pagamentos ao prestador:</strong> informe a data, o valor e a forma (PIX, transferência, boleto…), anexe o <strong>comprovante</strong> e clique em <span class="botao">➕ Lançar pagamento</span>. Pode lançar vários (ex.: sinal e restante). O comprovante vai para a pasta do imóvel no Google Drive, na subpasta <strong>Comprovantes de pagamento</strong>, com o nome “data - prestador - valor”.</li>
+        <li>No topo da janela aparece o total pago contra o valor dos serviços e quanto falta.</li>
+      </ul>
     </section>
 
     <!-- 6 -->
@@ -394,7 +412,7 @@
           <tr><td><span class="cor" style="background:#2980b9"></span>🔍 Em vistoria</td><td>As chaves estão com o vistoriador.</td><td>🔑 Devolveu</td></tr>
           <tr><td><span class="cor" style="background:#e67e22"></span>🧰 Reparos pelo locatário</td><td>Vistoria com reparos: laudo enviado, locatário com as chaves fazendo os reparos, ou chaves devolvidas aguardando conferência.</td><td>🔑 Chaves · ✅ Finalizar</td></tr>
           <tr><td><span class="cor" style="background:#d35400"></span>💰 Orçamentos</td><td>Orçamentos com prestador (mínimo 2) e encaminhamento.</td><td>💰 Orçamentos</td></tr>
-          <tr><td><span class="cor" style="background:#e74c3c"></span>🛠️ Em reparo</td><td>Reparo aprovado em execução, ou chaves com o prestador.</td><td>✅ Reparo concluído</td></tr>
+          <tr><td><span class="cor" style="background:#e74c3c"></span>🛠️ Em reparo</td><td>Reparo aprovado em execução, reparo pela imobiliária (🏢), ou chaves com o prestador. Clique no cartão para ver a execução e os pagamentos.</td><td>✅ Reparo concluído</td></tr>
           <tr><td><span class="cor" style="background:#27ae60"></span>✅ Pronto para finalizar</td><td>Chaves na imobiliária e nada pendente.</td><td>✅ Finalizar</td></tr>
           <tr><td><span class="cor" style="background:#8e44ad"></span>📤 Rescisão (Administrativo)</td><td>Finalizado, com a rescisão em andamento.</td><td>📋 Rescisão</td></tr>
           <tr><td><span class="cor" style="background:#2c5aa0"></span>🏁 Encerrados</td><td>Rescisão concluída.</td><td>📋 Ver</td></tr>
@@ -456,6 +474,7 @@
           <tr><td>Administrativo emitir o termo de rescisão</td><td class="n">2 dias</td><td>Encaminhamento ao administrativo</td></tr>
           <tr><td>Despejo: prazo de desocupação voluntária</td><td class="n">o do juiz</td><td>Liminar ou sentença (vencido: pedir o mandado)</td></tr>
           <tr><td>Despejo: processo sem andamento (alerta)</td><td class="n">30 dias</td><td>Último andamento registrado</td></tr>
+          <tr><td>Reparo em execução terminar</td><td class="n">a previsão</td><td>Previsão de término de cada serviço</td></tr>
           <tr><td>Desocupação inteira (alerta)</td><td class="n">45 dias</td><td>Data da comunicação</td></tr>
         </tbody>
       </table></div>
@@ -522,7 +541,7 @@
           <p>Peça a um administrador para redefinir em ⚙️ Configurações. Você entra com a senha temporária e o sistema pede para criar a sua.</p>
         </details>
       </div>
-      <p class="rodape">Integrativa Negócios Imobiliários · Manual referente à versão V47 do painel</p>
+      <p class="rodape">Integrativa Negócios Imobiliários · Manual referente à versão V48 do painel</p>
     </section>
   </main>
 </div>

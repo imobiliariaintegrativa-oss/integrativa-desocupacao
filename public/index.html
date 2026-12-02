@@ -1108,6 +1108,45 @@
     .orc-item-acoes button, .orc-botao-arquivo { font-size: 11px; padding: 4px 8px; }
     .orc-botao-arquivo { background: var(--primary); color: #fff; border-radius: 5px; cursor: pointer; font-weight: bold; }
     .orc-botao-arquivo input { display: none; }
+    /* V48: reparos e execução */
+    .exec-modo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .exec-totais { font-size: 13px; margin: 2px 0 10px; color: #2c3e50; }
+    .exec-totais:empty { display: none; }
+    .exec-reparo { border: 1px solid #e3e8ef; border-left: 4px solid #e74c3c; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
+    .exec-reparo.feito { border-left-color: #27ae60; opacity: .85; }
+    .exec-reparo.atrasado { background: #fff8f8; }
+    .exec-topo { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+    .exec-topo span { font-size: 12px; white-space: nowrap; }
+    .exec-situacao { font-size: 12px; color: #555; margin: 2px 0 8px; }
+    .exec-atraso { color: #c0392b; }
+    .exec-grade { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .exec-grade label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #555; font-weight: bold; }
+    .exec-grade input { padding: 6px; font-size: 13px; border: 1px solid #ccd3db; border-radius: 5px; min-width: 0; }
+    .exec-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+    .exec-acoes button { font-size: 12px; padding: 5px 10px; }
+    .exec-acoes button.verde { background: #27ae60; }
+    .exec-acoes button.leve { background: #95a5a6; }
+    .exec-acoes button.perigo { background: #e74c3c; }
+    .exec-pag-titulo { font-size: 12px; font-weight: bold; color: #2c3e50; border-top: 1px dashed #e3e8ef; padding-top: 6px; }
+    .exec-pagamentos { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 6px; font-size: 12px; }
+    .exec-pagamentos .sub { color: #95a5a6; }
+    .exec-pag { display: grid; grid-template-columns: 80px 90px 1fr auto auto; gap: 8px; align-items: center; background: #f7f9fb; border-radius: 5px; padding: 4px 8px; }
+    .exec-novo-pag { display: grid; grid-template-columns: 130px 100px 120px 1fr 1fr auto; gap: 6px; }
+    .exec-novo-pag input, .exec-novo-pag select { padding: 5px; font-size: 12px; border: 1px solid #ccd3db; border-radius: 5px; min-width: 0; }
+    .exec-novo-pag button { font-size: 12px; padding: 5px 10px; background: #16a085; }
+    .tarja-imob { background: #e8f8f5; color: #117a65; border: 1px solid #a3e4d7; }
+    body.dark-mode .tarja-imob { background: #12332c; color: #76d7c4; border-color: #1e5e50; }
+    body.dark-mode .exec-reparo { background: #333; border-color: #4a4a4a; }
+    body.dark-mode .exec-pag { background: #2a2a2a; }
+    body.dark-mode .exec-situacao, body.dark-mode .exec-grade label, body.dark-mode .exec-totais, body.dark-mode .exec-pag-titulo { color: #ccc; }
+    .exec-modo > *, .exec-grade > *, .exec-novo-pag > * { min-width: 0; }
+    .exec-modo select, .exec-grade input, .exec-novo-pag input, .exec-novo-pag select { width: 100%; box-sizing: border-box; }
+    @media (max-width: 480px) { .exec-modo { grid-template-columns: 1fr !important; } }
+    @media (max-width: 700px) {
+      .exec-modo, .exec-grade { grid-template-columns: 1fr 1fr; }
+      .exec-novo-pag { grid-template-columns: 1fr 1fr; }
+      .exec-pag { grid-template-columns: 1fr 1fr; }
+    }
     .orc-sem-arquivo { color: #c0392b; }
     .orc-excluir { background: #e74c3c; }
     .orc-form { border-top: 1px dashed #d5dbe3; padding-top: 10px; margin-top: 4px; }
@@ -1274,7 +1313,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V47 ⚖️ Ação de despejo</div>
+    <div class="version-badge">V48 🛠️ Execução e pagamentos</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1946,8 +1985,14 @@
         </div>
 
         <div class="modal-form-group">
-          <label>📅 Data-Limite:</label>
+          <label>📅 Previsão de término:</label>
           <input type="date" id="rep-data" required>
+        </div>
+
+        <div class="modal-form-group">
+          <label>▶️ Início da execução:</label>
+          <input type="date" id="rep-data-inicio">
+          <small style="color: #7f8c8d; display: block; margin-top: 5px;">Deixe em branco se ainda não começou. A retirada das chaves pelo prestador preenche sozinha.</small>
         </div>
 
         <div class="modal-form-group">
@@ -2110,6 +2155,7 @@
 
       <div class="modal-buttons">
         <button type="button" class="btn-primary" id="btnFaseReparo">🛠️ Iniciar reparo</button>
+        <button type="button" class="btn-secondary" id="btnReparoImob" style="background:#16a085;color:#fff" onclick="usarReparoImobiliaria(contratoEmOrcamento)">🏢 Reparo pela imobiliária (sem orçamentos)</button>
         <button type="button" class="btn-secondary" onclick="fecharModalOrcamentos()">Fechar</button>
       </div>
     </div>
@@ -2374,10 +2420,34 @@
 
   <!-- MODAL: VER REPAROS -->
   <div id="modalReparos" class="modal">
-    <div class="modal-content">
-      <div class="modal-header">🔧 Reparos Registrados</div>
+    <div class="modal-content modal-largo">
+      <div class="modal-header">🛠️ Reparos e execução</div>
+      <div id="execCabecalho" class="rescisao-cabecalho"></div>
+      <!-- V48: quem faz o reparo e de quem será cobrado -->
+      <div class="exec-modo">
+        <div class="modal-form-group">
+          <label for="exec-modo">Quem faz o reparo</label>
+          <select id="exec-modo" onchange="salvarModoReparo()">
+            <option value="orcamentos">💰 Via orçamentos (seguradora / garantidora / proprietário)</option>
+            <option value="imobiliaria">🏢 Pela imobiliária (sem orçamentos)</option>
+          </select>
+        </div>
+        <div class="modal-form-group">
+          <label for="exec-custo">Custo será cobrado de</label>
+          <select id="exec-custo" onchange="salvarModoReparo()">
+            <option value="">— a definir —</option>
+            <option value="locatario">Locatário</option>
+            <option value="proprietario">Proprietário</option>
+            <option value="imobiliaria">Imobiliária</option>
+          </select>
+        </div>
+      </div>
+      <div id="execTotais" class="exec-totais"></div>
       <div id="listaReparosModal"></div>
       <div class="modal-buttons">
+        <button type="button" class="btn-primary" onclick="novoReparoDaExecucao()">➕ Novo reparo</button>
+        <button type="button" class="btn-primary" id="execBtnConcluir" style="background:#27ae60" onclick="concluirTudoDaExecucao()">✅ Reparos concluídos</button>
+        <button type="button" class="btn-secondary" id="execBtnOrc" onclick="const id = contratoEmExecucao; fecharModalReparos(); abrirModalOrcamentos(id)">💰 Orçamentos</button>
         <button type="button" class="btn-secondary" onclick="fecharModalReparos()">Fechar</button>
       </div>
     </div>
@@ -3095,6 +3165,8 @@
     // abrir: o que abre ao clicar num contrato do item
     const TIPOS_ATRASO = [
       { chave: 'urgentes', titulo: 'Com reparo urgente em aberto', abrir: 'reparos', regra: c => c.finalizado !== 'sim' && reparosPendentes(c).some(r => r.urgencia === 'URGENTE') },
+      // V48: serviço iniciado com a previsão de término vencida
+      { chave: 'previsaoreparo', titulo: 'Reparo em execução com a previsão de término vencida', abrir: 'reparos', regra: c => c.finalizado !== 'sim' && reparosPendentes(c).some(reparoAtrasado) },
       { chave: 'chaves', titulo: 'Locatário com a entrega das chaves atrasada', abrir: 'chaves', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && c.entregaChaves && calcularDiasAte(c.entregaChaves) < 0 },
       // V44: véspera da vistoria sem as chaves — lembrar o locatário
       { chave: 'vesperavistoria', nivel: 'medio', titulo: 'Vistoria hoje ou amanhã e o locatário ainda não trouxe as chaves', abrir: 'chaves', regra: c => { if (c.finalizado === 'sim' || c.statusChaves === 'recebidas' || !c.agendamentoVistoria) return false; const s = situacaoChaves(c); const d = calcularDiasAte(c.agendamentoVistoria); return s.posse === 'locatario' && s.etapa !== 'reparo-locatario' && d !== null && d >= 0 && d <= 1; } },
@@ -4541,9 +4613,17 @@ ${htmlTermo(t, false)}
       const escolhido = orcs.find(o => o.escolhido);
       const enc = c.encaminhamento || {};
       const linhas = [];
-      const faltam = faseReparoAtual(c) === 'orcamentos' && orcs.length < MINIMO_ORCAMENTOS;
-      linhas.push(`<div class="cartao-info ${faltam ? 'alerta' : ''}">💰 ${orcs.length} orçamento(s)${faltam ? ` · faltam ${MINIMO_ORCAMENTOS - orcs.length}` : ''}${escolhido && escolhido.valor ? ` · ${formatarMoeda(escolhido.valor)}` : ''}</div>`);
-      if (enc.destino) {
+      const imob = c.modoReparo === 'imobiliaria'; // V48: reparo pela imobiliária não tem orçamentos
+      const faltam = !imob && faseReparoAtual(c) === 'orcamentos' && orcs.length < MINIMO_ORCAMENTOS;
+      if (!imob || orcs.length) linhas.push(`<div class="cartao-info ${faltam ? 'alerta' : ''}">💰 ${orcs.length} orçamento(s)${faltam ? ` · faltam ${MINIMO_ORCAMENTOS - orcs.length}` : ''}${escolhido && escolhido.valor ? ` · ${formatarMoeda(escolhido.valor)}` : ''}</div>`);
+      // V48: execução (início / previsão) e pagamentos aos prestadores
+      if (faseReparoAtual(c) === 'execucao') {
+        const ex = resumoExecucao(c);
+        if (ex.texto) linhas.push(`<div class="cartao-info ${ex.atrasado ? 'alerta' : ''}">🛠️ ${escaparHTML(ex.texto)}</div>`);
+        const pg = totaisPagamento(c);
+        if (pg.pago || pg.previsto) linhas.push(`<div class="cartao-info">💳 Pago ${formatarMoeda(pg.pago)}${pg.previsto ? ` de ${formatarMoeda(pg.previsto)}` : ''}</div>`);
+      }
+      if (enc.destino && !imob) {
         const situacao = { aguardando: '⏳ aguardando', aprovado: '✔ aprovado', negado: '✘ negado', pago: '✔ pago' }[enc.situacao] || '';
         linhas.push(`<div class="cartao-info">📨 ${escaparHTML(enc.empresa || NOMES_DESTINO[enc.destino] || '')}${enc.enviadoEm ? ` · ${formatarData(enc.enviadoEm)}` : ''} ${situacao}</div>`);
       }
@@ -4571,6 +4651,10 @@ ${htmlTermo(t, false)}
         t.push(`<span class="tarja tarja-despejo" title="${escaparHTML(dica)}">⚖️ ${escaparHTML(txt)}</span>`);
       }
       if (finalizado) return t.length ? `<div class="cartao-tarjas">${t.join('')}</div>` : '';
+      // V48: reparo feito pela própria imobiliária
+      if (c.modoReparo === 'imobiliaria' && emReparos(c)) {
+        t.push(`<span class="tarja tarja-imob" title="${escaparHTML(c.custoReparo ? `Custo cobrado ${NOMES_CUSTO_REPARO[c.custoReparo]}` : 'Sem orçamentos para seguradora/garantidora')}">🏢 Reparo pela imobiliária</span>`);
+      }
       const s = situacaoChaves(c);
       const devVist = [...movimentosChaves(c)].reverse().find(m => m.tipo === 'devolucao-vistoriador');
       if (devVist || (!movimentosChaves(c).length && c.dataDevolucaoChaves)) {
@@ -4608,7 +4692,7 @@ ${htmlTermo(t, false)}
 
       const acao = acaoCartao(c, estagio);
       // Ao clicar: reparos abrem os orçamentos; finalizados abrem a rescisão; os demais, a edição
-      const aoClicar = ehDespejo ? `abrirModalDespejo('${c._id}')` : ehChaves ? `abrirModalChaves('${c._id}')` : (ehReparo ? `abrirModalOrcamentos('${c._id}')`
+      const aoClicar = ehDespejo ? `abrirModalDespejo('${c._id}')` : ehChaves ? `abrirModalChaves('${c._id}')` : (ehReparo ? (estagio === COL.REPARO ? `abrirModalReparos('${c._id}')` : `abrirModalOrcamentos('${c._id}')`)
         : (finalizado && infoRescisao(c).encaminhada ? `abrirModalRescisao('${c._id}')` : `abrirModalEditar('${c._id}')`));
       const resp = finalizado && infoRescisao(c).responsavel ? `Adm.: ${infoRescisao(c).responsavel}` : nomeResponsavel(c);
       return `
@@ -4859,16 +4943,20 @@ ${htmlTermo(t, false)}
 
       // Para "Orçamentos": abre a fase de orçamentos e a janela para cadastrá-los
       if (destino === COL.ORCAMENTOS) {
-        atualizarCamposContrato(id, { faseReparo: 'orcamentos' })
+        atualizarCamposContrato(id, { faseReparo: 'orcamentos', modoReparo: 'orcamentos' })
           .then(() => { carregarDados(); setTimeout(() => abrirModalOrcamentos(id), 600); })
           .catch(erroMover);
         return;
       }
 
-      // Para "Em reparo": inicia a execução (avisa se não houver o mínimo de orçamentos)
+      // Para "Em reparo": inicia a execução. Sem o mínimo de orçamentos, é reparo pela imobiliária (V48)
       if (destino === COL.REPARO) {
-        if (nOrc < MINIMO_ORCAMENTOS &&
-            !confirm(`${c.contrato} tem ${nOrc} orçamento(s) — o mínimo é ${MINIMO_ORCAMENTOS}. Iniciar o reparo mesmo assim?`)) return;
+        if (c.modoReparo !== 'imobiliaria' && nOrc < MINIMO_ORCAMENTOS) {
+          if (!confirm(`${c.contrato} tem ${nOrc} orçamento(s).\n\nO reparo será feito pela imobiliária (sem orçamentos para seguradora/garantidora)?\n\nOK = marcar como 🏢 Reparo pela imobiliária e iniciar\nCancelar = não mover`)) return;
+          aplicarMovimento(id, { faseReparo: 'execucao', modoReparo: 'imobiliaria' }, `🏢 ${c.contrato}: reparo pela imobiliária iniciado`)
+            .then(() => setTimeout(() => abrirModalReparos(id), 600));
+          return;
+        }
         aplicarMovimento(id, { faseReparo: 'execucao' }, `🛠️ ${c.contrato}: reparo iniciado`);
         return;
       }
@@ -5077,6 +5165,7 @@ ${htmlTermo(t, false)}
 
       // Rodapé: próxima ação da fase
       const btnFase = document.getElementById('btnFaseReparo');
+      document.getElementById('btnReparoImob').style.display = fase === 'orcamentos' ? '' : 'none';
       if (fase === 'execucao') {
         btnFase.textContent = '✅ Reparos concluídos';
         btnFase.onclick = () => { fecharModalOrcamentos(); concluirReparo(c._id); };
@@ -6536,7 +6625,7 @@ ${htmlTermo(t, false)}
 
       // Limpa os campos do prestador que poderiam ter ficado do reparo anterior
       ['rep-prestador-nome', 'rep-prestador-telefone', 'rep-prestador-email', 'rep-prestador-especialidade',
-       'rep-data-retirada', 'rep-data-devolucao', 'rep-valor-servico'].forEach(campo => {
+       'rep-data-retirada', 'rep-data-devolucao', 'rep-valor-servico', 'rep-data-inicio'].forEach(campo => {
         const el = document.getElementById(campo);
         if (el) el.value = '';
       });
@@ -7205,10 +7294,12 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
               escaparHTML(r.descricao || '-'),
               `<span class="${r.urgencia === 'URGENTE' ? 'alerta' : ''}">${escaparHTML(NOMES_URGENCIA[r.urgencia] || r.urgencia || '-')}</span>`,
               prestador,
+              // V48: início da execução e há quantos dias
+              r.dataInicio ? `${formatarDataCompleta(isoDia(r.dataInicio))}<br><span class="sub">há ${Math.max(0, calcularDiasDesde(isoDia(r.dataInicio)) || 0)} dia(s)</span>` : '<span class="sub">não iniciado</span>',
               r.dataLimite
                 ? `${formatarDataCompleta(r.dataLimite)}${prazo !== null && prazo < 0 ? `<br><span class="alerta">atrasado ${Math.abs(prazo)}d</span>` : ''}`
                 : '-',
-              r.valorServico ? formatarMoeda(Number(r.valorServico)) : '-'
+              `${r.valorServico ? formatarMoeda(Number(r.valorServico)) : '-'}${totalPagoReparo(r) ? `<br><span class="sub">pago ${formatarMoeda(totalPagoReparo(r))}</span>` : ''}`
             ]);
           });
       });
@@ -7224,7 +7315,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
           ['Urgentes', urgentes],
           ['Valor previsto', formatarMoeda(valorTotal)]
         ],
-        colunas: ['Imóvel', 'Reparo', 'Urgência', 'Prestador', 'Prazo', 'Valor'],
+        colunas: ['Imóvel', 'Reparo', 'Urgência', 'Prestador', 'Início', 'Previsão', 'Valor / pago'],
         linhas
       });
     }
@@ -7434,6 +7525,8 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
     function fecharModalReparo() {
       document.getElementById('modalReparo').classList.remove('show');
       contratoEmReparo = null;
+      // V48: aberto pela janela de execução → volta para ela
+      if (voltarParaExecucao) { const id = voltarParaExecucao; voltarParaExecucao = null; setTimeout(() => abrirModalReparos(id), 300); }
     }
 
     function salvarReparo() {
@@ -7464,7 +7557,8 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
         prestadorEspecialidade: document.getElementById('rep-prestador-especialidade').value,
         dataRetiradaChaves: document.getElementById('rep-data-retirada').value ? new Date(document.getElementById('rep-data-retirada').value + 'T00:00:00Z').toISOString() : null,
         dataDevolucaoChaves: document.getElementById('rep-data-devolucao').value ? new Date(document.getElementById('rep-data-devolucao').value + 'T00:00:00Z').toISOString() : null,
-        valorServico: parseFloat(document.getElementById('rep-valor-servico').value) || 0
+        valorServico: parseFloat(document.getElementById('rep-valor-servico').value) || 0,
+        dataInicio: document.getElementById('rep-data-inicio').value ? `${document.getElementById('rep-data-inicio').value}T00:00:00.000Z` : null // V48
       };
 
       fetch(`${API_URL}/repairs/${contratoEmReparo}`, {
@@ -7476,6 +7570,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       .then(data => {
         if (data.sucesso) {
           mostrarToast('✅ Reparo registrado!');
+          if (data.contrato) atualizarContratoLocal(data.contrato); // V48: a janela de execução reabre já com o reparo novo
           fecharModalReparo();
           carregarDados();
         } else {
@@ -7490,113 +7585,264 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       });
     }
 
+    // ========= REPAROS E EXECUÇÃO (V48): início/fim, previsão e pagamentos aos prestadores =========
+    const NOMES_CUSTO_REPARO = { locatario: 'do locatário', proprietario: 'do proprietário', imobiliaria: 'da imobiliária' };
+    const FORMAS_PAGAMENTO = { pix: 'PIX', transferencia: 'Transferência', boleto: 'Boleto', dinheiro: 'Dinheiro', outro: 'Outro' };
+    let contratoEmExecucao = null;
+    let voltarParaExecucao = null;
+
+    function isoDia(v) { return v ? String(v).slice(0, 10) : ''; }
+    function dataDoCampo(id) { const v = document.getElementById(id).value; return v ? `${v}T00:00:00.000Z` : null; }
+    // Dias entre duas datas gravadas (início e fim do serviço)
+    function diasEntreDatas(a, b) { return Math.round((Date.parse(isoDia(b) + 'T00:00:00Z') - Date.parse(isoDia(a) + 'T00:00:00Z')) / 86400000); }
+    function reparoAtrasado(r) { return r.status !== 'CONCLUIDO' && !!r.dataInicio && !!r.dataLimite && calcularDiasAte(String(r.dataLimite)) < 0; }
+    function totalPagoReparo(r) { return (r.pagamentos || []).reduce((s, p) => s + (Number(p.valor) || 0), 0); }
+    function totaisPagamento(c) {
+      const reps = c.reparos || [];
+      return { pago: reps.reduce((s, r) => s + totalPagoReparo(r), 0), previsto: reps.reduce((s, r) => s + (Number(r.valorServico) || 0), 0) };
+    }
+    // Resumo para o cartão: "Em execução há 3 dia(s) · previsão 05/12"
+    function resumoExecucao(c) {
+      const abertos = reparosPendentes(c);
+      const iniciados = abertos.filter(r => r.dataInicio);
+      if (!abertos.length) return { texto: '', atrasado: false };
+      if (!iniciados.length) return { texto: 'Aguardando início da execução', atrasado: false };
+      const inicio = iniciados.map(r => isoDia(r.dataInicio)).sort()[0];
+      const dias = Math.max(0, calcularDiasDesde(inicio) || 0);
+      const previsoes = iniciados.filter(r => r.dataLimite).map(r => isoDia(r.dataLimite)).sort();
+      const atrasado = iniciados.some(reparoAtrasado);
+      const prev = previsoes.length ? ` · previsão ${formatarDataCompleta(previsoes[0]).slice(0, 5)}` : '';
+      return { texto: `Em execução há ${dias} dia(s)${prev}${atrasado ? ' · ATRASADO' : ''}`, atrasado };
+    }
+
     function abrirModalReparos(contratoId) {
       const c = contratos.find(x => x._id === contratoId);
-      const reparos = c.reparos || [];
-
-      if (reparos.length === 0) {
-        alert('Nenhum reparo registrado para este contrato');
-        return;
-      }
-
-      const html = reparos.map(rep => {
-        let urgenciaClass = 'pequena';
-        let urgenciaLabel = '🟢 PEQUENA';
-        if (rep.urgencia === 'URGENTE') {
-          urgenciaClass = 'urgente';
-          urgenciaLabel = '🔴 URGENTE';
-        } else if (rep.urgencia === 'MEDIA') {
-          urgenciaClass = 'media';
-          urgenciaLabel = '🟡 MÉDIA';
-        }
-
-        let statusLabel = '⏳ Pendente';
-        if (rep.status === 'EM_ANDAMENTO') statusLabel = '🔨 Em Andamento';
-        if (rep.status === 'CONCLUIDO') statusLabel = '✅ Concluído';
-
-        return `
-          <div class="reparo-simples ${urgenciaClass}">
-            <div class="reparo-linha">
-              <strong>${rep.descricao}</strong>
-              <span class="badge ${rep.urgencia.toLowerCase()}">${urgenciaLabel}</span>
-            </div>
-            <div class="reparo-linha">
-              <span class="reparo-label">Status:</span> ${statusLabel}
-            </div>
-            <div class="reparo-linha">
-              <span class="reparo-label">Responsável:</span> ${rep.responsavel}
-            </div>
-            <div class="reparo-linha">
-              <span class="reparo-label">Vence:</span> ${formatarDataCompleta(rep.dataLimite)}
-            </div>
-            <div style="margin-top: 8px;">
-              ${rep.status !== 'CONCLUIDO' 
-                ? `<button onclick="marcarComoConcluido('${contratoId}', '${rep._id}')" style="font-size: 11px; padding: 4px 8px; background-color: #27ae60; margin-right: 5px;">✅ Concluir</button>` 
-                : ''}
-              <button onclick="deletarReparo('${contratoId}', '${rep._id}')" style="font-size: 11px; padding: 4px 8px; background-color: #e74c3c;">🗑️</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      document.getElementById('listaReparosModal').innerHTML = html;
+      if (!c) return;
+      contratoEmExecucao = contratoId;
+      renderizarModalExecucao();
       document.getElementById('modalReparos').classList.add('show');
     }
 
     function fecharModalReparos() {
       document.getElementById('modalReparos').classList.remove('show');
+      contratoEmExecucao = null;
     }
 
-    function marcarComoConcluido(contratoId, reparoId) {
-      atualizarSyncStatus('syncing');
+    function renderizarModalExecucao() {
+      const c = contratos.find(x => x._id === contratoEmExecucao);
+      if (!c) return;
+      const e = escaparHTML;
+      const pastaComp = c.pastaComprovantes && c.pastaComprovantes.url;
+      document.getElementById('execCabecalho').innerHTML = `
+        <strong>${e(c.contrato)} · ${e(c.locatario || '')}</strong><br>${e(c.endereco || '-')}
+        ${pastaComp ? `<br><a href="${e(pastaComp)}" target="_blank" rel="noopener">📁 Comprovantes de pagamento no Google Drive</a>`
+          : (c.pastaDrive && c.pastaDrive.url ? `<br><a href="${e(c.pastaDrive.url)}" target="_blank" rel="noopener">📁 Pasta do imóvel no Google Drive</a>` : '')}`;
+      document.getElementById('exec-modo').value = c.modoReparo === 'imobiliaria' ? 'imobiliaria' : 'orcamentos';
+      document.getElementById('exec-custo').value = c.custoReparo || '';
+      const fase = faseReparoAtual(c);
+      document.getElementById('execBtnConcluir').style.display = fase === 'execucao' || reparosPendentes(c).length ? '' : 'none';
+      document.getElementById('execBtnOrc').style.display = c.modoReparo === 'imobiliaria' ? 'none' : '';
 
-      fetch(`${API_URL}/repairs/${contratoId}/${reparoId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'CONCLUIDO' })
-      })
-      .then(r => r.json())
-      .then(data => {
-        if (data.sucesso) {
-          mostrarToast('✅ Reparo marcado como concluído!');
-          carregarDados();
-          abrirModalReparos(contratoId);
-        } else {
-          mostrarToast('❌ Erro ao atualizar reparo!', true);
-          atualizarSyncStatus('error');
-        }
-      })
-      .catch(erro => {
-        console.error('Erro:', erro);
-        mostrarToast('❌ Erro ao atualizar!', true);
-        atualizarSyncStatus('error');
-      });
+      const pg = totaisPagamento(c);
+      document.getElementById('execTotais').innerHTML = (c.reparos || []).length
+        ? `💳 Pago aos prestadores: <b>${formatarMoeda(pg.pago)}</b>${pg.previsto ? ` de ${formatarMoeda(pg.previsto)} (valor dos serviços)` : ''}${pg.previsto && pg.pago < pg.previsto ? ` · falta ${formatarMoeda(pg.previsto - pg.pago)}` : ''}`
+        : '';
+
+      const reparos = [...(c.reparos || [])].sort((a, b) => (a.status === 'CONCLUIDO') - (b.status === 'CONCLUIDO'));
+      document.getElementById('listaReparosModal').innerHTML = reparos.length ? reparos.map(r => cartaoExecucao(c, r)).join('')
+        : '<div class="orc-vazio">Nenhum reparo registrado. Clique em “➕ Novo reparo”.</div>';
     }
 
-    function deletarReparo(contratoId, reparoId) {
-      if (!confirm('Tem certeza que deseja deletar este reparo?')) return;
+    function cartaoExecucao(c, r) {
+      const e = escaparHTML;
+      const id = r._id;
+      const feito = r.status === 'CONCLUIDO';
+      const atrasado = reparoAtrasado(r);
+      const duracao = r.dataInicio && feito && r.dataConclusao ? diasEntreDatas(r.dataInicio, r.dataConclusao) : null;
+      const situacao = feito ? `✅ Concluído${duracao !== null ? ` em ${duracao} dia(s)` : ''}`
+        : (r.dataInicio ? `🔨 Em execução há ${Math.max(0, calcularDiasDesde(isoDia(r.dataInicio)) || 0)} dia(s)${atrasado ? ' · <b class="exec-atraso">previsão vencida</b>' : ''}` : '⏳ Aguardando início');
+      const urg = { URGENTE: '🔴 Urgente', MEDIA: '🟡 Média', PEQUENA: '🟢 Pequena' }[r.urgencia] || '';
+      const pagos = (r.pagamentos || []).slice().sort((a, b) => String(a.data).localeCompare(String(b.data)));
+      const pago = totalPagoReparo(r);
+      return `<div class="exec-reparo ${feito ? 'feito' : ''} ${atrasado ? 'atrasado' : ''}">
+        <div class="exec-topo"><strong>${e(r.descricao || 'Reparo')}</strong><span>${urg}</span></div>
+        <div class="exec-situacao">${situacao}</div>
+        <div class="exec-grade">
+          <label>👷 Prestador<input type="text" id="ex-prest-${id}" value="${e(r.prestadorNome || '')}" maxlength="120"></label>
+          <label>💰 Valor do serviço<input type="number" step="0.01" min="0" id="ex-valor-${id}" value="${r.valorServico || ''}"></label>
+          <label>▶️ Início<input type="date" id="ex-ini-${id}" value="${isoDia(r.dataInicio)}"></label>
+          <label>📅 Previsão de término<input type="date" id="ex-prev-${id}" value="${isoDia(r.dataLimite)}"></label>
+          <label>🏁 Fim<input type="date" id="ex-fim-${id}" value="${feito ? isoDia(r.dataConclusao) : ''}"></label>
+        </div>
+        <div class="exec-acoes">
+          <button type="button" onclick="salvarExecucao('${id}')">💾 Salvar datas</button>
+          ${feito ? `<button type="button" class="leve" onclick="reabrirReparo('${id}')">↩️ Reabrir</button>`
+            : `<button type="button" class="verde" onclick="concluirUmReparo('${id}')">✅ Concluir hoje</button>`}
+          <button type="button" class="perigo" onclick="deletarReparo('${c._id}', '${id}')">🗑️</button>
+        </div>
+        <div class="exec-pag-titulo">💳 Pagamentos ao prestador${pago ? ` · total ${formatarMoeda(pago)}` : ''}${r.valorServico ? ` de ${formatarMoeda(r.valorServico)}` : ''}</div>
+        <div class="exec-pagamentos">${pagos.length ? pagos.map(p => `
+          <div class="exec-pag">
+            <span>${formatarDataCompleta(isoDia(p.data))}</span>
+            <b>${formatarMoeda(p.valor)}</b>
+            <span>${e(FORMAS_PAGAMENTO[p.forma] || '')}${p.observacao ? ` · ${e(p.observacao)}` : ''}</span>
+            ${p.arquivoUrl ? `<a href="${e(p.arquivoUrl)}" target="_blank" rel="noopener">📄 Comprovante</a>`
+              : (driveAtivo ? `<label class="orc-botao-arquivo">⬆️ Comprovante<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onchange="anexarComprovante('${id}', '${p._id}', this)"></label>` : '<span class="sub">sem comprovante</span>')}
+            <button type="button" class="tarefa-excluir" title="Excluir pagamento" onclick="excluirPagamento('${id}', '${p._id}')">🗑</button>
+          </div>`).join('') : '<div class="sub">Nenhum pagamento lançado.</div>'}</div>
+        <div class="exec-novo-pag">
+          <input type="date" id="pg-data-${id}" value="${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())}" title="Data do pagamento">
+          <input type="number" step="0.01" min="0" id="pg-valor-${id}" placeholder="Valor R$">
+          <select id="pg-forma-${id}">${Object.entries(FORMAS_PAGAMENTO).map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>
+          ${driveAtivo ? `<input type="file" id="pg-arq-${id}" accept=".pdf,.jpg,.jpeg,.png,.webp" title="Comprovante (vai para o Google Drive)">`
+            : `<input type="url" id="pg-link-${id}" placeholder="Link do comprovante (opcional)">`}
+          <input type="text" id="pg-obs-${id}" maxlength="300" placeholder="Observação (ex.: sinal 50%)">
+          <button type="button" onclick="lancarPagamento('${id}')">➕ Lançar pagamento</button>
+        </div>
+      </div>`;
+    }
 
+    // Chamadas à API: atualizam o contrato na memória e redesenham a janela
+    async function chamarApiExecucao(metodo, url, corpo) {
       atualizarSyncStatus('syncing');
+      const resp = await fetch(`${API_URL}${url}`, { method: metodo, headers: { 'Content-Type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined });
+      const data = await resp.json().catch(() => ({}));
+      if (!data.sucesso) throw new Error(data.erro || 'Erro ao salvar');
+      atualizarContratoLocal(data.contrato);
+      atualizarSyncStatus('synced');
+      return data;
+    }
+    function depoisDaExecucao(mensagem) {
+      if (mensagem) mostrarToast(mensagem);
+      if (contratoEmExecucao) renderizarModalExecucao();
+      atualizarDashboard();
+      atualizarProximasAcoes();
+      filtrarDados();
+    }
+    function falhaExecucao(erro) {
+      console.error('❌ Execução:', erro);
+      mostrarToast(`❌ ${erro.message}`, true);
+      atualizarSyncStatus('error');
+    }
 
-      fetch(`${API_URL}/repairs/${contratoId}/${reparoId}`, {
-        method: 'DELETE'
-      })
-      .then(r => r.json())
-      .then(data => {
-        if (data.sucesso) {
-          mostrarToast('✅ Reparo deletado!');
-          carregarDados();
-          abrirModalReparos(contratoId);
-        } else {
-          mostrarToast('❌ Erro ao deletar reparo!', true);
-          atualizarSyncStatus('error');
-        }
-      })
-      .catch(erro => {
-        console.error('Erro:', erro);
-        mostrarToast('❌ Erro ao deletar!', true);
-        atualizarSyncStatus('error');
-      });
+    async function salvarModoReparo() {
+      const id = contratoEmExecucao;
+      const modo = document.getElementById('exec-modo').value;
+      const c = contratos.find(x => x._id === id);
+      const campos = { modoReparo: modo, custoReparo: document.getElementById('exec-custo').value };
+      // Voltar para orçamentos com a execução ainda não iniciada: reabre a fase de orçamentos
+      if (c && modo === 'orcamentos' && c.modoReparo === 'imobiliaria' && !reparosPendentes(c).some(r => r.dataInicio)) campos.faseReparo = 'orcamentos';
+      try {
+        await chamarApiExecucao('PUT', `/contracts/${id}`, campos);
+        depoisDaExecucao(modo === 'imobiliaria' ? '🏢 Reparo pela imobiliária' : '💾 Salvo');
+      } catch (erro) { falhaExecucao(erro); renderizarModalExecucao(); }
+    }
+
+    // Botão do modal de orçamentos: pula os orçamentos e vai para a execução
+    async function usarReparoImobiliaria(id) {
+      const c = contratos.find(x => x._id === id);
+      if (!c || !confirm(`O reparo de ${c.contrato} será feito pela imobiliária, sem orçamentos para seguradora/garantidora?\n\nO cartão vai direto para "Em reparo".`)) return;
+      try {
+        await chamarApiExecucao('PUT', `/contracts/${id}`, { modoReparo: 'imobiliaria', faseReparo: 'execucao' });
+        fecharModalOrcamentos();
+        mostrarToast(`🏢 ${c.contrato}: reparo pela imobiliária`);
+        carregarDados();
+        setTimeout(() => abrirModalReparos(id), 600);
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function salvarExecucao(rid) {
+      const ini = dataDoCampo(`ex-ini-${rid}`), fim = dataDoCampo(`ex-fim-${rid}`);
+      if (ini && fim && fim < ini) { mostrarToast('❌ O fim não pode ser antes do início', true); return; }
+      try {
+        await chamarApiExecucao('PUT', `/repairs/${contratoEmExecucao}/${rid}`, {
+          prestadorNome: document.getElementById(`ex-prest-${rid}`).value,
+          valorServico: document.getElementById(`ex-valor-${rid}`).value,
+          dataInicio: ini, previsaoTermino: dataDoCampo(`ex-prev-${rid}`), dataFim: fim
+        });
+        depoisDaExecucao(fim ? '✅ Reparo concluído' : '💾 Datas salvas');
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function concluirUmReparo(rid) {
+      const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+      try {
+        await chamarApiExecucao('PUT', `/repairs/${contratoEmExecucao}/${rid}`, { status: 'CONCLUIDO', dataFim: `${hoje}T00:00:00.000Z` });
+        depoisDaExecucao('✅ Reparo concluído');
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function reabrirReparo(rid) {
+      try {
+        await chamarApiExecucao('PUT', `/repairs/${contratoEmExecucao}/${rid}`, { dataFim: null });
+        depoisDaExecucao('↩️ Reparo reaberto');
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    function concluirTudoDaExecucao() {
+      const id = contratoEmExecucao;
+      fecharModalReparos();
+      concluirReparo(id);
+    }
+
+    function novoReparoDaExecucao() {
+      voltarParaExecucao = contratoEmExecucao;
+      const id = contratoEmExecucao;
+      fecharModalReparos();
+      abrirModalReparo(id);
+    }
+
+    async function lancarPagamento(rid) {
+      const valor = Number(document.getElementById(`pg-valor-${rid}`).value);
+      const data = dataDoCampo(`pg-data-${rid}`);
+      if (!(valor > 0)) { mostrarToast('❌ Informe o valor pago', true); return; }
+      if (!data) { mostrarToast('❌ Informe a data do pagamento', true); return; }
+      const arqEl = document.getElementById(`pg-arq-${rid}`);
+      const arquivo = arqEl && arqEl.files[0];
+      if (arquivo && arquivo.size > TAMANHO_MAXIMO_ARQUIVO) { mostrarToast('❌ Arquivo maior que 10 MB', true); return; }
+      const linkEl = document.getElementById(`pg-link-${rid}`);
+      const id = contratoEmExecucao;
+      try {
+        const r = await chamarApiExecucao('POST', `/repairs/${id}/${rid}/pagamentos`, {
+          data, valor, forma: document.getElementById(`pg-forma-${rid}`).value,
+          observacao: document.getElementById(`pg-obs-${rid}`).value, arquivoUrl: linkEl ? linkEl.value.trim() : ''
+        });
+        if (arquivo) await enviarComprovante(id, rid, r.pagamento._id, arquivo);
+        depoisDaExecucao(arquivo ? '💳 Pagamento lançado e comprovante salvo no Google Drive' : '💳 Pagamento lançado');
+      } catch (erro) { falhaExecucao(erro); renderizarModalExecucao(); }
+    }
+
+    async function enviarComprovante(id, rid, pid, arquivo) {
+      mostrarToast('⬆️ Enviando comprovante ao Google Drive...');
+      const base64 = await lerArquivoBase64(arquivo);
+      return chamarApiExecucao('POST', `/repairs/${id}/${rid}/pagamentos/${pid}/arquivo`, { nome: arquivo.name, tipo: arquivo.type || 'application/pdf', base64 });
+    }
+
+    async function anexarComprovante(rid, pid, input) {
+      const arquivo = input.files[0];
+      if (!arquivo) return;
+      if (arquivo.size > TAMANHO_MAXIMO_ARQUIVO) { mostrarToast('❌ Arquivo maior que 10 MB', true); return; }
+      try {
+        await enviarComprovante(contratoEmExecucao, rid, pid, arquivo);
+        depoisDaExecucao('📄 Comprovante salvo no Google Drive');
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function excluirPagamento(rid, pid) {
+      if (!confirm('Excluir este pagamento? (o comprovante no Google Drive não é apagado)')) return;
+      try {
+        await chamarApiExecucao('DELETE', `/repairs/${contratoEmExecucao}/${rid}/pagamentos/${pid}`);
+        depoisDaExecucao('🗑️ Pagamento excluído');
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function deletarReparo(contratoId, reparoId) {
+      if (!confirm('Tem certeza que deseja excluir este reparo (e os pagamentos lançados nele)?')) return;
+      try {
+        await chamarApiExecucao('DELETE', `/repairs/${contratoId}/${reparoId}`);
+        depoisDaExecucao('🗑️ Reparo excluído');
+        carregarDados();
+      } catch (erro) { falhaExecucao(erro); }
     }
 
     function gerarRelatorioPDF() {
