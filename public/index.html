@@ -771,7 +771,7 @@
     .dash-chip { background: #fff; border: 1px solid #e3e8ef; border-radius: 16px; padding: 5px 12px; font-size: 12px; color: #555; cursor: pointer; }
     .dash-chip b { color: var(--dark); font-size: 14px; margin-left: 3px; }
     .dash-chip:hover { border-color: var(--primary); }
-    .funil { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+    .funil { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 6px; }
     .funil-etapa { position: relative; background: #fff; border: 1px solid #e3e8ef; border-top: 4px solid var(--cor); border-radius: 6px; padding: 10px 8px; text-align: center; cursor: pointer; transition: transform .15s, box-shadow .15s; }
     .funil-etapa:hover { transform: translateY(-2px); box-shadow: 0 3px 10px rgba(0,0,0,.08); }
     .funil-etapa .n { font-size: 26px; font-weight: bold; color: var(--cor); line-height: 1.1; }
@@ -1108,6 +1108,36 @@
     .orc-item-acoes button, .orc-botao-arquivo { font-size: 11px; padding: 4px 8px; }
     .orc-botao-arquivo { background: var(--primary); color: #fff; border-radius: 5px; cursor: pointer; font-weight: bold; }
     .orc-botao-arquivo input { display: none; }
+    /* V49: pacote para a garantidora */
+    .pacote-progresso { border: 1px solid #e3e8ef; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; background: #fbfcfe; }
+    .pp-titulo { font-weight: bold; font-size: 14px; margin-bottom: 6px; }
+    .pp-itens { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pp-item { font-size: 12px; padding: 3px 8px; border-radius: 12px; border: 1px solid; }
+    .pp-item.ok { background: #e9f7ef; color: #1e8449; border-color: #a9dfbf; }
+    .pp-item.falta { background: #fdedec; color: #c0392b; border-color: #f5b7b1; }
+    .pp-avisos { margin-top: 8px; font-size: 12px; color: #9a5b00; }
+    .pp-atraso { color: #c0392b; font-weight: bold; }
+    .passo-n { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 12px; }
+    .docs-lista { display: flex; flex-direction: column; gap: 6px; }
+    .doc-linha { display: grid; grid-template-columns: 230px 1fr auto; gap: 8px; align-items: center; border: 1px solid #e3e8ef; border-left: 4px solid #bdc3c7; border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+    .doc-linha.ok { border-left-color: #27ae60; }
+    .doc-linha.falta { border-left-color: #e74c3c; background: #fff8f8; }
+    .doc-linha .sub { color: #95a5a6; font-size: 11px; }
+    .doc-arquivos { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: #555; }
+    .doc-arq { display: inline-flex; align-items: center; gap: 2px; background: #f4f6f8; border-radius: 4px; padding: 1px 4px; }
+    .pacote-status { font-size: 13px; margin-bottom: 8px; line-height: 1.5; }
+    .pacote-status .sub { color: #7f8c8d; font-size: 12px; }
+    .env-campo { width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 13px; margin-bottom: 8px; font-family: inherit; }
+    .orc-modelo { margin-bottom: 8px; font-size: 13px; }
+    .orc-modelo summary { cursor: pointer; color: var(--primary); margin-bottom: 6px; }
+    .orc-adm summary { cursor: pointer; }
+    .orc-item.incompleto { border-left: 4px solid #e74c3c; }
+    #btnEnviarPacote:disabled { opacity: .5; cursor: not-allowed; }
+    body.dark-mode .pacote-progresso, body.dark-mode .doc-linha { background: #333; border-color: #4a4a4a; }
+    body.dark-mode .doc-linha.falta { background: #3a2626; }
+    body.dark-mode .doc-arq { background: #2a2a2a; }
+    body.dark-mode .doc-arquivos { color: #ccc; }
+    @media (max-width: 700px) { .doc-linha { grid-template-columns: 1fr; } }
     /* V48: reparos e execução */
     .exec-modo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .exec-totais { font-size: 13px; margin: 2px 0 10px; color: #2c3e50; }
@@ -1311,7 +1341,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V48.1 🛠️ Execução e pagamentos</div>
+    <div class="version-badge">V49 📦 Pacote para a garantidora</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -2062,18 +2092,19 @@
     </div>
   </div>
 
-  <!-- MODAL: ORÇAMENTOS E ENCAMINHAMENTO (V36) -->
+  <!-- MODAL: ORÇAMENTOS E PACOTE PARA A GARANTIDORA (V36 → V49) -->
   <div id="modalOrcamentos" class="modal">
     <div class="modal-content modal-largo">
-      <div class="modal-header">💰 Orçamentos e encaminhamento</div>
+      <div class="modal-header">📦 Orçamentos para a garantidora / seguradora</div>
       <div id="orcCabecalho" class="rescisao-cabecalho"></div>
+      <div id="pacoteProgresso" class="pacote-progresso"></div>
 
-      <!-- Garantia -->
-      <div class="orc-secao">
-        <div class="orc-secao-titulo">🛡️ Garantia da locação</div>
+      <!-- Passo 1: dados -->
+      <div class="orc-secao" id="passoDados">
+        <div class="orc-secao-titulo"><span class="passo-n">1</span> Para quem vai o pacote <span id="passoDadosOk"></span></div>
         <div class="orc-linha">
-          <select id="orc-garantia-tipo" onchange="preencherSugestoesEmpresa('listaEmpresasGarantia', this.value)">
-            <option value="">Não informada</option>
+          <select id="orc-garantia-tipo" title="Garantia da locação" onchange="sugerirDestinoPelaGarantia()">
+            <option value="">Garantia: não informada</option>
             <option value="seguro-fianca">Seguro-fiança</option>
             <option value="garantidora">Garantidora</option>
             <option value="caucao">Caução</option>
@@ -2081,75 +2112,102 @@
             <option value="titulo">Título de capitalização</option>
             <option value="sem-garantia">Sem garantia</option>
           </select>
-          <input type="text" id="orc-garantia-empresa" list="listaEmpresasGarantia" placeholder="Empresa (ex.: Porto Seguro, Loft)">
-          <datalist id="listaEmpresasGarantia"></datalist>
-          <button type="button" onclick="salvarGarantia()">💾 Salvar</button>
+          <select id="enc-destino" title="Para quem enviar" onchange="preencherSugestoesEmpresa('listaEmpresasEncaminhamento', this.value)">
+            <option value="">Enviar para…</option>
+            <option value="seguradora">Seguradora</option>
+            <option value="garantidora">Garantidora</option>
+            <option value="proprietario">Proprietário</option>
+            <option value="juridico">Jurídico</option>
+          </select>
         </div>
+        <div class="orc-linha">
+          <input type="text" id="enc-empresa" list="listaEmpresasEncaminhamento" placeholder="Empresa (ex.: Porto Seguro, Loft) ou nome">
+          <datalist id="listaEmpresasEncaminhamento"></datalist>
+          <input type="text" id="enc-numero" maxlength="80" placeholder="Nº do contrato / apólice na garantidora">
+          <input type="email" id="enc-email" list="listaEmailsEmpresa" placeholder="E-mail para envio (sinistro / indenização)">
+          <datalist id="listaEmailsEmpresa"></datalist>
+        </div>
+        <button type="button" onclick="salvarDadosPacote()">💾 Salvar dados</button>
       </div>
 
-      <!-- Modelo -->
+      <!-- Passo 2: orçamentos -->
       <div class="orc-secao">
-        <div class="orc-secao-titulo">📝 Modelo para o prestador</div>
-        <label for="orc-servicos" class="orc-rotulo">Serviços a orçar (um por linha)</label>
-        <textarea id="orc-servicos" rows="3" placeholder="Ex.: Pintura completa da sala e dos quartos&#10;Troca da torneira da cozinha"></textarea>
-        <button type="button" onclick="gerarModeloOrcamento()">📝 Gerar modelo de orçamento (Word)</button>
-        <div class="orc-dica">O prestador passa o modelo para o papel timbrado dele, preenche os valores e assina.</div>
-      </div>
-
-      <!-- Orçamentos -->
-      <div class="orc-secao">
-        <div class="orc-secao-titulo">💰 Orçamentos recebidos <span id="orcResumo"></span></div>
+        <div class="orc-secao-titulo"><span class="passo-n">2</span> Dois orçamentos (com valor e arquivo) <span id="orcResumo"></span></div>
+        <details class="orc-modelo">
+          <summary>📝 Modelo de orçamento para o prestador (Word)</summary>
+          <label for="orc-servicos" class="orc-rotulo">Serviços a orçar (um por linha) — os dois prestadores orçam os mesmos itens</label>
+          <textarea id="orc-servicos" rows="3" placeholder="Ex.: Pintura completa da sala e dos quartos&#10;Troca da torneira da cozinha"></textarea>
+          <button type="button" onclick="gerarModeloOrcamento()">📝 Gerar modelo de orçamento (Word)</button>
+        </details>
         <div id="orcLista"></div>
         <form class="orc-form" onsubmit="adicionarOrcamento(event)">
           <div class="orc-linha">
             <input type="text" id="orc-prestador" placeholder="Prestador *" required>
             <input type="text" id="orc-telefone" placeholder="Telefone">
-            <input type="number" id="orc-valor" placeholder="Valor (R$)" min="0" step="0.01">
+            <input type="number" id="orc-valor" placeholder="Valor total (R$) *" min="0" step="0.01">
             <input type="date" id="orc-validade" title="Validade do orçamento">
           </div>
-          <input type="text" id="orc-descricao" placeholder="O que o orçamento inclui">
-          <div id="orc-novo-arquivo-campo"><label class="orc-rotulo">Arquivo assinado (PDF ou foto) — vai para o Google Drive</label><input type="file" id="orc-arquivo" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"></div>
+          <input type="text" id="orc-descricao" placeholder="O que o orçamento inclui (itens principais)">
+          <div id="orc-novo-arquivo-campo"><label class="orc-rotulo">Orçamento assinado (PDF ou foto) — vai para o Google Drive *</label><input type="file" id="orc-arquivo" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"></div>
           <div id="orc-novo-link-campo"><input type="url" id="orc-link" placeholder="Link do arquivo (ex.: compartilhamento do Google Drive)"></div>
           <button type="submit" class="btn-success">➕ Adicionar orçamento</button>
           <div class="orc-dica" id="orcDicaDrive"></div>
         </form>
       </div>
 
-      <!-- Encaminhamento -->
+      <!-- Passo 3: documentos -->
       <div class="orc-secao">
-        <div class="orc-secao-titulo">📨 Encaminhamento dos orçamentos</div>
+        <div class="orc-secao-titulo"><span class="passo-n">3</span> Documentos <span id="docsResumo"></span></div>
+        <div id="docsLista" class="docs-lista"></div>
+      </div>
+
+      <!-- Passo 4: pacote e envio -->
+      <div class="orc-secao" id="passoEnvio">
+        <div class="orc-secao-titulo"><span class="passo-n">4</span> Gerar o pacote e enviar</div>
+        <div id="pacoteStatus" class="pacote-status"></div>
         <div class="orc-linha">
-          <select id="enc-destino" onchange="preencherSugestoesEmpresa('listaEmpresasEncaminhamento', this.value)">
-            <option value="">Para quem?</option>
-            <option value="seguradora">Seguradora</option>
-            <option value="garantidora">Garantidora</option>
-            <option value="juridico">Jurídico</option>
-            <option value="proprietario">Proprietário</option>
-          </select>
-          <input type="text" id="enc-empresa" list="listaEmpresasEncaminhamento" placeholder="Empresa / nome">
-          <datalist id="listaEmpresasEncaminhamento"></datalist>
-          <input type="date" id="enc-enviado" title="Data de envio">
+          <button type="button" class="btn-primary" id="btnGerarPacote" onclick="gerarPacote()">📦 Gerar pacote (PDF único)</button>
+        </div>
+        <div id="envioEmailBloco">
+          <label class="orc-rotulo" for="env-para">Para</label>
+          <div class="orc-linha">
+            <input type="text" id="env-para" placeholder="e-mail da garantidora / seguradora">
+            <input type="text" id="env-cc" placeholder="Cc (opcional)">
+          </div>
+          <label class="orc-rotulo" for="env-assunto">Assunto</label>
+          <input type="text" id="env-assunto" class="env-campo">
+          <label class="orc-rotulo" for="env-texto">Texto do e-mail</label>
+          <textarea id="env-texto" rows="9" class="env-campo"></textarea>
+          <div class="orc-linha">
+            <button type="button" class="btn-primary" id="btnEnviarPacote" onclick="enviarPacoteEmail()">📨 Enviar por e-mail com o pacote</button>
+            <button type="button" onclick="copiarTextoEnvio()">📋 Copiar texto</button>
+            <button type="button" class="btn-secondary" onclick="registrarEnvioManual()">✔ Já enviei pelo site / portal</button>
+          </div>
+          <div class="orc-dica">O e-mail sai de imobiliariaintegrativa@gmail.com com o pacote em anexo; você recebe uma cópia e as respostas vão para o seu e-mail.</div>
+        </div>
+      </div>
+
+      <!-- Passo 5: resposta -->
+      <div class="orc-secao" id="passoResposta">
+        <div class="orc-secao-titulo"><span class="passo-n">5</span> Resposta da garantidora / seguradora</div>
+        <div id="respostaStatus" class="pacote-status"></div>
+        <div class="orc-linha">
+          <button type="button" class="btn-success" onclick="registrarResposta('aprovado')">✔ Aprovado</button>
+          <button type="button" style="background:#e74c3c" onclick="registrarResposta('negado')">✘ Negado</button>
+          <button type="button" onclick="registrarResposta('pago')">💰 Pago / indenizado</button>
         </div>
         <div class="orc-linha">
-          <select id="enc-situacao">
-            <option value="">Situação</option>
-            <option value="aguardando">⏳ Aguardando resposta</option>
-            <option value="aprovado">✔ Aprovado</option>
-            <option value="negado">✘ Negado</option>
-            <option value="pago">✔ Pago</option>
-          </select>
-          <input type="number" id="enc-valor" placeholder="Valor aprovado (R$)" min="0" step="0.01">
-          <input type="text" id="enc-obs" placeholder="Observações (protocolo, contato...)">
-          <button type="button" onclick="salvarEncaminhamento()">💾 Salvar</button>
+          <input type="text" id="enc-obs" placeholder="Observações (protocolo do sinistro, contato…)">
+          <button type="button" onclick="salvarObservacaoEnvio()">💾 Salvar</button>
         </div>
       </div>
 
       <!-- Administrativo -->
-      <div class="orc-secao">
-        <div class="orc-secao-titulo">📤 Administrativo (rescisão)</div>
+      <details class="orc-secao orc-adm">
+        <summary class="orc-secao-titulo">📤 Administrativo (rescisão)</summary>
         <div id="admStatus" class="orc-dica"></div>
         <button type="button" id="btnEnviarAdm" onclick="enviarAoAdministrativo()">📤 Enviar orçamentos ao administrativo</button>
-      </div>
+      </details>
 
       <div class="modal-buttons">
         <button type="button" class="btn-primary" id="btnFaseReparo">🛠️ Iniciar reparo</button>
@@ -3167,6 +3225,8 @@
       { chave: 'semlaudo', titulo: 'Vistoria com reparos e laudo não enviado', abrir: 'chaves', regra: c => { const s = situacaoChaves(c); return s.etapa === 'laudo' && !c.laudoEnviadoEm; } },
       { chave: 'aviso', titulo: `Aviso prévio vencido (${AVISO_PREVIO_DASH} dias) sem chaves`, abrir: 'editar', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > AVISO_PREVIO_DASH },
       { chave: 'vistoria', titulo: 'Comunicados há 7+ dias sem vistoria agendada', abrir: 'editar', regra: c => c.finalizado !== 'sim' && c.statusChaves !== 'recebidas' && !c.agendamentoVistoria && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) >= 7 },
+      // V49: pacote para a garantidora em montagem há mais de 5 dias
+      { chave: 'montar', abrir: 'orcamentos', get titulo() { return `Orçamentos para a garantidora em montagem há mais de ${PRAZO_MONTAR_ORCAMENTOS} dias`; }, regra: c => faseReparoAtual(c) === 'orcamentos' && (diasMontandoOrcamentos(c) ?? 0) > PRAZO_MONTAR_ORCAMENTOS },
       { chave: 'resposta', titulo: 'Seguradora/garantidora sem resposta há 7+ dias', abrir: 'orcamentos', regra: c => { const e = c.encaminhamento || {}; return faseReparoAtual(c) === 'orcamentos' && e.situacao === 'aguardando' && e.enviadoEm && calcularDiasDesde(e.enviadoEm) >= 7; } },
       { chave: 'orcamentos', nivel: 'medio', abrir: 'orcamentos', get titulo() { return `Orçamentos incompletos (menos de ${MINIMO_ORCAMENTOS})`; }, regra: c => faseReparoAtual(c) === 'orcamentos' && (c.orcamentos || []).length < MINIMO_ORCAMENTOS },
       { chave: 'rescisao', titulo: `Rescisão com prazo vencido (${PRAZO_RESCISAO_DIAS} dias para o termo)`, abrir: 'rescisao', regra: c => { const i = infoRescisao(c); return i.pendente && i.dias !== null && i.dias > PRAZO_RESCISAO_DIAS; } },
@@ -3276,7 +3336,7 @@
         <span class="dash-chip" onclick="filtrarPor('despejo')">⚖️ Despejos <b>${despejos}</b></span>
         <span class="dash-chip" onclick="filtrarPor('encerrados')">🏁 Encerrados <b>${porEtapa[COL.ENCERRADO]}</b></span>
         <span class="dash-chip" onclick="filtrarPor('todos')">📋 Total <b>${base.length}</b></span>`;
-      document.getElementById('dashFunil').innerHTML = COLUNAS_QUADRO.slice(0, COL.ENCERRADO).map((col, i) => `
+      document.getElementById('dashFunil').innerHTML = COLUNAS_QUADRO.slice(0, COL.ENCERRADO).map((col, i) => col.ocultarVazia && !porEtapa[i] ? '' : `
         <div class="funil-etapa ${porEtapa[i] ? '' : 'zero'}" style="--cor:${col.cor}" onclick="filtrarPor('estagio:${i}')" title="Ver contratos em: ${e(col.titulo)}">
           <div class="n">${porEtapa[i]}</div>
           <div class="t">${e(col.titulo)}</div>
@@ -4492,7 +4552,8 @@ ${htmlTermo(t, false)}
     // V36: a antiga coluna "Reparos" virou duas: "Orçamentos" e "Em reparo"
     // V41: novas colunas "Em vistoria" (chaves com o vistoriador) e "Reparos pelo locatário" (laudo / chaves com o locatário)
     // V47: nova coluna inicial "Ação de despejo"
-    const COL = { DESPEJO: 0, COMUNICAR: 1, VISTORIA: 2, CHAVES: 3, EM_VISTORIA: 4, REPARO_LOCATARIO: 5, ORCAMENTOS: 6, REPARO: 7, PRONTO: 8, RESCISAO: 9, ENCERRADO: 10 };
+    // V49: "Orçamentos" virou "Montar orçamentos" + "Aguardando garantidora"; "Pronto para finalizar" só aparece se tiver cartão
+    const COL = { DESPEJO: 0, COMUNICAR: 1, VISTORIA: 2, CHAVES: 3, EM_VISTORIA: 4, REPARO_LOCATARIO: 5, ORCAMENTOS: 6, GARANTIDORA: 7, REPARO: 8, PRONTO: 9, RESCISAO: 10, ENCERRADO: 11 };
     const COLUNAS_QUADRO = [
       { titulo: '⚖️ Ação de despejo', cor: '#7b241c' },
       { titulo: '📨 Comunicar inquilino', cor: '#95a5a6' },
@@ -4500,9 +4561,10 @@ ${htmlTermo(t, false)}
       { titulo: '🔑 Aguardando chaves', cor: '#f39c12' },
       { titulo: '🔍 Em vistoria', cor: '#2980b9' },
       { titulo: '🧰 Reparos pelo locatário', cor: '#e67e22' },
-      { titulo: '💰 Orçamentos', cor: '#d35400' },
+      { titulo: '💰 Montar orçamentos', cor: '#d35400' },
+      { titulo: '📨 Aguardando garantidora', cor: '#b9770e' },
       { titulo: '🛠️ Em reparo pela imobiliária', cor: '#e74c3c' }, // V48.1
-      { titulo: '✅ Pronto para finalizar', cor: '#27ae60' },
+      { titulo: '✅ Liberado · finalizar', cor: '#27ae60', ocultarVazia: true },
       { titulo: '📤 Rescisão (Administrativo)', cor: '#8e44ad' },
       { titulo: '🏁 Encerrados', cor: '#2c5aa0' }
     ];
@@ -4525,14 +4587,22 @@ ${htmlTermo(t, false)}
       return faseReparoAtual(c) !== null;
     }
 
+    // V49: pacote já enviado e aguardando a resposta da garantidora/seguradora
+    function aguardandoGarantidora(c) {
+      const enc = c.encaminhamento || {};
+      return faseReparoAtual(c) === 'orcamentos' && !!enc.enviadoEm && enc.situacao === 'aguardando';
+    }
+
     function rotuloReparos(c) {
       if (faseReparoAtual(c) === 'orcamentos') {
-        const n = (c.orcamentos || []).length;
         const enc = c.encaminhamento || {};
-        if (n < MINIMO_ORCAMENTOS) return `Orçamentos ${n}/${MINIMO_ORCAMENTOS}`;
-        if (enc.situacao === 'aguardando') return `Aguardando resposta${enc.empresa ? ` da ${enc.empresa}` : ''}`;
-        if (enc.situacao === 'negado') return 'Encaminhamento negado · rever';
-        return 'Encaminhar orçamentos';
+        if (aguardandoGarantidora(c)) {
+          const d = Math.max(0, calcularDiasDesde(String(enc.enviadoEm)) || 0);
+          return `Enviado${enc.empresa ? ` à ${enc.empresa}` : ''} há ${d} dia(s)`;
+        }
+        if (enc.situacao === 'negado') return `Negado${enc.motivoNegativa ? `: ${enc.motivoNegativa}` : ''} · rever`;
+        const ck = checklistPacote(c);
+        return ck.pronto ? 'Pacote pronto · enviar' : `Pacote ${ck.feitos}/${ck.total} · falta: ${ck.faltando[0]}`;
       }
       const n = reparosPendentes(c).length;
       return n > 0 ? `${n} reparo(s) em execução` : 'Reparo em execução';
@@ -4549,7 +4619,7 @@ ${htmlTermo(t, false)}
       const sLoc = situacaoChaves(c);
       if (sLoc.etapa === 'reparo-locatario' || sLoc.etapa === 'conferencia') return COL.REPARO_LOCATARIO;
       const fase = faseReparoAtual(c);
-      if (fase === 'orcamentos') return COL.ORCAMENTOS;
+      if (fase === 'orcamentos') return aguardandoGarantidora(c) ? COL.GARANTIDORA : COL.ORCAMENTOS; // V49
       if (fase === 'execucao') return COL.REPARO;
       // V41: controle de chaves
       const s = situacaoChaves(c);
@@ -4580,7 +4650,10 @@ ${htmlTermo(t, false)}
         return { rotulo: '🔑 Chaves', acao: `abrirModalChaves('${id}')` };
       }
       if (estagio === COL.CHAVES) return { rotulo: '🔑 Recebi as chaves', acao: `marcarChavesRecebidas('${id}')` };
-      if (estagio === COL.ORCAMENTOS) return { rotulo: '💰 Orçamentos', acao: `abrirModalOrcamentos('${id}')` };
+      if (estagio === COL.ORCAMENTOS) return checklistPacote(c).pronto
+        ? { rotulo: '📦 Enviar pacote', acao: `abrirModalOrcamentos('${id}')` }
+        : { rotulo: '💰 Montar', acao: `abrirModalOrcamentos('${id}')` };
+      if (estagio === COL.GARANTIDORA) return { rotulo: '📨 Resposta', acao: `abrirModalOrcamentos('${id}')` }; // V49
       if (estagio === COL.REPARO) return { rotulo: '✅ Reparo concluído', acao: `concluirReparo('${id}')` };
       if (estagio === COL.PRONTO) return { rotulo: '✅ Finalizar', acao: `finalizarContrato('${id}')` };
       if (estagio === COL.RESCISAO) return { rotulo: '📋 Rescisão', acao: `abrirModalRescisao('${id}')` };
@@ -4605,6 +4678,13 @@ ${htmlTermo(t, false)}
       const linhas = [];
       const faltam = faseReparoAtual(c) === 'orcamentos' && orcs.length < MINIMO_ORCAMENTOS;
       linhas.push(`<div class="cartao-info ${faltam ? 'alerta' : ''}">💰 ${orcs.length} orçamento(s)${faltam ? ` · faltam ${MINIMO_ORCAMENTOS - orcs.length}` : ''}${escolhido && escolhido.valor ? ` · ${formatarMoeda(escolhido.valor)}` : ''}</div>`);
+      // V49: andamento do pacote e prazo de 5 dias para montar
+      if (faseReparoAtual(c) === 'orcamentos' && !aguardandoGarantidora(c)) {
+        const ck = checklistPacote(c);
+        const dm = diasMontandoOrcamentos(c);
+        linhas.push(`<div class="cartao-info ${ck.pronto ? 'ok' : ''}">📦 Pacote ${ck.feitos}/${ck.total}${ck.pronto ? ' · pronto' : ''}</div>`);
+        if (dm !== null) linhas.push(`<div class="cartao-info ${dm > PRAZO_MONTAR_ORCAMENTOS ? 'alerta' : ''}">⏱️ Montando há ${dm} dia(s) · prazo ${PRAZO_MONTAR_ORCAMENTOS}</div>`);
+      }
       // V48: execução (início / previsão) e pagamentos aos prestadores
       if (faseReparoAtual(c) === 'execucao') {
         const ex = resumoExecucao(c);
@@ -4614,7 +4694,7 @@ ${htmlTermo(t, false)}
       }
       if (enc.destino) {
         const situacao = { aguardando: '⏳ aguardando', aprovado: '✔ aprovado', negado: '✘ negado', pago: '✔ pago' }[enc.situacao] || '';
-        linhas.push(`<div class="cartao-info">📨 ${escaparHTML(enc.empresa || NOMES_DESTINO[enc.destino] || '')}${enc.enviadoEm ? ` · ${formatarData(enc.enviadoEm)}` : ''} ${situacao}</div>`);
+        linhas.push(`<div class="cartao-info ${enc.situacao === 'negado' ? 'alerta' : ''}">📨 ${escaparHTML(enc.empresa || NOMES_DESTINO[enc.destino] || '')}${enc.enviadoEm ? ` · ${formatarData(enc.enviadoEm)}` : ''} ${situacao}</div>`);
       }
       const r = c.rescisao || {};
       if (r.orcamentosEnviadosEm) {
@@ -4653,7 +4733,7 @@ ${htmlTermo(t, false)}
 
     function renderizarCartao(c, estagio) {
       const etapas = calcularEtapas(c);
-      const ehReparo = estagio === COL.ORCAMENTOS || estagio === COL.REPARO;
+      const ehReparo = estagio === COL.ORCAMENTOS || estagio === COL.GARANTIDORA || estagio === COL.REPARO;
       const finalizado = estagio >= COL.RESCISAO;
       const ehChaves = estagio === COL.EM_VISTORIA || estagio === COL.REPARO_LOCATARIO; // V41
       const sc = situacaoChaves(c);
@@ -4724,7 +4804,11 @@ ${htmlTermo(t, false)}
       colunas[COL.RESCISAO].sort((a, b) => (infoRescisao(b).dias ?? -1) - (infoRescisao(a).dias ?? -1));
       colunas[COL.ENCERRADO].sort((a, b) => (dataFimContrato(b) || 0) - (dataFimContrato(a) || 0));
 
+      // V49: colunas que só aparecem quando têm cartão
+      const visiveis = COLUNAS_QUADRO.map((col, i) => !col.ocultarVazia || colunas[i].length > 0);
+      quadro.style.gridTemplateColumns = `repeat(${visiveis.filter(Boolean).length}, minmax(205px, 1fr))`;
       quadro.innerHTML = COLUNAS_QUADRO.map((col, i) => {
+        if (!visiveis[i]) return '';
         let lista = colunas[i];
         let mais = '';
         if (i === COL.ENCERRADO && lista.length > LIMITE_FINALIZADOS_QUADRO) {
@@ -4926,6 +5010,30 @@ ${htmlTermo(t, false)}
         return;
       }
 
+      // V49: "Aguardando garantidora" só depois de registrar o envio do pacote
+      if (destino === COL.GARANTIDORA) {
+        mostrarToast('📦 Gere o pacote e registre o envio para mover para "Aguardando garantidora".');
+        if (faseReparoAtual(c) !== 'orcamentos') {
+          atualizarCamposContrato(id, { faseReparo: 'orcamentos' }).then(() => { carregarDados(); setTimeout(() => abrirModalOrcamentos(id), 600); }).catch(erroMover);
+        } else abrirModalOrcamentos(id);
+        return;
+      }
+      // V49: da garantidora de volta para "Montar orçamentos" = negado
+      if (origem === COL.GARANTIDORA && destino === COL.ORCAMENTOS) {
+        mostrarToast('✘ Registre a negativa (com o motivo) na janela, para voltar a montar os orçamentos.');
+        abrirModalOrcamentos(id);
+        return;
+      }
+      // V49: da garantidora para "Em reparo" = aprovado
+      if (origem === COL.GARANTIDORA && destino === COL.REPARO) {
+        const enc = c.encaminhamento || {};
+        if (!confirm(`Registrar que ${enc.empresa || 'a garantidora/seguradora'} APROVOU os orçamentos de ${c.contrato} e iniciar o reparo?`)) return;
+        fetch(`${API_URL}/contracts/${id}/encaminhamento`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ situacao: 'aprovado' }) })
+          .then(r => r.json()).then(d => { if (!d.sucesso) throw new Error(d.erro); mostrarToast(`✔ ${c.contrato}: aprovado — reparo iniciado`); carregarDados(); })
+          .catch(erroMover);
+        return;
+      }
+
       // Para "Orçamentos": abre a fase de orçamentos e a janela para cadastrá-los
       if (destino === COL.ORCAMENTOS) {
         atualizarCamposContrato(id, { faseReparo: 'orcamentos' })
@@ -4943,14 +5051,14 @@ ${htmlTermo(t, false)}
       }
 
       // Saindo dos reparos com reparo em aberto: é preciso concluí-los
-      if ((origem === COL.ORCAMENTOS || origem === COL.REPARO) && pendentes > 0) {
+      if ((origem === COL.ORCAMENTOS || origem === COL.GARANTIDORA || origem === COL.REPARO) && pendentes > 0) {
         mostrarToast('🔧 Conclua os reparos em aberto para tirar o imóvel dos reparos.');
         abrirModalReparos(id);
         return;
       }
 
       // Saindo dos reparos sem reparo em aberto: encerra a fase
-      const camposSaida = (origem === COL.ORCAMENTOS || origem === COL.REPARO)
+      const camposSaida = (origem === COL.ORCAMENTOS || origem === COL.GARANTIDORA || origem === COL.REPARO)
         ? { faseReparo: 'concluido', ...(c.statusImovel === 'em-reparo' ? { statusImovel: destino === COL.PRONTO ? 'pronto-para-aluguel' : 'em-desocupacao' } : {}) }
         : {};
 
@@ -5015,6 +5123,7 @@ ${htmlTermo(t, false)}
         });
         mostrarToast(`✅ ${c.contrato}: reparos concluídos`);
         carregarDados();
+        setTimeout(() => oferecerFinalizar(id), 700); // V49
       } catch (erro) {
         erroMover(erro);
       }
@@ -5057,10 +5166,61 @@ ${htmlTermo(t, false)}
       document.getElementById(listaId).innerHTML = nomes.map(n => `<option value="${escaparHTML(n)}">`).join('');
     }
 
+    // ========= PACOTE PARA A GARANTIDORA / SEGURADORA (V49) =========
+    const PRAZO_MONTAR_ORCAMENTOS = 5; // dias para montar e enviar os 2 orçamentos
+    const NOMES_DOC_PACOTE = { 'laudo-saida': 'Laudo de vistoria de saída', fotos: 'Fotos', 'laudo-entrada': 'Laudo de vistoria de entrada', outro: 'Outros documentos' };
+
+    function orcamentoCompleto(o) { return Number(o.valor) > 0 && !!o.arquivoUrl; }
+    function anexosDoTipo(c, tipo) { return (c.anexosPacote || []).filter(a => a.tipo === tipo); }
+    function entregaChaves(c) { return movimentosChaves(c).find(m => m.tipo === 'entrega-locatario') || null; }
+    function destinoExigeNumero(destino) { return destino === 'seguradora' || destino === 'garantidora'; }
+
+    // O que falta para o pacote ficar completo (verde/vermelho na janela e no cartão)
+    function checklistPacote(c) {
+      const enc = c.encaminhamento || {};
+      const completos = (c.orcamentos || []).filter(orcamentoCompleto);
+      const itens = [
+        { chave: 'destino', rotulo: 'Para quem enviar', ok: !!enc.destino && (!destinoExigeNumero(enc.destino) || !!enc.empresa) },
+        { chave: 'numero', rotulo: 'Nº do contrato/apólice', ok: !destinoExigeNumero(enc.destino) || !!enc.numeroGarantia },
+        { chave: 'orcamentos', rotulo: `2 orçamentos com valor e arquivo (${Math.min(completos.length, MINIMO_ORCAMENTOS)}/${MINIMO_ORCAMENTOS})`, curto: '2 orçamentos', ok: completos.length >= MINIMO_ORCAMENTOS },
+        { chave: 'laudo', rotulo: 'Laudo de vistoria de saída', curto: 'laudo de saída', ok: anexosDoTipo(c, 'laudo-saida').length > 0 },
+        { chave: 'fotos', rotulo: 'Fotos', curto: 'fotos', ok: anexosDoTipo(c, 'fotos').length > 0 },
+        { chave: 'chaves', rotulo: 'Recibo de entrega das chaves', curto: 'entrega das chaves', ok: !!entregaChaves(c) || c.statusChaves === 'recebidas' }
+      ];
+      const avisos = [];
+      if (completos.length >= 2) {
+        const valores = completos.map(o => Number(o.valor)).sort((a, b) => a - b);
+        if (valores[valores.length - 1] > valores[0] * 1.5 && completos.some(o => !String(o.descricao || '').trim())) {
+          avisos.push('Os orçamentos têm valores muito diferentes e algum está sem descrição — confira se orçaram os mesmos itens.');
+        }
+      }
+      (c.orcamentos || []).forEach(o => {
+        if (!orcamentoCompleto(o)) avisos.push(`Orçamento de ${o.prestador}: ${!(Number(o.valor) > 0) ? 'sem valor' : 'sem arquivo'}.`);
+      });
+      const feitos = itens.filter(i => i.ok).length;
+      return { itens, feitos, total: itens.length, pronto: feitos === itens.length, faltando: itens.filter(i => !i.ok).map(i => i.curto || i.rotulo), avisos };
+    }
+
+    function diasMontandoOrcamentos(c) {
+      const desde = c.orcamentosDesde || c.dataDevolucaoChaves;
+      if (!desde || aguardandoGarantidora(c)) return null;
+      return Math.max(0, calcularDiasDesde(dataISOBR(desde)) || 0);
+    }
+
+    // Houve mudança nos orçamentos/documentos depois de gerar o pacote?
+    function pacoteDesatualizado(c) {
+      const enc = c.encaminhamento || {};
+      if (!enc.pacoteGeradoEm) return false;
+      const gerado = new Date(enc.pacoteGeradoEm).getTime();
+      const datas = [...(c.orcamentos || []).map(o => o.dataCriacao), ...(c.anexosPacote || []).map(a => a.registradoEm)].filter(Boolean).map(d => new Date(d).getTime());
+      return datas.some(d => d > gerado + 1000);
+    }
+
     function abrirModalOrcamentos(id) {
       const c = contratos.find(x => x._id === id);
       if (!c) return;
       contratoEmOrcamento = id;
+      preencherCamposPacote(c);
       renderizarModalOrcamentos();
       document.getElementById('modalOrcamentos').classList.add('show');
     }
@@ -5070,55 +5230,95 @@ ${htmlTermo(t, false)}
       contratoEmOrcamento = null;
     }
 
-    function renderizarModalOrcamentos() {
-      const c = contratos.find(x => x._id === contratoEmOrcamento);
-      if (!c) return;
-      const orcs = c.orcamentos || [];
+    // Campos que o usuário digita: preenchidos só ao abrir (para não apagar o que está digitando)
+    function preencherCamposPacote(c) {
       const enc = c.encaminhamento || {};
-      const r = c.rescisao || {};
-      const fase = faseReparoAtual(c);
-
-      document.getElementById('orcCabecalho').innerHTML = `
-        <strong>${escaparHTML(c.contrato)} · ${escaparHTML(c.locatario)}</strong><br>
-        ${escaparHTML(c.endereco || '-')}
-        ${c.pastaDrive && c.pastaDrive.url ? `<br><a href="${escaparHTML(c.pastaDrive.url)}" target="_blank" rel="noopener">📁 Abrir pasta do imóvel no Google Drive</a>` : ''}`;
-
-      // Garantia
       document.getElementById('orc-garantia-tipo').value = c.garantiaTipo || '';
-      document.getElementById('orc-garantia-empresa').value = c.garantiaEmpresa || '';
-      preencherSugestoesEmpresa('listaEmpresasGarantia', c.garantiaTipo);
-
-      // Serviços a orçar (para o modelo): reparos registrados, um por linha
+      document.getElementById('enc-destino').value = enc.destino || destinoSugerido(c);
+      document.getElementById('enc-empresa').value = enc.empresa || c.garantiaEmpresa || '';
+      document.getElementById('enc-numero').value = enc.numeroGarantia || '';
+      document.getElementById('enc-email').value = enc.emailDestino || emailSugeridoEmpresa(enc.empresa || c.garantiaEmpresa, c._id) || '';
+      document.getElementById('enc-obs').value = enc.observacoes || '';
+      preencherSugestoesEmpresa('listaEmpresasEncaminhamento', document.getElementById('enc-destino').value);
+      document.getElementById('listaEmailsEmpresa').innerHTML = [...new Set(contratos.map(x => (x.encaminhamento || {}).emailDestino).filter(Boolean))]
+        .map(m => `<option value="${escaparHTML(m)}">`).join('');
       const servicos = document.getElementById('orc-servicos');
       if (!servicos.dataset.contrato || servicos.dataset.contrato !== c._id) {
         servicos.value = (c.reparos || []).filter(x => x.status !== 'CONCLUIDO').map(x => x.descricao).filter(Boolean).join('\n');
         servicos.dataset.contrato = c._id;
       }
+      const t = textoEmailPacote(c);
+      document.getElementById('env-para').value = enc.emailDestino || document.getElementById('enc-email').value || '';
+      document.getElementById('env-cc').value = '';
+      document.getElementById('env-assunto').value = t.assunto;
+      document.getElementById('env-texto').value = t.corpo;
+    }
 
-      // Lista de orçamentos
-      const faltam = Math.max(0, MINIMO_ORCAMENTOS - orcs.length);
-      document.getElementById('orcResumo').innerHTML = faltam
-        ? `<span class="orc-alerta">⚠️ ${orcs.length} de ${MINIMO_ORCAMENTOS} orçamentos — falta(m) ${faltam}</span>`
-        : `<span class="orc-ok">✔ ${orcs.length} orçamentos (mínimo ${MINIMO_ORCAMENTOS})</span>`;
+    // E-mail já usado para a mesma empresa em outro contrato
+    function emailSugeridoEmpresa(empresa, idAtual) {
+      const alvo = normalizarNome(empresa);
+      if (!alvo) return '';
+      const outro = contratos.find(x => x._id !== idAtual && normalizarNome((x.encaminhamento || {}).empresa) === alvo && (x.encaminhamento || {}).emailDestino);
+      return outro ? outro.encaminhamento.emailDestino.split(',')[0].trim() : '';
+    }
+
+    function sugerirDestinoPelaGarantia() {
+      const tipo = document.getElementById('orc-garantia-tipo').value;
+      const destino = { 'seguro-fianca': 'seguradora', garantidora: 'garantidora', 'sem-garantia': 'juridico' }[tipo] || (tipo ? 'proprietario' : '');
+      if (destino) document.getElementById('enc-destino').value = destino;
+      preencherSugestoesEmpresa('listaEmpresasEncaminhamento', destino || tipo);
+    }
+
+    function renderizarModalOrcamentos() {
+      const c = contratos.find(x => x._id === contratoEmOrcamento);
+      if (!c) return;
+      const e = escaparHTML;
+      const orcs = c.orcamentos || [];
+      const enc = c.encaminhamento || {};
+      const r = c.rescisao || {};
+      const fase = faseReparoAtual(c);
+      const ck = checklistPacote(c);
+      const dm = diasMontandoOrcamentos(c);
+
+      document.getElementById('orcCabecalho').innerHTML = `
+        <strong>${e(c.contrato)} · ${e(c.locatario)}</strong><br>${e(c.endereco || '-')}
+        ${dm !== null ? `<br><span class="${dm > PRAZO_MONTAR_ORCAMENTOS ? 'pp-atraso' : ''}">⏱️ Montando há ${dm} dia(s) · prazo ${PRAZO_MONTAR_ORCAMENTOS} dias</span>` : ''}
+        ${c.pastaDrive && c.pastaDrive.url ? `<br><a href="${e(c.pastaDrive.url)}" target="_blank" rel="noopener">📁 Pasta do imóvel no Google Drive</a>` : ''}`;
+
+      // Checklist do pacote
+      document.getElementById('pacoteProgresso').innerHTML =
+        `<div class="pp-titulo">${ck.pronto ? '✅ Pacote completo' : `📋 Pacote: ${ck.feitos} de ${ck.total} itens`}</div>
+         <div class="pp-itens">${ck.itens.map(i => `<span class="pp-item ${i.ok ? 'ok' : 'falta'}">${i.ok ? '✔' : '✘'} ${e(i.rotulo)}</span>`).join('')}</div>
+         ${ck.avisos.length ? `<div class="pp-avisos">${ck.avisos.map(a => `⚠️ ${e(a)}`).join('<br>')}</div>` : ''}`;
+      const okDados = ck.itens[0].ok && ck.itens[1].ok;
+      document.getElementById('passoDadosOk').innerHTML = okDados ? '<span class="orc-ok">✔</span>' : '<span class="orc-alerta">falta preencher</span>';
+
+      // Orçamentos
+      const completos = orcs.filter(orcamentoCompleto).length;
+      document.getElementById('orcResumo').innerHTML = completos >= MINIMO_ORCAMENTOS
+        ? `<span class="orc-ok">✔ ${completos} completos</span>`
+        : `<span class="orc-alerta">⚠️ ${completos} de ${MINIMO_ORCAMENTOS} completos</span>`;
+      const menor = orcs.filter(o => Number(o.valor) > 0).sort((a, b) => a.valor - b.valor)[0];
       document.getElementById('orcLista').innerHTML = orcs.length === 0
         ? '<div class="orc-vazio">Nenhum orçamento cadastrado ainda.</div>'
         : orcs.map(o => `
-          <div class="orc-item ${o.escolhido ? 'escolhido' : ''}">
+          <div class="orc-item ${o.escolhido ? 'escolhido' : ''} ${orcamentoCompleto(o) ? '' : 'incompleto'}">
             <div class="orc-item-topo">
-              <strong>${escaparHTML(o.prestador)}</strong>
-              <span class="orc-valor">${o.valor ? formatarMoeda(o.valor) : 'sem valor'}</span>
+              <strong>${e(o.prestador)}</strong>
+              <span class="orc-valor">${o.valor ? formatarMoeda(o.valor) : '<span class="orc-alerta">sem valor</span>'}${menor && o._id === menor._id && orcs.length > 1 ? ' · <span class="orc-ok">menor valor</span>' : ''}</span>
             </div>
             <div class="orc-item-detalhe">
-              ${o.telefone ? `📞 ${escaparHTML(o.telefone)} · ` : ''}${o.validade ? `válido até ${formatarDataCompleta(o.validade)} · ` : ''}${o.escolhido ? '<strong>⭐ Escolhido</strong>' : ''}
+              ${o.telefone ? `📞 ${e(o.telefone)} · ` : ''}${o.validade ? `válido até ${formatarDataCompleta(o.validade)} · ` : ''}${o.escolhido ? '<strong>⭐ Escolhido</strong>' : ''}
             </div>
-            ${o.descricao ? `<div class="orc-item-detalhe">${escaparHTML(o.descricao)}</div>` : ''}
+            ${o.descricao ? `<div class="orc-item-detalhe">${e(o.descricao)}</div>` : ''}
             <div class="orc-item-acoes">
               ${o.arquivoUrl
-                ? `<a href="${escaparHTML(o.arquivoUrl)}" target="_blank" rel="noopener">📄 ${escaparHTML(o.arquivoNome || 'Abrir arquivo')}</a>`
-                : '<span class="orc-sem-arquivo">sem arquivo</span>'}
+                ? `<a href="${e(o.arquivoUrl)}" target="_blank" rel="noopener">📄 ${e(o.arquivoNome || 'Abrir arquivo')}</a>`
+                : '<span class="orc-sem-arquivo">✘ sem arquivo</span>'}
               ${driveAtivo
-                ? `<label class="orc-botao-arquivo">⬆️ ${o.arquivoUrl ? 'Trocar' : 'Enviar'} arquivo ao Drive<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onchange="enviarArquivoOrcamento('${o._id}', this)"></label>`
+                ? `<label class="orc-botao-arquivo">⬆️ ${o.arquivoUrl ? 'Trocar' : 'Enviar'} arquivo<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onchange="enviarArquivoOrcamento('${o._id}', this)"></label>`
                 : `<button type="button" onclick="colarLinkOrcamento('${o._id}')">🔗 ${o.arquivoUrl ? 'Trocar' : 'Colar'} link</button>`}
+              ${!(Number(o.valor) > 0) ? `<button type="button" onclick="informarValorOrcamento('${o._id}')">💲 Informar valor</button>` : ''}
               ${o.escolhido ? '' : `<button type="button" onclick="atualizarOrcamento('${o._id}', { escolhido: true })">⭐ Escolher</button>`}
               <button type="button" class="orc-excluir" onclick="excluirOrcamento('${o._id}')">🗑️</button>
             </div>
@@ -5129,14 +5329,54 @@ ${htmlTermo(t, false)}
       document.getElementById('orc-novo-arquivo-campo').style.display = driveAtivo ? 'block' : 'none';
       document.getElementById('orc-novo-link-campo').style.display = driveAtivo ? 'none' : 'block';
 
-      // Encaminhamento
-      document.getElementById('enc-destino').value = enc.destino || destinoSugerido(c);
-      document.getElementById('enc-empresa').value = enc.empresa || (enc.destino ? '' : (c.garantiaEmpresa || ''));
-      document.getElementById('enc-enviado').value = enc.enviadoEm ? String(enc.enviadoEm).split('T')[0] : '';
-      document.getElementById('enc-situacao').value = enc.situacao || '';
-      document.getElementById('enc-valor').value = enc.valorAprovado || '';
-      document.getElementById('enc-obs').value = enc.observacoes || '';
-      preencherSugestoesEmpresa('listaEmpresasEncaminhamento', document.getElementById('enc-destino').value);
+      // Documentos
+      const linhaDoc = (tipo, obrigatorio, multiplo) => {
+        const lista = anexosDoTipo(c, tipo);
+        const ok = lista.length > 0;
+        return `<div class="doc-linha ${ok ? 'ok' : (obrigatorio ? 'falta' : '')}">
+          <div class="doc-nome">${ok ? '✔' : (obrigatorio ? '✘' : '○')} ${e(NOMES_DOC_PACOTE[tipo])}${obrigatorio ? '' : ' <span class="sub">(opcional)</span>'}</div>
+          <div class="doc-arquivos">${lista.map(a => `<span class="doc-arq"><a href="${e(a.url)}" target="_blank" rel="noopener">📄 ${e(a.nome || 'arquivo')}</a><button type="button" class="tarefa-excluir" title="Remover" onclick="excluirDocumentoPacote('${a._id}')">🗑</button></span>`).join('')}</div>
+          <div class="doc-acoes">${driveAtivo
+            ? `<label class="orc-botao-arquivo">⬆️ ${tipo === 'fotos' ? 'Enviar fotos' : (ok ? 'Adicionar' : 'Enviar')}<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" ${multiplo ? 'multiple' : ''} onchange="enviarDocumentoPacote('${tipo}', this)"></label>`
+            : `<button type="button" onclick="colarLinkDocumento('${tipo}')">🔗 Colar link</button>`}</div>
+        </div>`;
+      };
+      const ent = entregaChaves(c);
+      const linhaChaves = `<div class="doc-linha ${ent || c.statusChaves === 'recebidas' ? 'ok' : 'falta'}">
+          <div class="doc-nome">${ent || c.statusChaves === 'recebidas' ? '✔' : '✘'} Recibo de entrega das chaves <span class="sub">(do sistema)</span></div>
+          <div class="doc-arquivos">${ent ? `Protocolo ${e(ent.protocolo || '')} · ${new Date(ent.data).toLocaleDateString('pt-BR')} · entra no pacote automaticamente`
+            : (c.statusChaves === 'recebidas' ? 'Chaves recebidas (registro antigo, sem recibo no sistema)' : 'Registre a entrega das chaves pelo locatário')}</div>
+          <div class="doc-acoes">${ent ? '' : `<button type="button" onclick="const id = contratoEmOrcamento; fecharModalOrcamentos(); abrirModalChaves(id)">🔑 Chaves</button>`}</div>
+        </div>`;
+      document.getElementById('docsLista').innerHTML = linhaDoc('laudo-saida', true, false) + linhaDoc('fotos', true, true) + linhaChaves
+        + linhaDoc('laudo-entrada', false, false) + linhaDoc('outro', false, true);
+      const docsOk = ck.itens.filter(i => ['laudo', 'fotos', 'chaves'].includes(i.chave));
+      document.getElementById('docsResumo').innerHTML = docsOk.every(i => i.ok)
+        ? '<span class="orc-ok">✔ completos</span>' : `<span class="orc-alerta">${docsOk.filter(i => i.ok).length} de 3</span>`;
+
+      // Pacote e envio
+      const desatualizado = pacoteDesatualizado(c);
+      document.getElementById('pacoteStatus').innerHTML = enc.pacoteGeradoEm
+        ? `${desatualizado ? '<span class="orc-alerta">⚠️ Houve mudança nos orçamentos/documentos depois do pacote — gere de novo.</span><br>' : '✔ '}Pacote gerado em ${new Date(enc.pacoteGeradoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+           ${enc.pacoteUrl ? ` · <a href="${e(enc.pacoteUrl)}" target="_blank" rel="noopener">📄 ${e(enc.pacoteNome || 'abrir no Drive')}</a>` : ''}`
+        : (ck.pronto ? 'Tudo pronto: gere o pacote.' : `<span class="orc-alerta">Faltam: ${e(ck.faltando.join(', '))}.</span> Você pode gerar mesmo assim para conferir.`);
+      document.getElementById('btnGerarPacote').textContent = enc.pacoteGeradoEm ? '📦 Gerar o pacote de novo' : '📦 Gerar pacote (PDF único)';
+      const podeEmail = driveAtivo && !!enc.pacoteDriveId;
+      const btnEnviar = document.getElementById('btnEnviarPacote');
+      btnEnviar.disabled = !podeEmail;
+      btnEnviar.title = podeEmail ? '' : 'Gere o pacote primeiro (precisa do Google Drive configurado)';
+
+      // Resposta
+      const resp = document.getElementById('passoResposta');
+      resp.style.display = enc.enviadoEm ? '' : 'none';
+      if (enc.enviadoEm) {
+        const d = Math.max(0, calcularDiasDesde(String(enc.enviadoEm)) || 0);
+        const via = enc.enviadoVia === 'email' ? `por e-mail para ${e(enc.emailDestino || '')}` : (enc.enviadoVia === 'manual' ? 'pelo site/portal' : '');
+        const sit = { aguardando: `⏳ Aguardando resposta há ${d} dia(s)`, aprovado: `✔ Aprovado${enc.valorAprovado ? ` · ${formatarMoeda(enc.valorAprovado)}` : ''}`, negado: `✘ Negado${enc.motivoNegativa ? `: ${e(enc.motivoNegativa)}` : ''}`, pago: `💰 Pago${enc.valorAprovado ? ` · ${formatarMoeda(enc.valorAprovado)}` : ''}` }[enc.situacao] || '';
+        document.getElementById('respostaStatus').innerHTML = `Enviado em ${formatarDataCompleta(String(enc.enviadoEm).slice(0, 10))}${enc.enviadoPor ? ` por ${e(enc.enviadoPor)}` : ''} ${via}<br><b class="${enc.situacao === 'negado' ? 'pp-atraso' : ''}">${sit}</b>
+          ${enc.envioPendencias ? `<br><span class="sub">Enviado com pendências: ${e(enc.envioPendencias)}</span>` : ''}
+          ${enc.situacao === 'negado' ? '<br>Revise os orçamentos/documentos e envie de novo pelo passo 4, ou inicie o reparo e cobre do locatário/proprietário.' : ''}`;
+      }
 
       // Administrativo
       document.getElementById('admStatus').innerHTML = r.orcamentosEnviadosEm
@@ -5144,7 +5384,7 @@ ${htmlTermo(t, false)}
         : 'Ainda não enviado. Ao enviar, o administrativo já pode adiantar os documentos da rescisão.';
       document.getElementById('btnEnviarAdm').textContent = r.orcamentosEnviadosEm ? '📤 Reenviar ao administrativo' : '📤 Enviar orçamentos ao administrativo';
 
-      // Rodapé: próxima ação da fase
+      // Rodapé
       const btnFase = document.getElementById('btnFaseReparo');
       if (fase === 'execucao') {
         btnFase.textContent = '✅ Reparos concluídos';
@@ -5152,6 +5392,466 @@ ${htmlTermo(t, false)}
       } else {
         btnFase.textContent = '🛠️ Iniciar reparo';
         btnFase.onclick = () => iniciarReparo(c._id);
+      }
+    }
+
+    async function salvarDadosPacote() {
+      const id = contratoEmOrcamento;
+      const destino = document.getElementById('enc-destino').value;
+      const empresa = document.getElementById('enc-empresa').value.trim();
+      const email = document.getElementById('enc-email').value.trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { mostrarToast('❌ E-mail inválido', true); return; }
+      try {
+        const garantiaTipo = document.getElementById('orc-garantia-tipo').value;
+        await chamarApiOrcamento('PUT', `/contracts/${id}`, { garantiaTipo, ...(destinoExigeNumero(destino) ? { garantiaEmpresa: empresa } : {}) });
+        await chamarApiOrcamento('PUT', `/contracts/${id}/encaminhamento`, { destino, empresa, numeroGarantia: document.getElementById('enc-numero').value, emailDestino: email });
+        if (email && !document.getElementById('env-para').value) document.getElementById('env-para').value = email;
+        const c = contratos.find(x => x._id === id);
+        const t = textoEmailPacote(c);
+        document.getElementById('env-assunto').value = t.assunto;
+        document.getElementById('env-texto').value = t.corpo;
+        depoisDeSalvar('💾 Dados salvos');
+      } catch (erro) { falhaOrcamento(erro); }
+    }
+
+    async function informarValorOrcamento(orcId) {
+      const v = prompt('Valor total do orçamento (R$):');
+      if (v === null) return;
+      const n = Number(String(v).replace(/\./g, '').replace(',', '.'));
+      if (!(n > 0)) { mostrarToast('❌ Valor inválido', true); return; }
+      atualizarOrcamento(orcId, { valor: n });
+    }
+
+    // Documentos do pacote
+    async function enviarDocumentoPacote(tipo, input) {
+      const arquivos = [...(input.files || [])];
+      if (!arquivos.length) return;
+      const id = contratoEmOrcamento;
+      try {
+        for (const [i, arquivo] of arquivos.entries()) {
+          if (arquivo.size > TAMANHO_MAXIMO_ARQUIVO) throw new Error(`${arquivo.name}: maior que 10 MB`);
+          mostrarToast(`⬆️ Enviando ${arquivos.length > 1 ? `${i + 1} de ${arquivos.length}` : arquivo.name} ao Google Drive...`);
+          await chamarApiOrcamento('POST', `/contracts/${id}/anexos/arquivo`, { tipo, nome: arquivo.name, mime: arquivo.type || 'application/pdf', base64: await lerArquivoBase64(arquivo) });
+        }
+        depoisDeSalvar(`📄 ${NOMES_DOC_PACOTE[tipo]}: ${arquivos.length} arquivo(s) salvo(s)`);
+      } catch (erro) { falhaOrcamento(erro); renderizarModalOrcamentos(); }
+    }
+
+    async function colarLinkDocumento(tipo) {
+      const link = prompt(`Cole o link do documento (${NOMES_DOC_PACOTE[tipo]}):`);
+      if (!link) return;
+      try {
+        await chamarApiOrcamento('POST', `/contracts/${contratoEmOrcamento}/anexos`, { tipo, url: link.trim() });
+        depoisDeSalvar('🔗 Link salvo');
+      } catch (erro) { falhaOrcamento(erro); }
+    }
+
+    async function excluirDocumentoPacote(aid) {
+      if (!confirm('Remover este documento do pacote? (o arquivo no Google Drive não é apagado)')) return;
+      try {
+        await chamarApiOrcamento('DELETE', `/contracts/${contratoEmOrcamento}/anexos/${aid}`);
+        depoisDeSalvar('🗑️ Documento removido');
+      } catch (erro) { falhaOrcamento(erro); }
+    }
+
+    // Texto do e-mail (assunto padrão + resumo do pedido)
+    function textoEmailPacote(c) {
+      const enc = c.encaminhamento || {};
+      const orcs = (c.orcamentos || []).filter(o => Number(o.valor) > 0).sort((a, b) => a.valor - b.valor);
+      const ent = entregaChaves(c);
+      const devVist = [...movimentosChaves(c)].reverse().find(m => m.tipo === 'devolucao-vistoriador');
+      const destinatario = enc.empresa || (NOMES_DESTINO[enc.destino] || 'garantidora/seguradora');
+      const assunto = `Solicitação de indenização – Contrato ${c.contrato} – ${c.locatario || ''} – ${c.endereco || ''}`.replace(/\s+–\s*$/, '');
+      const linhas = [
+        `Prezados(as) da ${destinatario},`,
+        '',
+        'Encaminhamos a solicitação de indenização referente aos reparos do imóvel abaixo, após a desocupação:',
+        '',
+        `• Contrato: ${c.contrato}${enc.numeroGarantia ? ` (nº ${enc.numeroGarantia} na ${destinatario})` : ''}`,
+        `• Locatário: ${c.locatario || '-'}`,
+        `• Imóvel: ${c.endereco || '-'}`,
+        ...(ent ? [`• Entrega das chaves: ${new Date(ent.data).toLocaleDateString('pt-BR')}`] : []),
+        ...(devVist ? [`• Vistoria de saída: ${new Date(devVist.data).toLocaleDateString('pt-BR')}`] : []),
+        '',
+        `Orçamentos (${orcs.length}):`,
+        ...orcs.map((o, i) => `${i + 1}. ${o.prestador} – ${formatarMoeda(o.valor)}${i === 0 && orcs.length > 1 ? ' (menor valor)' : ''}`),
+        '',
+        'Em anexo, num único PDF: o resumo com o comparativo dos orçamentos, os orçamentos assinados, o laudo de vistoria de saída, as fotos e o recibo de entrega das chaves.',
+        '',
+        'Ficamos à disposição para qualquer informação adicional.',
+        '',
+        'Atenciosamente,',
+        `${usuarioAtual ? usuarioAtual.nome : ''}`,
+        'Integrativa Negócios Imobiliários'
+      ];
+      return { assunto, corpo: linhas.join('\n') };
+    }
+
+    function copiarTextoEnvio() {
+      const texto = `Assunto: ${document.getElementById('env-assunto').value}\n\n${document.getElementById('env-texto').value}`;
+      (navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject())
+        .then(() => mostrarToast('📋 Texto copiado'))
+        .catch(() => { const t = document.getElementById('env-texto'); t.select(); document.execCommand('copy'); mostrarToast('📋 Texto copiado'); });
+    }
+
+    // Se faltar algo, pede o motivo (fica registrado); null = cancelou
+    function motivoEnvioIncompleto(c) {
+      const ck = checklistPacote(c);
+      const avisos = [];
+      if (!ck.pronto) avisos.push(`Faltam: ${ck.faltando.join(', ')}.`);
+      if (pacoteDesatualizado(c)) avisos.push('O pacote está desatualizado (houve mudança depois de gerá-lo).');
+      if (!avisos.length) return '';
+      const m = prompt(`${avisos.join('\n')}\n\nPara enviar mesmo assim, escreva o motivo (fica registrado):`);
+      if (m === null || !m.trim()) { if (m !== null) mostrarToast('❌ Informe o motivo para enviar com pendências', true); return null; }
+      return m.trim();
+    }
+
+    async function enviarPacoteEmail() {
+      const c = contratos.find(x => x._id === contratoEmOrcamento);
+      if (!c) return;
+      const para = document.getElementById('env-para').value.trim();
+      if (!para) { mostrarToast('❌ Informe o e-mail da garantidora/seguradora', true); document.getElementById('env-para').focus(); return; }
+      const pendencias = motivoEnvioIncompleto(c);
+      if (pendencias === null) return;
+      if (!confirm(`Enviar o pacote de ${c.contrato} para ${para}?`)) return;
+      const botao = document.getElementById('btnEnviarPacote');
+      botao.disabled = true;
+      try {
+        mostrarToast('📨 Enviando o e-mail com o pacote...');
+        const data = await chamarApiOrcamento('POST', `/contracts/${c._id}/pacote/enviar`, {
+          para, cc: document.getElementById('env-cc').value, assunto: document.getElementById('env-assunto').value,
+          corpo: document.getElementById('env-texto').value, pendencias
+        });
+        depoisDeSalvar(`✅ Pacote enviado para ${data.para.join(', ')} — cartão em "Aguardando garantidora"`);
+        carregarDados();
+      } catch (erro) { falhaOrcamento(erro); } finally { botao.disabled = false; }
+    }
+
+    async function registrarEnvioManual() {
+      const c = contratos.find(x => x._id === contratoEmOrcamento);
+      if (!c) return;
+      const pendencias = motivoEnvioIncompleto(c);
+      if (pendencias === null) return;
+      const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+      const data = prompt('Data do envio (AAAA-MM-DD):', hoje);
+      if (data === null) return;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(data.trim())) { mostrarToast('❌ Data inválida (use AAAA-MM-DD)', true); return; }
+      try {
+        await chamarApiOrcamento('PUT', `/contracts/${c._id}/encaminhamento`, { enviadoEm: `${data.trim()}T00:00:00.000Z`, situacao: 'aguardando', envioPendencias: pendencias });
+        depoisDeSalvar('✔ Envio registrado — cartão em "Aguardando garantidora"');
+        carregarDados();
+      } catch (erro) { falhaOrcamento(erro); }
+    }
+
+    async function registrarResposta(situacao) {
+      const c = contratos.find(x => x._id === contratoEmOrcamento);
+      if (!c) return;
+      const dados = { situacao };
+      if (situacao === 'negado') {
+        const m = prompt('Motivo da negativa (ex.: falta laudo de entrada, valor acima do coberto):');
+        if (m === null) return;
+        if (!m.trim()) { mostrarToast('❌ Informe o motivo da negativa', true); return; }
+        dados.motivoNegativa = m.trim();
+      } else {
+        const v = prompt(situacao === 'pago' ? 'Valor pago / indenizado (R$) — opcional:' : 'Valor aprovado (R$) — opcional:', (c.encaminhamento || {}).valorAprovado || '');
+        if (v === null) return;
+        const n = Number(String(v).replace(/\./g, '').replace(',', '.'));
+        if (n > 0) dados.valorAprovado = n;
+      }
+      try {
+        const data = await chamarApiOrcamento('PUT', `/contracts/${c._id}/encaminhamento`, dados);
+        if (data.contrato.faseReparo === 'execucao' && situacao !== 'negado') {
+          fecharModalOrcamentos();
+          mostrarToast(`✔ ${c.contrato}: ${situacao === 'pago' ? 'pago' : 'aprovado'} — o imóvel passou para "Em reparo pela imobiliária"`);
+          carregarDados();
+          return;
+        }
+        depoisDeSalvar(situacao === 'negado' ? '✘ Negativa registrada — o cartão voltou para "Montar orçamentos"' : '💾 Resposta registrada');
+        carregarDados();
+      } catch (erro) { falhaOrcamento(erro); }
+    }
+
+    async function salvarObservacaoEnvio() {
+      try {
+        await chamarApiOrcamento('PUT', `/contracts/${contratoEmOrcamento}/encaminhamento`, { observacoes: document.getElementById('enc-obs').value });
+        depoisDeSalvar('💾 Observação salva');
+      } catch (erro) { falhaOrcamento(erro); }
+    }
+
+    // ----- Pacote em PDF único (montado no navegador com pdf-lib) -----
+    let promessaPdfLib = null;
+    function carregarPdfLib() {
+      if (window.PDFLib) return Promise.resolve(window.PDFLib);
+      if (!promessaPdfLib) {
+        promessaPdfLib = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+          s.onload = () => window.PDFLib ? resolve(window.PDFLib) : reject(new Error('a biblioteca de PDF não carregou'));
+          s.onerror = () => { promessaPdfLib = null; reject(new Error('não foi possível carregar a biblioteca de PDF (verifique a internet)')); };
+          document.head.appendChild(s);
+        });
+      }
+      return promessaPdfLib;
+    }
+
+    // Helvetica do PDF só tem os caracteres do português "comum": tira emojis e símbolos
+    function pdfTexto(s) {
+      return String(s ?? '').replace(/[‐-―]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+        .replace(/[•●]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E\xA0-\xFF\n]/g, '').replace(/\s+\n/g, '\n');
+    }
+
+    function bytesParaBase64(b) {
+      let s = '';
+      for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+      return btoa(s);
+    }
+
+    async function imagemParaJpeg(bytes, tipo) {
+      const bmp = await createImageBitmap(new Blob([bytes], { type: tipo }));
+      const escala = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(bmp.width * escala); cv.height = Math.round(bmp.height * escala);
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.82));
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+
+    async function baixarArquivoContrato(c, driveId) {
+      const r = await fetch(`${API_URL}/contracts/${c._id}/drive/${encodeURIComponent(driveId)}`);
+      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.erro || `HTTP ${r.status}`); }
+      return { tipo: (r.headers.get('content-type') || '').split(';')[0], bytes: new Uint8Array(await r.arrayBuffer()) };
+    }
+
+    async function montarPdfPacote(c, aoProgredir = () => {}) {
+      const { PDFDocument, StandardFonts, rgb } = await carregarPdfLib();
+      const doc = await PDFDocument.create();
+      doc.setTitle(pdfTexto(`Pacote de orçamentos - ${c.contrato}`));
+      doc.setAuthor('Integrativa Negócios Imobiliários');
+      const fr = await doc.embedFont(StandardFonts.Helvetica);
+      const fb = await doc.embedFont(StandardFonts.HelveticaBold);
+      const W = 595.28, H = 841.89, M = 50;
+      const cinza = rgb(0.45, 0.45, 0.45), escuro = rgb(0.13, 0.13, 0.13);
+      const enc = c.encaminhamento || {};
+      const avisos = [];
+
+      // Papel timbrado (cabeçalho, rodapé e marca d'água)
+      const timbrado = {};
+      for (const nome of ['cabecalho', 'rodape', 'marca']) {
+        try { const r = await fetch(urlTimbrado(nome)); if (r.ok) timbrado[nome] = await doc.embedPng(new Uint8Array(await r.arrayBuffer())); } catch (e) { /* segue sem a imagem */ }
+      }
+      const altCab = timbrado.cabecalho ? timbrado.cabecalho.height * W / timbrado.cabecalho.width : 60;
+      const altRod = timbrado.rodape ? timbrado.rodape.height * W / timbrado.rodape.width : 30;
+      let page, y;
+      const novaPagina = () => {
+        page = doc.addPage([W, H]);
+        if (timbrado.marca) { const lw = 330, lh = timbrado.marca.height * lw / timbrado.marca.width; page.drawImage(timbrado.marca, { x: (W - lw) / 2, y: (H - lh) / 2, width: lw, height: lh, opacity: 0.12 }); }
+        if (timbrado.cabecalho) page.drawImage(timbrado.cabecalho, { x: 0, y: H - altCab, width: W, height: altCab });
+        if (timbrado.rodape) page.drawImage(timbrado.rodape, { x: 0, y: 0, width: W, height: altRod });
+        y = H - altCab - 22;
+      };
+      const base = altRod + 24;
+      const quebrar = (texto, f, tam, largura) => {
+        const saida = [];
+        pdfTexto(texto).split('\n').forEach(par => {
+          let linha = '';
+          par.split(/\s+/).forEach(p => {
+            const teste = linha ? `${linha} ${p}` : p;
+            if (f.widthOfTextAtSize(teste, tam) <= largura) linha = teste;
+            else { if (linha) saida.push(linha); linha = p; while (f.widthOfTextAtSize(linha, tam) > largura && linha.length > 1) { let k = linha.length - 1; while (k > 1 && f.widthOfTextAtSize(linha.slice(0, k), tam) > largura) k--; saida.push(linha.slice(0, k)); linha = linha.slice(k); } }
+          });
+          saida.push(linha);
+        });
+        return saida;
+      };
+      const escrever = (texto, { tam = 10, negrito = false, cor = escuro, recuo = 0, depois = 3 } = {}) => {
+        const f = negrito ? fb : fr;
+        quebrar(texto, f, tam, W - 2 * M - recuo).forEach(l => {
+          if (y - tam < base) novaPagina();
+          page.drawText(l, { x: M + recuo, y: y - tam, size: tam, font: f, color: cor });
+          y -= tam + depois;
+        });
+      };
+      const titulo = (t) => { y -= 6; if (y - 30 < base) novaPagina(); page.drawRectangle({ x: M, y: y - 16, width: W - 2 * M, height: 18, color: rgb(0.93, 0.95, 0.97) }); page.drawText(pdfTexto(t), { x: M + 6, y: y - 12, size: 11, font: fb, color: rgb(0.1, 0.25, 0.45) }); y -= 24; };
+      const campo = (rot, val) => {
+        const larguraRot = 150;
+        const ls = quebrar(val || '-', fr, 10, W - 2 * M - larguraRot);
+        if (y - 12 * ls.length < base) novaPagina();
+        page.drawText(pdfTexto(rot), { x: M, y: y - 10, size: 10, font: fb, color: escuro });
+        ls.forEach((l, i) => page.drawText(l, { x: M + larguraRot, y: y - 10 - i * 13, size: 10, font: fr, color: escuro }));
+        y -= 13 * ls.length + 2;
+      };
+
+      // ----- Capa / resumo -----
+      novaPagina();
+      const tituloDoc = enc.destino === 'proprietario' ? 'SOLICITAÇÃO DE APROVAÇÃO DE REPAROS' : 'SOLICITAÇÃO DE INDENIZAÇÃO - REPAROS DO IMÓVEL';
+      escrever(tituloDoc, { tam: 15, negrito: true, depois: 4 });
+      escrever(`Gerado em ${new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}${usuarioAtual ? ` por ${usuarioAtual.nome}` : ''}`, { tam: 9, cor: cinza, depois: 8 });
+
+      titulo('1. Dados');
+      const ent = entregaChaves(c);
+      const devVist = [...movimentosChaves(c)].reverse().find(m => m.tipo === 'devolucao-vistoriador');
+      campo('Destinatário', `${enc.empresa || ''}${enc.destino ? ` (${NOMES_DESTINO[enc.destino] || enc.destino})` : ''}`);
+      if (enc.numeroGarantia) campo('Nº contrato / apólice', enc.numeroGarantia);
+      campo('Contrato de locação', c.contrato);
+      campo('Locatário', c.locatario);
+      campo('Imóvel', c.endereco);
+      campo('Garantia', `${NOMES_GARANTIA[c.garantiaTipo] || 'não informada'}${c.garantiaEmpresa ? ` - ${c.garantiaEmpresa}` : ''}`);
+      if (ent) campo('Entrega das chaves', new Date(ent.data).toLocaleDateString('pt-BR'));
+      if (devVist) campo('Vistoria de saída', `${new Date(devVist.data).toLocaleDateString('pt-BR')}${devVist.pessoa ? ` - vistoriador ${devVist.pessoa}` : ''}`);
+
+      const servicos = (document.getElementById('orc-servicos').value || '').split('\n').map(s => s.trim()).filter(Boolean);
+      const reparosLista = servicos.length ? servicos : (c.reparos || []).filter(r => r.status !== 'CONCLUIDO').map(r => r.descricao).filter(Boolean);
+      if (reparosLista.length) {
+        titulo('2. Reparos apontados na vistoria');
+        reparosLista.forEach((s, i) => escrever(`${i + 1}. ${s}`, { recuo: 6 }));
+      }
+
+      // Comparativo
+      titulo(`${reparosLista.length ? 3 : 2}. Comparativo dos orçamentos`);
+      const orcs = [...(c.orcamentos || [])].sort((a, b) => (Number(a.valor) || 9e12) - (Number(b.valor) || 9e12));
+      const cols = [{ t: 'Nº', w: 24 }, { t: 'Prestador', w: 135 }, { t: 'O que inclui', w: 196 }, { t: 'Validade', w: 62 }, { t: 'Valor', w: 78 }];
+      const linhaTabela = (valores, { negrito = false, fundo = null } = {}) => {
+        const f = negrito ? fb : fr;
+        const ls = valores.map((v, i) => quebrar(v, f, 9, cols[i].w - 8));
+        const alt = Math.max(...ls.map(l => l.length)) * 11 + 8;
+        if (y - alt < base) novaPagina();
+        let x = M;
+        if (fundo) page.drawRectangle({ x: M, y: y - alt, width: W - 2 * M, height: alt, color: fundo });
+        cols.forEach((col, i) => {
+          page.drawRectangle({ x, y: y - alt, width: col.w, height: alt, borderColor: rgb(0.75, 0.78, 0.82), borderWidth: 0.6 });
+          ls[i].forEach((l, k) => page.drawText(l, { x: i === 4 ? x + col.w - 4 - f.widthOfTextAtSize(l, 9) : x + 4, y: y - 13 - k * 11, size: 9, font: f, color: escuro }));
+          x += col.w;
+        });
+        y -= alt;
+      };
+      linhaTabela(cols.map(c2 => c2.t), { negrito: true, fundo: rgb(0.92, 0.92, 0.92) });
+      const menorId = orcs.length > 1 && Number(orcs[0].valor) > 0 ? orcs[0]._id : null;
+      orcs.forEach((o, i) => linhaTabela([String(i + 1), `${o.prestador || ''}${o.telefone ? `\n${o.telefone}` : ''}`, o.descricao || '-', o.validade ? formatarDataCompleta(String(o.validade)) : '-', Number(o.valor) > 0 ? formatarMoeda(o.valor) : 'sem valor'],
+        { fundo: o._id === menorId ? rgb(0.85, 0.95, 0.87) : null }));
+      y -= 6;
+      if (menorId) escrever(`Menor valor: ${formatarMoeda(orcs[0].valor)} (${orcs[0].prestador})${orcs[0].escolhido ? '' : (orcs.find(o => o.escolhido) ? ` - escolhido pela imobiliária: ${orcs.find(o => o.escolhido).prestador}` : '')}`, { negrito: true, depois: 6 });
+
+      // ----- Anexos (na ordem do pacote) -----
+      const anexos = [];
+      orcs.forEach((o, i) => anexos.push({ titulo: `Orçamento ${i + 1} - ${o.prestador}`, driveId: o.arquivoDriveId, url: o.arquivoUrl, nome: o.arquivoNome }));
+      anexosDoTipo(c, 'laudo-saida').forEach(a => anexos.push({ titulo: 'Laudo de vistoria de saída', driveId: a.driveId, url: a.url, nome: a.nome }));
+      const fotos = anexosDoTipo(c, 'fotos');
+      fotos.forEach((a, i) => anexos.push({ titulo: `Fotos (${i + 1} de ${fotos.length})`, driveId: a.driveId, url: a.url, nome: a.nome, foto: true }));
+      anexosDoTipo(c, 'laudo-entrada').forEach(a => anexos.push({ titulo: 'Laudo de vistoria de entrada', driveId: a.driveId, url: a.url, nome: a.nome }));
+      anexosDoTipo(c, 'outro').forEach(a => anexos.push({ titulo: a.nome || 'Documento', driveId: a.driveId, url: a.url, nome: a.nome }));
+      if (ent) anexos.push({ titulo: 'Recibo de entrega das chaves', recibo: ent });
+
+      titulo(`${reparosLista.length ? 4 : 3}. Documentos deste pacote`);
+      const posIndice = { page, y }; // a lista é escrita depois, já sabendo o que entrou
+      const linhasIndice = Math.max(anexos.length, 1);
+      y -= linhasIndice * 13 + 6;
+      if (y < base) novaPagina();
+
+      // Junta os arquivos
+      const carimbo = (pg, texto) => {
+        const t = pdfTexto(texto);
+        const w = pg.getWidth();
+        pg.drawRectangle({ x: 0, y: 0, width: w, height: 14, color: rgb(1, 1, 1), opacity: 0.85 });
+        pg.drawText(t, { x: 8, y: 4, size: 7, font: fr, color: cinza });
+      };
+      let nAnexo = 0;
+      for (const a of anexos) {
+        nAnexo++;
+        a.n = nAnexo;
+        aoProgredir(`Juntando ${a.titulo}...`);
+        const etiqueta = `Anexo ${a.n} - ${a.titulo} - Contrato ${c.contrato}`;
+        if (a.recibo) {
+          novaPagina();
+          escrever('RECIBO DE ENTREGA DE CHAVES (registro do sistema)', { tam: 13, negrito: true, depois: 10 });
+          const m = a.recibo;
+          campo('Protocolo', m.protocolo || '-');
+          campo('Data', new Date(m.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }));
+          campo('Entregue por', m.pessoa || c.locatario || '-');
+          campo('Quantidade', [m.chaves ? `${m.chaves} chave(s)` : '', m.controles ? `${m.controles} controle(s)` : '', m.tags ? `${m.tags} tag(s)` : ''].filter(Boolean).join(', ') || '-');
+          campo('Registrado por', m.usuario || '-');
+          if (m.observacao) campo('Observação', m.observacao);
+          y -= 8;
+          escrever('O recibo assinado pelo locatário está arquivado na imobiliária.', { tam: 9, cor: cinza });
+          escrever(etiqueta, { tam: 8, cor: cinza }); // no papel timbrado, a etiqueta vai no texto (não sobre o rodapé)
+          a.incluido = true;
+          continue;
+        }
+        if (!a.driveId) { a.incluido = false; a.motivo = a.url ? `link: ${a.url}` : 'sem arquivo'; avisos.push(`${a.titulo}: não incluído (${a.url ? 'só tem link' : 'sem arquivo'})`); continue; }
+        try {
+          const arq = await baixarArquivoContrato(c, a.driveId);
+          if (arq.tipo === 'application/pdf' || (arq.bytes[0] === 0x25 && arq.bytes[1] === 0x50)) {
+            const src = await PDFDocument.load(arq.bytes, { ignoreEncryption: true });
+            const pgs = await doc.copyPages(src, src.getPageIndices());
+            pgs.forEach(p => { doc.addPage(p); carimbo(p, etiqueta); });
+            a.incluido = true; a.paginas = pgs.length;
+          } else if (/^image\//.test(arq.tipo)) {
+            const jpg = await doc.embedJpg(await imagemParaJpeg(arq.bytes, arq.tipo));
+            const p = doc.addPage([W, H]);
+            p.drawText(pdfTexto(`Anexo ${a.n} - ${a.titulo}`), { x: M, y: H - 40, size: 11, font: fb, color: escuro });
+            const maxW = W - 2 * M, maxH = H - 90;
+            const esc = Math.min(maxW / jpg.width, maxH / jpg.height, 1.5);
+            const w = jpg.width * esc, h = jpg.height * esc;
+            p.drawImage(jpg, { x: (W - w) / 2, y: H - 55 - h, width: w, height: h });
+            carimbo(p, etiqueta);
+            a.incluido = true; a.paginas = 1;
+          } else {
+            a.incluido = false; a.motivo = 'arquivo do Word - envie à parte';
+            avisos.push(`${a.titulo}: arquivo do Word não entra no PDF (converta para PDF)`);
+          }
+        } catch (erro) {
+          a.incluido = false; a.motivo = 'não foi possível ler o arquivo';
+          avisos.push(`${a.titulo}: ${erro.message}`);
+        }
+      }
+
+      // Índice na capa
+      let yi = posIndice.y;
+      (anexos.length ? anexos : [{ titulo: 'Nenhum documento anexado', incluido: false, n: '-' }]).forEach(a => {
+        const txt = pdfTexto(`Anexo ${a.n} - ${a.titulo}${a.incluido ? (a.paginas ? ` (${a.paginas} pág.)` : '') : ` - NÃO INCLUÍDO${a.motivo ? ` (${a.motivo})` : ''}`}`);
+        const corte = quebrar(txt, fr, 9.5, W - 2 * M - 8)[0];
+        posIndice.page.drawText(corte, { x: M + 6, y: yi - 10, size: 9.5, font: fr, color: a.incluido ? escuro : rgb(0.75, 0.2, 0.15) });
+        yi -= 13;
+      });
+
+      const bytes = await doc.save();
+      return { bytes, avisos, paginas: doc.getPageCount() };
+    }
+
+    async function gerarPacote() {
+      const c = contratos.find(x => x._id === contratoEmOrcamento);
+      if (!c) return;
+      const botao = document.getElementById('btnGerarPacote');
+      const status = document.getElementById('pacoteStatus');
+      botao.disabled = true;
+      try {
+        status.textContent = '⏳ Carregando…';
+        const { bytes, avisos, paginas } = await montarPdfPacote(c, (msg) => { status.textContent = `⏳ ${msg}`; });
+        // Baixa uma cópia no computador
+        const nomeArq = `Pacote ${c.contrato.replace(/[\\/:*?"<>|]/g, '-')}.pdf`;
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+        const a = document.createElement('a'); a.href = url; a.download = nomeArq; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        // Guarda no Drive (para o envio por e-mail e o histórico)
+        if (driveAtivo) {
+          if (bytes.length > 11 * 1024 * 1024) {
+            avisos.push('O pacote passou de 11 MB e não foi salvo no Drive: reduza as fotos ou envie o arquivo baixado pelo seu e-mail.');
+          } else {
+            status.textContent = '⬆️ Salvando o pacote no Google Drive…';
+            await chamarApiOrcamento('POST', `/contracts/${c._id}/pacote/arquivo`, { base64: bytesParaBase64(bytes) });
+          }
+        }
+        const t = textoEmailPacote(contratos.find(x => x._id === c._id) || c);
+        document.getElementById('env-assunto').value = t.assunto;
+        document.getElementById('env-texto').value = t.corpo;
+        depoisDeSalvar(`📦 Pacote gerado (${paginas} páginas)${driveAtivo ? ' e salvo no Drive' : ''}`);
+        if (avisos.length) alert(`Pacote gerado, com observações:\n\n• ${avisos.join('\n• ')}`);
+      } catch (erro) {
+        falhaOrcamento(new Error(`Não foi possível gerar o pacote: ${erro.message}`));
+        renderizarModalOrcamentos();
+      } finally {
+        botao.disabled = false;
       }
     }
 
@@ -5260,35 +5960,6 @@ ${htmlTermo(t, false)}
       try {
         await chamarApiOrcamento('DELETE', `/contracts/${contratoEmOrcamento}/orcamentos/${orcId}`);
         depoisDeSalvar('🗑️ Orçamento excluído');
-      } catch (erro) { falhaOrcamento(erro); }
-    }
-
-    async function salvarGarantia() {
-      try {
-        await chamarApiOrcamento('PUT', `/contracts/${contratoEmOrcamento}`, {
-          garantiaTipo: document.getElementById('orc-garantia-tipo').value,
-          garantiaEmpresa: document.getElementById('orc-garantia-empresa').value
-        });
-        depoisDeSalvar('💾 Garantia salva');
-      } catch (erro) { falhaOrcamento(erro); }
-    }
-
-    async function salvarEncaminhamento() {
-      const c = contratos.find(x => x._id === contratoEmOrcamento);
-      const dados = {
-        destino: document.getElementById('enc-destino').value,
-        empresa: document.getElementById('enc-empresa').value,
-        enviadoEm: document.getElementById('enc-enviado').value ? new Date(document.getElementById('enc-enviado').value + 'T00:00:00Z').toISOString() : '',
-        situacao: document.getElementById('enc-situacao').value,
-        valorAprovado: document.getElementById('enc-valor').value,
-        observacoes: document.getElementById('enc-obs').value
-      };
-      if (dados.enviadoEm && c && (c.orcamentos || []).length < MINIMO_ORCAMENTOS &&
-          !confirm(`Este imóvel tem ${(c.orcamentos || []).length} orçamento(s) — o mínimo é ${MINIMO_ORCAMENTOS}. Registrar o envio mesmo assim?`)) return;
-      try {
-        const data = await chamarApiOrcamento('PUT', `/contracts/${contratoEmOrcamento}/encaminhamento`, dados);
-        depoisDeSalvar(data.contrato.faseReparo === 'execucao' && ['aprovado', 'pago'].includes(dados.situacao)
-          ? '✔ Aprovado: o imóvel passou para "Em reparo"' : '📨 Encaminhamento salvo');
       } catch (erro) { falhaOrcamento(erro); }
     }
 
@@ -5611,10 +6282,23 @@ ${htmlTermo(t, false)}
         });
     }
 
-    function finalizarContrato(id) {
+    // V49: imóvel liberado (chaves na imobiliária e nada pendente) → já pergunta se encaminha à rescisão
+    async function oferecerFinalizar(id) {
+      try {
+        const data = await fetch(`${API_URL}/contracts`).then(r => r.json());
+        const atual = (data.contratos || []).find(x => x._id === id);
+        if (atual) atualizarContratoLocal(atual);
+      } catch (e) { return; }
+      const c = contratos.find(x => x._id === id);
+      if (!c || c.finalizado === 'sim' || estagioKanban(c) !== COL.PRONTO) return;
+      if (!confirm(`✅ Imóvel liberado: ${c.contrato} (${c.locatario}).\nChaves na imobiliária e nada pendente.\n\nEncaminhar ao administrativo para a rescisão agora?\n\nCancelar = deixar para depois (o cartão fica em "Liberado · finalizar").`)) { carregarDados(); return; }
+      finalizarContrato(id, true);
+    }
+
+    function finalizarContrato(id, jaConfirmado = false) {
       const c = contratos.find(x => x._id === id);
       if (!c) return;
-      if (!confirm(`Finalizar a desocupação do contrato ${c.contrato} (${c.locatario})?\n\nO contrato será encaminhado ao administrativo para a rescisão.`)) return;
+      if (!jaConfirmado && !confirm(`Finalizar a desocupação do contrato ${c.contrato} (${c.locatario})?\n\nO contrato será encaminhado ao administrativo para a rescisão.`)) return;
       atualizarCamposContrato(id, { finalizado: 'sim' })
         .then(() => {
           mostrarToast(`✅ ${c.contrato} finalizado e encaminhado ao administrativo`);
@@ -6184,6 +6868,8 @@ ${htmlTermo(t, false)}
         else mostrarToast(`🔑 ${MOV_CHAVES[tipo].nome} — registrado`);
         if (tipo === 'devolucao-prestador' && faseReparoAtual(data.contrato) === 'execucao') {
           setTimeout(() => { if (confirm('O prestador devolveu as chaves. Os reparos foram concluídos?')) concluirReparo(c._id); }, 900);
+        } else if (['devolucao-vistoriador', 'devolucao-prestador', 'entrega-locatario', 'devolucao-locatario'].includes(tipo) && estagioKanban(data.contrato) === COL.PRONTO) {
+          setTimeout(() => oferecerFinalizar(c._id), 1200); // V49: imóvel liberado
         }
         carregarDados();
         if (contratoEmEdicao === c._id) document.getElementById('edit-chaves-resumo').innerHTML = resumoChavesHTML(data.contrato);
@@ -7728,8 +8414,10 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
     async function concluirUmReparo(rid) {
       const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
       try {
-        await chamarApiExecucao('PUT', `/repairs/${contratoEmExecucao}/${rid}`, { status: 'CONCLUIDO', dataFim: `${hoje}T00:00:00.000Z` });
+        const id = contratoEmExecucao;
+        const data = await chamarApiExecucao('PUT', `/repairs/${id}/${rid}`, { status: 'CONCLUIDO', dataFim: `${hoje}T00:00:00.000Z` });
         depoisDaExecucao('✅ Reparo concluído');
+        if (!reparosPendentes(data.contrato).length) { fecharModalReparos(); setTimeout(() => oferecerFinalizar(id), 600); } // V49
       } catch (erro) { falhaExecucao(erro); }
     }
 
