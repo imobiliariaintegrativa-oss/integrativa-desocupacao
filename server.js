@@ -140,8 +140,30 @@ const contractSchema = new mongoose.Schema({
     enviadoEm: Date,
     situacao: { type: String, enum: ['aguardando', 'aprovado', 'negado', 'pago', null], default: null },
     valorAprovado: Number,
-    observacoes: String
+    observacoes: String,
+    // V49: pacote para a garantidora/seguradora
+    numeroGarantia: String,     // nº do contrato ou apólice na garantidora/seguradora
+    emailDestino: String,
+    motivoNegativa: String,
+    envioPendencias: String,    // motivo de ter enviado com itens faltando
+    enviadoPor: String,
+    enviadoVia: { type: String, enum: ['email', 'manual', null], default: null },
+    respondidoEm: Date,
+    pacoteUrl: String,
+    pacoteNome: String,
+    pacoteDriveId: String,
+    pacoteGeradoEm: Date
   },
+  // V49: documentos do pacote (laudo de saída, fotos, laudo de entrada, outros)
+  anexosPacote: [{
+    tipo: { type: String, enum: ['laudo-saida', 'fotos', 'laudo-entrada', 'outro'] },
+    nome: String,
+    url: String,
+    driveId: String,
+    usuario: String,
+    registradoEm: { type: Date, default: Date.now }
+  }],
+  orcamentosDesde: Date, // V49: quando entrou (ou voltou) para "Montar orçamentos"
   pastaDrive: { id: String, url: String },
   // V41: controle de chaves — cada vez que as chaves mudam de mãos, com recibo
   movimentacoesChaves: [{
@@ -451,6 +473,7 @@ function exigirAdmin(req, res, next) {
 //   PAINEL_URL  opcional (padrão https://integrativa-desocupacao.onrender.com)
 const PRAZO_RESCISAO_DIAS = 2;      // prazo para o administrativo emitir o termo de rescisão
 const PRAZOS_CHAVES = { vistoriador: 1, prestador: 2, locatario: 5 };
+const PRAZO_MONTAR_ORCAMENTOS = 5; // V49: dias para montar e enviar os 2 orçamentos à garantidora/seguradora
 const PRAZO_LAUDO_DIAS = 2;
 const PAINEL_URL = String(process.env.PAINEL_URL || 'https://integrativa-desocupacao.onrender.com').replace(/\/+$/, '');
 const ALERTAS_PADRAO = { emailsAdministrativo: [], rescisao: true, chaves: true, responsavel: true, resumo: true, tarefas: true };
@@ -841,6 +864,12 @@ function pendenciasDoContrato(c, hoje) {
   if (!recebidas && comunicacao && !c.agendamentoVistoria && diasEntre(comunicacao, hoje) >= 7) itens.push({ grave: false, texto: 'Comunicado há 7+ dias sem vistoria agendada' });
   if (fase === 'orcamentos' && (c.orcamentos || []).length < 2) itens.push({ grave: false, texto: `Orçamentos incompletos (${(c.orcamentos || []).length} de 2)` });
   const enc = c.encaminhamento || {};
+  // V49: montando os orçamentos há mais de 5 dias (ainda não enviados, ou negados e não reenviados)
+  const montando = fase === 'orcamentos' && !(enc.enviadoEm && enc.situacao === 'aguardando');
+  const desde = c.orcamentosDesde || c.dataDevolucaoChaves;
+  if (montando && desde && diasEntre(diaBR(desde), hoje) > PRAZO_MONTAR_ORCAMENTOS) {
+    itens.push({ grave: true, texto: `Orçamentos para ${enc.empresa || 'a garantidora/seguradora'} em montagem há ${diasEntre(diaBR(desde), hoje)} dias (prazo ${PRAZO_MONTAR_ORCAMENTOS})${enc.situacao === 'negado' ? ' — foi negado, rever e reenviar' : ''}` });
+  }
   if (fase === 'orcamentos' && enc.situacao === 'aguardando' && enc.enviadoEm && diasEntre(diaBR(enc.enviadoEm), hoje) >= 7) itens.push({ grave: false, texto: `${enc.empresa || 'Seguradora/garantidora'} sem resposta há ${diasEntre(diaBR(enc.enviadoEm), hoje)} dias` });
   return itens;
 }
@@ -1269,8 +1298,10 @@ app.put('/api/contracts/:id', async (req, res) => {
     if (req.body.garantiaEmpresa !== undefined) contrato.garantiaEmpresa = String(req.body.garantiaEmpresa || '').trim();
     // V48: de quem o custo do reparo será cobrado
     if (req.body.custoReparo !== undefined) contrato.custoReparo = ['locatario', 'proprietario', 'imobiliaria'].includes(req.body.custoReparo) ? req.body.custoReparo : null;
-    if (req.body.faseReparo !== undefined) contrato.faseReparo = req.body.faseReparo || null;
-    else if (req.body.statusImovel === 'em-reparo') entrarEmOrcamentos(contrato);
+    if (req.body.faseReparo !== undefined) {
+      if (req.body.faseReparo === 'orcamentos' && contrato.faseReparo !== 'orcamentos') contrato.orcamentosDesde = new Date(); // V49
+      contrato.faseReparo = req.body.faseReparo || null;
+    } else if (req.body.statusImovel === 'em-reparo') entrarEmOrcamentos(contrato);
     if (req.body.laudoEnviadoEm !== undefined) contrato.laudoEnviadoEm = req.body.laudoEnviadoEm || undefined; // V41
     contrato.dataAtualizacao = new Date();
 
@@ -1299,6 +1330,7 @@ function dadosOrcamento(body) {
 function entrarEmOrcamentos(contrato) {
   if (contrato.finalizado !== 'sim' && (!contrato.faseReparo || contrato.faseReparo === 'concluido')) {
     contrato.faseReparo = 'orcamentos'; // V48.1: reparo pela imobiliária sempre começa pelos orçamentos
+    contrato.orcamentosDesde = new Date(); // V49
   }
 }
 
@@ -1393,12 +1425,29 @@ app.put('/api/contracts/:id/encaminhamento', async (req, res) => {
     const contrato = await Contract.findById(req.params.id);
     if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
     const b = req.body;
+    if (b.destino !== undefined && b.destino && !['seguradora', 'garantidora', 'juridico', 'proprietario'].includes(b.destino)) return res.status(400).json({ sucesso: false, erro: 'Destino inválido' });
+    if (b.situacao !== undefined && b.situacao && !['aguardando', 'aprovado', 'negado', 'pago'].includes(b.situacao)) return res.status(400).json({ sucesso: false, erro: 'Situação inválida' });
+    if (b.emailDestino && !emailValido(String(b.emailDestino))) return res.status(400).json({ sucesso: false, erro: 'E-mail da garantidora inválido' });
+    const situacaoAntes = contrato.get('encaminhamento.situacao');
+    const enviadoAntes = contrato.get('encaminhamento.enviadoEm');
     if (b.destino !== undefined) contrato.set('encaminhamento.destino', b.destino || null);
     if (b.empresa !== undefined) contrato.set('encaminhamento.empresa', String(b.empresa || '').trim());
     if (b.enviadoEm !== undefined) contrato.set('encaminhamento.enviadoEm', b.enviadoEm || undefined);
     if (b.situacao !== undefined) contrato.set('encaminhamento.situacao', b.situacao || null);
     if (b.valorAprovado !== undefined) contrato.set('encaminhamento.valorAprovado', Number(b.valorAprovado) > 0 ? Number(b.valorAprovado) : undefined);
     if (b.observacoes !== undefined) contrato.set('encaminhamento.observacoes', String(b.observacoes || ''));
+    // V49: dados do pacote e do envio
+    ['numeroGarantia', 'motivoNegativa', 'envioPendencias'].forEach(k => { if (b[k] !== undefined) contrato.set(`encaminhamento.${k}`, String(b[k] || '').trim().slice(0, 500)); });
+    if (b.emailDestino !== undefined) contrato.set('encaminhamento.emailDestino', String(b.emailDestino || '').trim().toLowerCase());
+    if (b.enviadoEm && (!enviadoAntes || b.situacao === 'aguardando')) { // envio novo (ou reenvio depois de negado)
+      contrato.set('encaminhamento.enviadoPor', req.usuario ? req.usuario.nome : '');
+      contrato.set('encaminhamento.enviadoVia', 'manual');
+      if (b.situacao === undefined) contrato.set('encaminhamento.situacao', 'aguardando');
+    }
+    const situacao = contrato.get('encaminhamento.situacao');
+    if (situacao !== situacaoAntes && ['aprovado', 'negado', 'pago'].includes(situacao)) contrato.set('encaminhamento.respondidoEm', new Date());
+    // Negado: volta para "Montar orçamentos" (novo ciclo, conta o prazo de novo)
+    if (situacao === 'negado' && situacaoAntes !== 'negado' && contrato.faseReparo === 'orcamentos') contrato.orcamentosDesde = new Date();
     // Aprovado ou pago: o reparo pode começar
     if (['aprovado', 'pago'].includes(contrato.get('encaminhamento.situacao')) && contrato.faseReparo === 'orcamentos') {
       contrato.faseReparo = 'execucao';
@@ -1427,6 +1476,207 @@ app.post('/api/contracts/:id/enviar-administrativo', async (req, res) => {
     avisarRescisao(contrato, 'orcamentos'); // V43
   } catch (erro) {
     res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// ===== PACOTE PARA A GARANTIDORA / SEGURADORA (V49) =====
+const TIPOS_ANEXO_PACOTE = { 'laudo-saida': 'Laudo de vistoria de saída', fotos: 'Fotos', 'laudo-entrada': 'Laudo de vistoria de entrada', outro: 'Documento' };
+
+app.post('/api/contracts/:id/anexos', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    if (!TIPOS_ANEXO_PACOTE[b.tipo]) return res.status(400).json({ sucesso: false, erro: 'Tipo de documento inválido' });
+    const url = String(b.url || '').trim();
+    if (!/^https?:\/\//i.test(url)) return res.status(400).json({ sucesso: false, erro: 'O link precisa começar com http:// ou https://' });
+    contrato.anexosPacote.push({ tipo: b.tipo, url, nome: String(b.nome || TIPOS_ANEXO_PACOTE[b.tipo]).trim().slice(0, 150), usuario: req.usuario ? req.usuario.nome : '' });
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.status(201).json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+app.post('/api/contracts/:id/anexos/arquivo', async (req, res) => {
+  try {
+    if (!driveConfigurado()) return res.status(400).json({ sucesso: false, erro: 'Google Drive não configurado. Cole o link do documento.' });
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    if (!TIPOS_ANEXO_PACOTE[b.tipo]) return res.status(400).json({ sucesso: false, erro: 'Tipo de documento inválido' });
+    const mime = String(b.mime || 'application/octet-stream');
+    if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(mime)) return res.status(400).json({ sucesso: false, erro: 'Envie PDF ou imagem (JPG/PNG)' });
+    const conteudo = Buffer.from(String(b.base64 || ''), 'base64');
+    if (!conteudo.length) return res.status(400).json({ sucesso: false, erro: 'Arquivo vazio' });
+    const original = nomeArquivoSeguro(b.nome || 'documento', 120);
+    const nome = `${TIPOS_ANEXO_PACOTE[b.tipo]} - ${original}`;
+    const arquivo = await driveEnviarArquivo(nome, mime, conteudo, await garantirPastaDoContrato(contrato));
+    contrato.anexosPacote.push({ tipo: b.tipo, nome: original, url: arquivo.webViewLink, driveId: arquivo.id, usuario: req.usuario ? req.usuario.nome : '' });
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.status(201).json({ sucesso: true, contrato });
+  } catch (erro) {
+    console.error('❌ Google Drive (documento do pacote):', erro.message);
+    res.status(502).json({ sucesso: false, erro: `Não foi possível enviar ao Google Drive: ${erro.message}` });
+  }
+});
+
+app.delete('/api/contracts/:id/anexos/:aid', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const a = contrato.anexosPacote.id(req.params.aid);
+    if (!a) return res.status(404).json({ sucesso: false, erro: 'Documento não encontrado' });
+    a.deleteOne(); // o arquivo no Drive é mantido
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// Arquivos do Drive que pertencem ao contrato (para montar o pacote único no navegador)
+function arquivosDoContrato(c) {
+  const ids = new Set();
+  (c.orcamentos || []).forEach(o => o.arquivoDriveId && ids.add(o.arquivoDriveId));
+  (c.anexosPacote || []).forEach(a => a.driveId && ids.add(a.driveId));
+  (c.reparos || []).forEach(r => (r.pagamentos || []).forEach(p => p.arquivoDriveId && ids.add(p.arquivoDriveId)));
+  if (c.get && c.get('encaminhamento.pacoteDriveId')) ids.add(c.get('encaminhamento.pacoteDriveId'));
+  return ids;
+}
+async function driveBaixarArquivo(id) {
+  const resp = await fetch(`${GOOGLE_DRIVE_API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, {
+    headers: { Authorization: `Bearer ${await driveToken()}` }
+  });
+  if (!resp.ok) {
+    const dados = await resp.json().catch(() => ({}));
+    throw new Error(`falha ao baixar do Drive (${dados.error?.message || resp.status})`);
+  }
+  return { tipo: resp.headers.get('content-type') || 'application/octet-stream', conteudo: Buffer.from(await resp.arrayBuffer()) };
+}
+
+app.get('/api/contracts/:id/drive/:fileId', async (req, res) => {
+  try {
+    if (!driveConfigurado()) return res.status(400).json({ sucesso: false, erro: 'Google Drive não configurado' });
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    if (!arquivosDoContrato(contrato).has(req.params.fileId)) return res.status(404).json({ sucesso: false, erro: 'Arquivo não pertence a este contrato' });
+    const { tipo, conteudo } = await driveBaixarArquivo(req.params.fileId);
+    res.setHeader('Content-Type', tipo);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(conteudo);
+  } catch (erro) {
+    res.status(502).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// O PDF do pacote (montado no navegador) vai para a pasta do imóvel no Drive
+app.post('/api/contracts/:id/pacote/arquivo', async (req, res) => {
+  try {
+    if (!driveConfigurado()) return res.status(400).json({ sucesso: false, erro: 'Google Drive não configurado' });
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const conteudo = Buffer.from(String((req.body || {}).base64 || ''), 'base64');
+    if (conteudo.length < 5 || conteudo.slice(0, 5).toString() !== '%PDF-') return res.status(400).json({ sucesso: false, erro: 'O pacote precisa ser um PDF' });
+    const nome = `Pacote ${nomeArquivoSeguro(contrato.get('encaminhamento.empresa') || 'garantidora', 40)} - ${nomeArquivoSeguro(contrato.contrato, 30).replace(/\//g, '-')} - ${diaBR(new Date())}.pdf`;
+    const arquivo = await driveEnviarArquivo(nome, 'application/pdf', conteudo, await garantirPastaDoContrato(contrato));
+    contrato.set('encaminhamento.pacoteUrl', arquivo.webViewLink);
+    contrato.set('encaminhamento.pacoteNome', nome);
+    contrato.set('encaminhamento.pacoteDriveId', arquivo.id);
+    contrato.set('encaminhamento.pacoteGeradoEm', new Date());
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    console.error('❌ Google Drive (pacote):', erro.message);
+    res.status(502).json({ sucesso: false, erro: `Não foi possível salvar o pacote no Google Drive: ${erro.message}` });
+  }
+});
+
+// E-mail com anexo (multipart/mixed), enviado pelo endpoint de upload da API do Gmail (até 35 MB)
+const GMAIL_UPLOAD_API = process.env.GMAIL_UPLOAD_API || GMAIL_API.replace('/gmail/v1', '/upload/gmail/v1');
+function montarMensagemComAnexos({ destinos, cc = [], assunto, html, texto, remetente, responderPara, anexos = [] }) {
+  const nomeRemetente = process.env.EMAIL_NOME || 'Integrativa Desocupação';
+  const misto = `mix_${crypto.randomBytes(10).toString('hex')}`;
+  const alt = `alt_${crypto.randomBytes(10).toString('hex')}`;
+  const linhas = [
+    ...(remetente ? [`From: ${cabecalhoUtf8(nomeRemetente)} <${remetente}>`] : []),
+    `To: ${destinos.join(', ')}`,
+    ...(cc.length ? [`Cc: ${cc.join(', ')}`] : []),
+    ...(responderPara ? [`Reply-To: ${responderPara}`] : []),
+    `Subject: ${cabecalhoUtf8(assunto)}`,
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${crypto.randomBytes(12).toString('hex')}@integrativa-desocupacao>`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/mixed; boundary="${misto}"`,
+    '',
+    `--${misto}`,
+    `Content-Type: multipart/alternative; boundary="${alt}"`,
+    '',
+    `--${alt}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', base64Linhas(texto),
+    `--${alt}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', base64Linhas(html),
+    `--${alt}--`
+  ];
+  for (const a of anexos) {
+    linhas.push(`--${misto}`,
+      `Content-Type: ${a.tipo}; name="${cabecalhoUtf8(a.nome)}"`,
+      'Content-Transfer-Encoding: base64',
+      `Content-Disposition: attachment; filename="${cabecalhoUtf8(a.nome)}"`,
+      '',
+      a.conteudo.toString('base64').replace(/.{1,76}/g, '$&\r\n'));
+  }
+  linhas.push(`--${misto}--`, '');
+  return linhas.join('\r\n');
+}
+
+app.post('/api/contracts/:id/pacote/enviar', async (req, res) => {
+  try {
+    if (viaEnvio() !== 'gmail') return res.status(400).json({ sucesso: false, erro: 'Envio pela API do Gmail não configurado' });
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    const para = String(b.para || '').split(/[,;\s]+/).map(e => e.trim().toLowerCase()).filter(Boolean);
+    if (!para.length || !para.every(emailValido)) return res.status(400).json({ sucesso: false, erro: 'Informe um e-mail válido da garantidora/seguradora' });
+    const pacoteId = contrato.get('encaminhamento.pacoteDriveId');
+    if (!pacoteId) return res.status(400).json({ sucesso: false, erro: 'Gere o pacote antes de enviar' });
+    const assunto = String(b.assunto || '').trim().slice(0, 250);
+    const corpo = String(b.corpo || '').trim().slice(0, 20000);
+    if (!assunto || !corpo) return res.status(400).json({ sucesso: false, erro: 'Assunto e texto do e-mail são obrigatórios' });
+    const pendencias = String(b.pendencias || '').trim().slice(0, 500);
+
+    const pacote = await driveBaixarArquivo(pacoteId);
+    const meuEmail = req.usuario && emailValido(String(req.usuario.email || '')) ? String(req.usuario.email).toLowerCase() : null;
+    const cc = [...new Set([...(String(b.cc || '').split(/[,;\s]+/).map(e => e.trim().toLowerCase()).filter(emailValido)), ...(meuEmail ? [meuEmail] : [])])].filter(e => !para.includes(e));
+    const html = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#222">${escaparHtml(corpo).replace(/\n/g, '<br>')}</div>`;
+    const mime = montarMensagemComAnexos({
+      destinos: para, cc, assunto, html, texto: corpo, remetente: enderecoRemetente(), responderPara: meuEmail || undefined,
+      anexos: [{ nome: contrato.get('encaminhamento.pacoteNome') || 'Pacote.pdf', tipo: 'application/pdf', conteudo: pacote.conteudo }]
+    });
+    if (Buffer.byteLength(mime) > 34 * 1024 * 1024) return res.status(400).json({ sucesso: false, erro: 'O pacote passou de 35 MB, limite do Gmail. Reduza as fotos.' });
+    const resp = await fetch(`${GMAIL_UPLOAD_API}/users/me/messages/send?uploadType=media`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${await driveToken()}`, 'Content-Type': 'message/rfc822' },
+      body: mime
+    });
+    const dados = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(`Gmail recusou o envio (${(dados.error && (dados.error.message || dados.error.status)) || `HTTP ${resp.status}`})`);
+
+    contrato.set('encaminhamento.enviadoEm', new Date());
+    contrato.set('encaminhamento.situacao', 'aguardando');
+    contrato.set('encaminhamento.enviadoPor', req.usuario ? req.usuario.nome : '');
+    contrato.set('encaminhamento.enviadoVia', 'email');
+    contrato.set('encaminhamento.emailDestino', para.join(', '));
+    contrato.set('encaminhamento.envioPendencias', pendencias);
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    console.log(`✉️  pacote de ${contrato.contrato} enviado → ${para.join(', ')}`);
+    res.json({ sucesso: true, contrato, para, cc });
+  } catch (erro) {
+    console.error('❌ envio do pacote:', erro.message);
+    res.status(502).json({ sucesso: false, erro: erro.message });
   }
 });
 
