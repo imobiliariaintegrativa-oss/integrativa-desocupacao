@@ -1134,8 +1134,6 @@
     .exec-novo-pag { display: grid; grid-template-columns: 130px 100px 120px 1fr 1fr auto; gap: 6px; }
     .exec-novo-pag input, .exec-novo-pag select { padding: 5px; font-size: 12px; border: 1px solid #ccd3db; border-radius: 5px; min-width: 0; }
     .exec-novo-pag button { font-size: 12px; padding: 5px 10px; background: #16a085; }
-    .tarja-imob { background: #e8f8f5; color: #117a65; border: 1px solid #a3e4d7; }
-    body.dark-mode .tarja-imob { background: #12332c; color: #76d7c4; border-color: #1e5e50; }
     body.dark-mode .exec-reparo { background: #333; border-color: #4a4a4a; }
     body.dark-mode .exec-pag { background: #2a2a2a; }
     body.dark-mode .exec-situacao, body.dark-mode .exec-grade label, body.dark-mode .exec-totais, body.dark-mode .exec-pag-titulo { color: #ccc; }
@@ -1313,7 +1311,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V48 🛠️ Execução e pagamentos</div>
+    <div class="version-badge">V48.1 🛠️ Execução e pagamentos</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -2155,7 +2153,6 @@
 
       <div class="modal-buttons">
         <button type="button" class="btn-primary" id="btnFaseReparo">🛠️ Iniciar reparo</button>
-        <button type="button" class="btn-secondary" id="btnReparoImob" style="background:#16a085;color:#fff" onclick="usarReparoImobiliaria(contratoEmOrcamento)">🏢 Reparo pela imobiliária (sem orçamentos)</button>
         <button type="button" class="btn-secondary" onclick="fecharModalOrcamentos()">Fechar</button>
       </div>
     </div>
@@ -2423,18 +2420,11 @@
     <div class="modal-content modal-largo">
       <div class="modal-header">🛠️ Reparos e execução</div>
       <div id="execCabecalho" class="rescisao-cabecalho"></div>
-      <!-- V48: quem faz o reparo e de quem será cobrado -->
+      <!-- V48: de quem o custo será cobrado -->
       <div class="exec-modo">
         <div class="modal-form-group">
-          <label for="exec-modo">Quem faz o reparo</label>
-          <select id="exec-modo" onchange="salvarModoReparo()">
-            <option value="orcamentos">💰 Via orçamentos (seguradora / garantidora / proprietário)</option>
-            <option value="imobiliaria">🏢 Pela imobiliária (sem orçamentos)</option>
-          </select>
-        </div>
-        <div class="modal-form-group">
           <label for="exec-custo">Custo será cobrado de</label>
-          <select id="exec-custo" onchange="salvarModoReparo()">
+          <select id="exec-custo" onchange="salvarCustoReparo()">
             <option value="">— a definir —</option>
             <option value="locatario">Locatário</option>
             <option value="proprietario">Proprietário</option>
@@ -4511,7 +4501,7 @@ ${htmlTermo(t, false)}
       { titulo: '🔍 Em vistoria', cor: '#2980b9' },
       { titulo: '🧰 Reparos pelo locatário', cor: '#e67e22' },
       { titulo: '💰 Orçamentos', cor: '#d35400' },
-      { titulo: '🛠️ Em reparo', cor: '#e74c3c' },
+      { titulo: '🛠️ Em reparo pela imobiliária', cor: '#e74c3c' }, // V48.1
       { titulo: '✅ Pronto para finalizar', cor: '#27ae60' },
       { titulo: '📤 Rescisão (Administrativo)', cor: '#8e44ad' },
       { titulo: '🏁 Encerrados', cor: '#2c5aa0' }
@@ -4613,9 +4603,8 @@ ${htmlTermo(t, false)}
       const escolhido = orcs.find(o => o.escolhido);
       const enc = c.encaminhamento || {};
       const linhas = [];
-      const imob = c.modoReparo === 'imobiliaria'; // V48: reparo pela imobiliária não tem orçamentos
-      const faltam = !imob && faseReparoAtual(c) === 'orcamentos' && orcs.length < MINIMO_ORCAMENTOS;
-      if (!imob || orcs.length) linhas.push(`<div class="cartao-info ${faltam ? 'alerta' : ''}">💰 ${orcs.length} orçamento(s)${faltam ? ` · faltam ${MINIMO_ORCAMENTOS - orcs.length}` : ''}${escolhido && escolhido.valor ? ` · ${formatarMoeda(escolhido.valor)}` : ''}</div>`);
+      const faltam = faseReparoAtual(c) === 'orcamentos' && orcs.length < MINIMO_ORCAMENTOS;
+      linhas.push(`<div class="cartao-info ${faltam ? 'alerta' : ''}">💰 ${orcs.length} orçamento(s)${faltam ? ` · faltam ${MINIMO_ORCAMENTOS - orcs.length}` : ''}${escolhido && escolhido.valor ? ` · ${formatarMoeda(escolhido.valor)}` : ''}</div>`);
       // V48: execução (início / previsão) e pagamentos aos prestadores
       if (faseReparoAtual(c) === 'execucao') {
         const ex = resumoExecucao(c);
@@ -4623,7 +4612,7 @@ ${htmlTermo(t, false)}
         const pg = totaisPagamento(c);
         if (pg.pago || pg.previsto) linhas.push(`<div class="cartao-info">💳 Pago ${formatarMoeda(pg.pago)}${pg.previsto ? ` de ${formatarMoeda(pg.previsto)}` : ''}</div>`);
       }
-      if (enc.destino && !imob) {
+      if (enc.destino) {
         const situacao = { aguardando: '⏳ aguardando', aprovado: '✔ aprovado', negado: '✘ negado', pago: '✔ pago' }[enc.situacao] || '';
         linhas.push(`<div class="cartao-info">📨 ${escaparHTML(enc.empresa || NOMES_DESTINO[enc.destino] || '')}${enc.enviadoEm ? ` · ${formatarData(enc.enviadoEm)}` : ''} ${situacao}</div>`);
       }
@@ -4651,10 +4640,6 @@ ${htmlTermo(t, false)}
         t.push(`<span class="tarja tarja-despejo" title="${escaparHTML(dica)}">⚖️ ${escaparHTML(txt)}</span>`);
       }
       if (finalizado) return t.length ? `<div class="cartao-tarjas">${t.join('')}</div>` : '';
-      // V48: reparo feito pela própria imobiliária
-      if (c.modoReparo === 'imobiliaria' && emReparos(c)) {
-        t.push(`<span class="tarja tarja-imob" title="${escaparHTML(c.custoReparo ? `Custo cobrado ${NOMES_CUSTO_REPARO[c.custoReparo]}` : 'Sem orçamentos para seguradora/garantidora')}">🏢 Reparo pela imobiliária</span>`);
-      }
       const s = situacaoChaves(c);
       const devVist = [...movimentosChaves(c)].reverse().find(m => m.tipo === 'devolucao-vistoriador');
       if (devVist || (!movimentosChaves(c).length && c.dataDevolucaoChaves)) {
@@ -4943,20 +4928,16 @@ ${htmlTermo(t, false)}
 
       // Para "Orçamentos": abre a fase de orçamentos e a janela para cadastrá-los
       if (destino === COL.ORCAMENTOS) {
-        atualizarCamposContrato(id, { faseReparo: 'orcamentos', modoReparo: 'orcamentos' })
+        atualizarCamposContrato(id, { faseReparo: 'orcamentos' })
           .then(() => { carregarDados(); setTimeout(() => abrirModalOrcamentos(id), 600); })
           .catch(erroMover);
         return;
       }
 
-      // Para "Em reparo": inicia a execução. Sem o mínimo de orçamentos, é reparo pela imobiliária (V48)
+      // Para "Em reparo pela imobiliária": inicia a execução (sempre depois dos orçamentos; avisa se faltar o mínimo)
       if (destino === COL.REPARO) {
-        if (c.modoReparo !== 'imobiliaria' && nOrc < MINIMO_ORCAMENTOS) {
-          if (!confirm(`${c.contrato} tem ${nOrc} orçamento(s).\n\nO reparo será feito pela imobiliária (sem orçamentos para seguradora/garantidora)?\n\nOK = marcar como 🏢 Reparo pela imobiliária e iniciar\nCancelar = não mover`)) return;
-          aplicarMovimento(id, { faseReparo: 'execucao', modoReparo: 'imobiliaria' }, `🏢 ${c.contrato}: reparo pela imobiliária iniciado`)
-            .then(() => setTimeout(() => abrirModalReparos(id), 600));
-          return;
-        }
+        if (nOrc < MINIMO_ORCAMENTOS &&
+            !confirm(`${c.contrato} tem ${nOrc} orçamento(s) — o mínimo é ${MINIMO_ORCAMENTOS}. Iniciar o reparo pela imobiliária mesmo assim?`)) return;
         aplicarMovimento(id, { faseReparo: 'execucao' }, `🛠️ ${c.contrato}: reparo iniciado`);
         return;
       }
@@ -5165,7 +5146,6 @@ ${htmlTermo(t, false)}
 
       // Rodapé: próxima ação da fase
       const btnFase = document.getElementById('btnFaseReparo');
-      document.getElementById('btnReparoImob').style.display = fase === 'orcamentos' ? '' : 'none';
       if (fase === 'execucao') {
         btnFase.textContent = '✅ Reparos concluídos';
         btnFase.onclick = () => { fecharModalOrcamentos(); concluirReparo(c._id); };
@@ -7637,11 +7617,9 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
         <strong>${e(c.contrato)} · ${e(c.locatario || '')}</strong><br>${e(c.endereco || '-')}
         ${pastaComp ? `<br><a href="${e(pastaComp)}" target="_blank" rel="noopener">📁 Comprovantes de pagamento no Google Drive</a>`
           : (c.pastaDrive && c.pastaDrive.url ? `<br><a href="${e(c.pastaDrive.url)}" target="_blank" rel="noopener">📁 Pasta do imóvel no Google Drive</a>` : '')}`;
-      document.getElementById('exec-modo').value = c.modoReparo === 'imobiliaria' ? 'imobiliaria' : 'orcamentos';
       document.getElementById('exec-custo').value = c.custoReparo || '';
       const fase = faseReparoAtual(c);
       document.getElementById('execBtnConcluir').style.display = fase === 'execucao' || reparosPendentes(c).length ? '' : 'none';
-      document.getElementById('execBtnOrc').style.display = c.modoReparo === 'imobiliaria' ? 'none' : '';
 
       const pg = totaisPagamento(c);
       document.getElementById('execTotais').innerHTML = (c.reparos || []).length
@@ -7725,30 +7703,13 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       atualizarSyncStatus('error');
     }
 
-    async function salvarModoReparo() {
+    // De quem o custo do reparo será cobrado (ajuda o Administrativo na rescisão)
+    async function salvarCustoReparo() {
       const id = contratoEmExecucao;
-      const modo = document.getElementById('exec-modo').value;
-      const c = contratos.find(x => x._id === id);
-      const campos = { modoReparo: modo, custoReparo: document.getElementById('exec-custo').value };
-      // Voltar para orçamentos com a execução ainda não iniciada: reabre a fase de orçamentos
-      if (c && modo === 'orcamentos' && c.modoReparo === 'imobiliaria' && !reparosPendentes(c).some(r => r.dataInicio)) campos.faseReparo = 'orcamentos';
       try {
-        await chamarApiExecucao('PUT', `/contracts/${id}`, campos);
-        depoisDaExecucao(modo === 'imobiliaria' ? '🏢 Reparo pela imobiliária' : '💾 Salvo');
+        await chamarApiExecucao('PUT', `/contracts/${id}`, { custoReparo: document.getElementById('exec-custo').value });
+        depoisDaExecucao('💾 Salvo');
       } catch (erro) { falhaExecucao(erro); renderizarModalExecucao(); }
-    }
-
-    // Botão do modal de orçamentos: pula os orçamentos e vai para a execução
-    async function usarReparoImobiliaria(id) {
-      const c = contratos.find(x => x._id === id);
-      if (!c || !confirm(`O reparo de ${c.contrato} será feito pela imobiliária, sem orçamentos para seguradora/garantidora?\n\nO cartão vai direto para "Em reparo".`)) return;
-      try {
-        await chamarApiExecucao('PUT', `/contracts/${id}`, { modoReparo: 'imobiliaria', faseReparo: 'execucao' });
-        fecharModalOrcamentos();
-        mostrarToast(`🏢 ${c.contrato}: reparo pela imobiliária`);
-        carregarDados();
-        setTimeout(() => abrirModalReparos(id), 600);
-      } catch (erro) { falhaExecucao(erro); }
     }
 
     async function salvarExecucao(rid) {
