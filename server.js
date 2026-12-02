@@ -69,8 +69,25 @@ const contractSchema = new mongoose.Schema({
     prestadorEspecialidade: String,
     dataRetiradaChaves: Date,
     dataDevolucaoChaves: Date,
-    valorServico: Number
+    valorServico: Number,
+    // V48: execução (dataLimite = previsão de término; dataConclusao = fim) e pagamentos ao prestador
+    dataInicio: Date,
+    pagamentos: [{
+      data: Date,
+      valor: Number,
+      forma: { type: String, enum: ['pix', 'transferencia', 'boleto', 'dinheiro', 'outro', null], default: null },
+      observacao: String,
+      arquivoUrl: String,
+      arquivoNome: String,
+      arquivoDriveId: String,
+      usuario: String,
+      registradoEm: { type: Date, default: Date.now }
+    }]
   }],
+  // V48: quem faz o reparo (orçamentos para seguradora/garantidora/proprietário, ou a própria imobiliária)
+  modoReparo: { type: String, enum: ['orcamentos', 'imobiliaria', null], default: null },
+  custoReparo: { type: String, enum: ['locatario', 'proprietario', 'imobiliaria', null], default: null },
+  pastaComprovantes: { id: String, url: String },
   // Rescisão (V33): ao finalizar a desocupação, o contrato é encaminhado ao administrativo
   rescisao: {
     encaminhadoEm: Date,
@@ -769,6 +786,12 @@ function pendenciasDoContrato(c, hoje) {
     : ((c.reparos || []).some(r => r.status !== 'CONCLUIDO') ? 'execucao' : (c.faseReparo !== 'concluido' && c.statusImovel === 'em-reparo' ? 'orcamentos' : null));
 
   if ((c.reparos || []).some(r => r.status !== 'CONCLUIDO' && r.urgencia === 'URGENTE')) itens.push({ grave: true, texto: 'Reparo urgente em aberto' });
+  // V48: serviço em execução com a previsão de término vencida
+  for (const r of (c.reparos || [])) {
+    if (r.status === 'CONCLUIDO' || !r.dataInicio || !r.dataLimite) continue;
+    const atraso = diasEntre(diaGravado(r.dataLimite), hoje);
+    if (atraso > 0) itens.push({ grave: true, texto: `🛠️ ${r.descricao || 'Reparo'}${r.prestadorNome ? ` (${r.prestadorNome})` : ''}: previsão de término venceu há ${atraso} dia(s)` });
+  }
   // V47: ação de despejo em andamento
   const dsp = c.despejo || {};
   if (dsp.ativo && dsp.fase && !['cumprido', 'acordo'].includes(dsp.fase)) {
@@ -1244,8 +1267,13 @@ app.put('/api/contracts/:id', async (req, res) => {
     // V36: garantia e fase dos reparos ('' limpa o campo)
     if (req.body.garantiaTipo !== undefined) contrato.garantiaTipo = req.body.garantiaTipo || null;
     if (req.body.garantiaEmpresa !== undefined) contrato.garantiaEmpresa = String(req.body.garantiaEmpresa || '').trim();
+    // V48: quem faz o reparo e de quem será cobrado
+    if (req.body.modoReparo !== undefined) contrato.modoReparo = ['orcamentos', 'imobiliaria'].includes(req.body.modoReparo) ? req.body.modoReparo : null;
+    if (req.body.custoReparo !== undefined) contrato.custoReparo = ['locatario', 'proprietario', 'imobiliaria'].includes(req.body.custoReparo) ? req.body.custoReparo : null;
     if (req.body.faseReparo !== undefined) contrato.faseReparo = req.body.faseReparo || null;
     else if (req.body.statusImovel === 'em-reparo') entrarEmOrcamentos(contrato);
+    // Reparo pela imobiliária não passa pelos orçamentos
+    if (contrato.modoReparo === 'imobiliaria' && contrato.faseReparo === 'orcamentos') contrato.faseReparo = 'execucao';
     if (req.body.laudoEnviadoEm !== undefined) contrato.laudoEnviadoEm = req.body.laudoEnviadoEm || undefined; // V41
     contrato.dataAtualizacao = new Date();
 
@@ -1273,7 +1301,7 @@ function dadosOrcamento(body) {
 
 function entrarEmOrcamentos(contrato) {
   if (contrato.finalizado !== 'sim' && (!contrato.faseReparo || contrato.faseReparo === 'concluido')) {
-    contrato.faseReparo = 'orcamentos';
+    contrato.faseReparo = contrato.modoReparo === 'imobiliaria' ? 'execucao' : 'orcamentos'; // V48
   }
 }
 
@@ -1537,6 +1565,8 @@ app.post('/api/contracts/:id/chaves', async (req, res) => {
       contrato.faseReparo = null;
       if (contrato.statusImovel === 'em-reparo') contrato.statusImovel = 'em-desocupacao';
     }
+    // V48: retirada pelo prestador = início da execução; devolução = fim (serviços desse prestador)
+    if (b.tipo === 'retirada-prestador' || b.tipo === 'devolucao-prestador') registrarExecucaoPelasChaves(contrato, b.tipo, mov.pessoa, data);
     if (b.tipo === 'retirada-vistoriador') { contrato.dataRetiradaChaves = data; contrato.nomeVistoriador = mov.pessoa; }
     if (b.tipo === 'devolucao-vistoriador') {
       contrato.dataDevolucaoChaves = data;
@@ -1726,9 +1756,12 @@ app.post('/api/repairs/:contractId', async (req, res) => {
       prestadorEspecialidade: req.body.prestadorEspecialidade || undefined,
       dataRetiradaChaves: req.body.dataRetiradaChaves || undefined,
       dataDevolucaoChaves: req.body.dataDevolucaoChaves || undefined,
-      valorServico: Number(req.body.valorServico) > 0 ? Number(req.body.valorServico) : undefined
+      valorServico: Number(req.body.valorServico) > 0 ? Number(req.body.valorServico) : undefined,
+      dataInicio: dataOuNada(req.body.dataInicio) || undefined
     });
-    entrarEmOrcamentos(contrato); // V36: reparo novo começa pelos orçamentos
+    const novo = contrato.reparos[contrato.reparos.length - 1];
+    if (novo.dataInicio) novo.status = 'EM_ANDAMENTO';
+    entrarEmOrcamentos(contrato); // V36: reparo novo começa pelos orçamentos (V48: ou direto na execução, se for pela imobiliária)
     contrato.dataAtualizacao = new Date();
     await contrato.save();
 
@@ -1756,15 +1789,26 @@ app.put('/api/repairs/:contractId/:reparoId', async (req, res) => {
     const reparo = contrato.reparos.id(req.params.reparoId);
     if (!reparo) return res.status(404).json({ sucesso: false, erro: 'Reparo não encontrado' });
 
-    reparo.status = req.body.status || reparo.status;
-    reparo.dataConclusao = req.body.status === 'CONCLUIDO' ? new Date() : null;
-    // V36: todos os reparos concluídos durante a execução → fase concluída
-    if (contrato.faseReparo === 'execucao' && contrato.reparos.every(r => r.status === 'CONCLUIDO')) {
-      contrato.faseReparo = 'concluido';
+    const b = req.body || {};
+    if (b.status && !['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO'].includes(b.status)) return res.status(400).json({ sucesso: false, erro: 'Situação inválida' });
+    // V48: dados do serviço e datas da execução (início, previsão de término e fim)
+    ['descricao', 'prestadorNome', 'prestadorTelefone'].forEach(k => { if (b[k] !== undefined) reparo[k] = String(b[k] || '').trim().slice(0, 300) || undefined; });
+    if (b.valorServico !== undefined) reparo.valorServico = Number(b.valorServico) > 0 ? Number(b.valorServico) : undefined;
+    const inicio = dataOuNada(b.dataInicio), previsao = dataOuNada(b.previsaoTermino), fim = dataOuNada(b.dataFim);
+    if (inicio !== undefined) reparo.dataInicio = inicio || undefined;
+    if (previsao !== undefined) reparo.dataLimite = previsao || undefined;
+    if (reparo.dataInicio && fim && fim < reparo.dataInicio) return res.status(400).json({ sucesso: false, erro: 'O fim não pode ser antes do início' });
+    if (b.status) {
+      reparo.status = b.status;
+      if (b.status === 'CONCLUIDO') reparo.dataConclusao = fim || reparo.dataConclusao || new Date();
+      else reparo.dataConclusao = undefined;
+    } else if (fim !== undefined) {
+      // informar o fim conclui o serviço; apagar o fim reabre
+      reparo.dataConclusao = fim || undefined;
+      reparo.status = fim ? 'CONCLUIDO' : (reparo.dataInicio ? 'EM_ANDAMENTO' : 'PENDENTE');
     }
-    if (req.body.status && req.body.status !== 'CONCLUIDO' && contrato.faseReparo === 'concluido') {
-      contrato.faseReparo = 'execucao';
-    }
+    if (reparo.status === 'PENDENTE' && reparo.dataInicio) reparo.status = 'EM_ANDAMENTO';
+    atualizarFaseAposReparo(contrato);
 
     contrato.dataAtualizacao = new Date();
     await contrato.save();
@@ -1784,6 +1828,124 @@ app.delete('/api/repairs/:contractId/:reparoId', async (req, res) => {
     contrato.dataAtualizacao = new Date();
     await contrato.save();
 
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// V48: as movimentações de chaves do prestador preenchem o início e o fim dos serviços dele.
+// Retirada: serviços em aberto sem início, do mesmo prestador (ou sem prestador, que passam a ser dele).
+// Devolução: serviços em andamento do mesmo prestador são concluídos com a data da devolução.
+function registrarExecucaoPelasChaves(contrato, tipo, pessoa, data) {
+  const quem = normalizarNome(pessoa);
+  if (!quem) return [];
+  const doPrestador = r => normalizarNome(r.prestadorNome) === quem;
+  const abertos = contrato.reparos.filter(r => r.status !== 'CONCLUIDO');
+  const afetados = [];
+  if (tipo === 'retirada-prestador') {
+    // ainda em orçamentos (via seguradora/garantidora): o prestador foi orçar, não executar
+    if (contrato.faseReparo === 'orcamentos') return afetados;
+    let alvo = abertos.filter(r => !r.dataInicio && doPrestador(r));
+    if (!alvo.length) alvo = abertos.filter(r => !r.dataInicio && !normalizarNome(r.prestadorNome));
+    alvo.forEach(r => { r.dataInicio = data; r.status = 'EM_ANDAMENTO'; if (!r.prestadorNome) r.prestadorNome = pessoa; afetados.push(r); });
+    if (alvo.length && contrato.faseReparo === 'concluido' && contrato.finalizado !== 'sim') contrato.faseReparo = 'execucao';
+  } else {
+    abertos.filter(r => r.dataInicio && doPrestador(r)).forEach(r => { r.status = 'CONCLUIDO'; r.dataConclusao = data; afetados.push(r); });
+    if (afetados.length) atualizarFaseAposReparo(contrato);
+  }
+  return afetados;
+}
+
+// V36: todos os reparos concluídos durante a execução → fase concluída; algum reaberto → volta à execução
+function atualizarFaseAposReparo(contrato) {
+  const todos = contrato.reparos.length > 0 && contrato.reparos.every(r => r.status === 'CONCLUIDO');
+  if (contrato.faseReparo === 'execucao' && todos) contrato.faseReparo = 'concluido';
+  else if (contrato.faseReparo === 'concluido' && !todos && contrato.reparos.length) contrato.faseReparo = 'execucao';
+}
+
+// ===== PAGAMENTOS AOS PRESTADORES (V48) =====
+const FORMAS_PAGAMENTO = ['pix', 'transferencia', 'boleto', 'dinheiro', 'outro'];
+
+app.post('/api/repairs/:contractId/:reparoId/pagamentos', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.contractId);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const reparo = contrato.reparos.id(req.params.reparoId);
+    if (!reparo) return res.status(404).json({ sucesso: false, erro: 'Reparo não encontrado' });
+    const b = req.body || {};
+    const valor = Number(b.valor);
+    if (!(valor > 0)) return res.status(400).json({ sucesso: false, erro: 'Informe o valor pago' });
+    const data = dataOuNada(b.data);
+    if (!data) return res.status(400).json({ sucesso: false, erro: 'Informe a data do pagamento' });
+    const link = String(b.arquivoUrl || '').trim();
+    if (link && !/^https?:\/\//i.test(link)) return res.status(400).json({ sucesso: false, erro: 'O link do comprovante precisa começar com http:// ou https://' });
+    reparo.pagamentos.push({
+      data, valor: Math.round(valor * 100) / 100,
+      forma: FORMAS_PAGAMENTO.includes(b.forma) ? b.forma : null,
+      observacao: String(b.observacao || '').trim().slice(0, 300),
+      arquivoUrl: link || undefined, arquivoNome: link ? 'Comprovante' : undefined,
+      usuario: req.usuario ? req.usuario.nome : ''
+    });
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    const pagamento = reparo.pagamentos[reparo.pagamentos.length - 1];
+    res.status(201).json({ sucesso: true, contrato, pagamento });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// Comprovante vai para a subpasta "Comprovantes de pagamento" dentro da pasta do imóvel no Drive
+async function garantirPastaComprovantes(contrato) {
+  if (contrato.pastaComprovantes && contrato.pastaComprovantes.id) return contrato.pastaComprovantes.id;
+  const pasta = await driveCriarPasta('Comprovantes de pagamento', await garantirPastaDoContrato(contrato));
+  contrato.pastaComprovantes = { id: pasta.id, url: pasta.webViewLink };
+  return pasta.id;
+}
+function nomeArquivoSeguro(s, max = 80) { return String(s || '').replace(/[\\/:*?"<>|]/g, '_').trim().slice(0, max); }
+function valorBR(v) { return `R$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
+
+app.post('/api/repairs/:contractId/:reparoId/pagamentos/:pagId/arquivo', async (req, res) => {
+  try {
+    if (!driveConfigurado()) return res.status(400).json({ sucesso: false, erro: 'Google Drive não configurado. Cole o link do comprovante.' });
+    const contrato = await Contract.findById(req.params.contractId);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const reparo = contrato.reparos.id(req.params.reparoId);
+    const pag = reparo && reparo.pagamentos.id(req.params.pagId);
+    if (!pag) return res.status(404).json({ sucesso: false, erro: 'Pagamento não encontrado' });
+    const tipo = String(req.body.tipo || 'application/octet-stream');
+    const conteudo = Buffer.from(String(req.body.base64 || ''), 'base64');
+    if (!conteudo.length) return res.status(400).json({ sucesso: false, erro: 'Arquivo vazio' });
+    if (!TIPOS_ARQUIVO_PERMITIDOS.includes(tipo)) return res.status(400).json({ sucesso: false, erro: 'Envie PDF ou imagem (JPG/PNG)' });
+    const original = nomeArquivoSeguro(req.body.nome || 'comprovante', 120);
+    const extensao = (original.match(/\.[a-z0-9]{2,5}$/i) || [''])[0];
+    // ex.: "2026-12-01 - Luiz Paulo da Silva - R$ 850,00.pdf"
+    const nome = `${diaGravado(pag.data)} - ${nomeArquivoSeguro(reparo.prestadorNome || reparo.descricao || 'Prestador')} - ${valorBR(pag.valor)}${extensao}`;
+    const pastaId = await garantirPastaComprovantes(contrato);
+    const arquivo = await driveEnviarArquivo(nome, tipo, conteudo, pastaId);
+    pag.arquivoDriveId = arquivo.id;
+    pag.arquivoUrl = arquivo.webViewLink;
+    pag.arquivoNome = nome;
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    console.error('❌ Google Drive (comprovante):', erro.message);
+    res.status(502).json({ sucesso: false, erro: `Não foi possível enviar ao Google Drive: ${erro.message}` });
+  }
+});
+
+app.delete('/api/repairs/:contractId/:reparoId/pagamentos/:pagId', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.contractId);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const reparo = contrato.reparos.id(req.params.reparoId);
+    const pag = reparo && reparo.pagamentos.id(req.params.pagId);
+    if (!pag) return res.status(404).json({ sucesso: false, erro: 'Pagamento não encontrado' });
+    pag.deleteOne(); // o arquivo no Drive é mantido
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
     res.json({ sucesso: true, contrato });
   } catch (erro) {
     res.status(500).json({ sucesso: false, erro: erro.message });
