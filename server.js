@@ -84,7 +84,7 @@ const contractSchema = new mongoose.Schema({
       registradoEm: { type: Date, default: Date.now }
     }]
   }],
-  // V48: quem faz o reparo (orçamentos para seguradora/garantidora/proprietário, ou a própria imobiliária)
+  // V48 (sem uso desde a V48.1: todo reparo pela imobiliária passa pelos orçamentos; mantido para dados já gravados)
   modoReparo: { type: String, enum: ['orcamentos', 'imobiliaria', null], default: null },
   custoReparo: { type: String, enum: ['locatario', 'proprietario', 'imobiliaria', null], default: null },
   pastaComprovantes: { id: String, url: String },
@@ -1267,13 +1267,10 @@ app.put('/api/contracts/:id', async (req, res) => {
     // V36: garantia e fase dos reparos ('' limpa o campo)
     if (req.body.garantiaTipo !== undefined) contrato.garantiaTipo = req.body.garantiaTipo || null;
     if (req.body.garantiaEmpresa !== undefined) contrato.garantiaEmpresa = String(req.body.garantiaEmpresa || '').trim();
-    // V48: quem faz o reparo e de quem será cobrado
-    if (req.body.modoReparo !== undefined) contrato.modoReparo = ['orcamentos', 'imobiliaria'].includes(req.body.modoReparo) ? req.body.modoReparo : null;
+    // V48: de quem o custo do reparo será cobrado
     if (req.body.custoReparo !== undefined) contrato.custoReparo = ['locatario', 'proprietario', 'imobiliaria'].includes(req.body.custoReparo) ? req.body.custoReparo : null;
     if (req.body.faseReparo !== undefined) contrato.faseReparo = req.body.faseReparo || null;
     else if (req.body.statusImovel === 'em-reparo') entrarEmOrcamentos(contrato);
-    // Reparo pela imobiliária não passa pelos orçamentos
-    if (contrato.modoReparo === 'imobiliaria' && contrato.faseReparo === 'orcamentos') contrato.faseReparo = 'execucao';
     if (req.body.laudoEnviadoEm !== undefined) contrato.laudoEnviadoEm = req.body.laudoEnviadoEm || undefined; // V41
     contrato.dataAtualizacao = new Date();
 
@@ -1301,7 +1298,7 @@ function dadosOrcamento(body) {
 
 function entrarEmOrcamentos(contrato) {
   if (contrato.finalizado !== 'sim' && (!contrato.faseReparo || contrato.faseReparo === 'concluido')) {
-    contrato.faseReparo = contrato.modoReparo === 'imobiliaria' ? 'execucao' : 'orcamentos'; // V48
+    contrato.faseReparo = 'orcamentos'; // V48.1: reparo pela imobiliária sempre começa pelos orçamentos
   }
 }
 
@@ -1761,7 +1758,7 @@ app.post('/api/repairs/:contractId', async (req, res) => {
     });
     const novo = contrato.reparos[contrato.reparos.length - 1];
     if (novo.dataInicio) novo.status = 'EM_ANDAMENTO';
-    entrarEmOrcamentos(contrato); // V36: reparo novo começa pelos orçamentos (V48: ou direto na execução, se for pela imobiliária)
+    entrarEmOrcamentos(contrato); // V36: reparo novo começa pelos orçamentos
     contrato.dataAtualizacao = new Date();
     await contrato.save();
 
