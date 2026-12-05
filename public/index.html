@@ -964,7 +964,8 @@
     .cartao-rodape { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 6px; }
     .cartao-resp { font-size: 11px; color: #7f8c8d; }
     .cartao-acao { font-size: 11px; padding: 4px 8px; }
-    .cartao-botoes { display: inline-flex; gap: 4px; flex-shrink: 0; align-items: center; }
+    .cartao-botoes { display: inline-flex; gap: 4px; flex-shrink: 0; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; } /* V50: botão vai para a linha de baixo se não couber */
+    .cartao-rodape { flex-wrap: wrap; }
     .cartao { user-select: none; -webkit-user-select: none; }
     .cartao-fantasma {
       position: fixed;
@@ -1000,6 +1001,14 @@
     body.dark-mode .tarja-vistoria { background: #173326; color: #7fd6a2; border-color: #285c40; }
     body.dark-mode .tarja-vistoria.reparos { background: #3a2a18; color: #f3b071; border-color: #6b4a22; }
     body.dark-mode .tarja-chaves { background: #1b2a3d; color: #9dc0ee; border-color: #2c4766; }
+    /* V50: termo pendente e etapa dos reparos pela imobiliária */
+    .tarja-termo { background: #fdf2e9; color: #a04000; border: 1px solid #f5cba7; }
+    .tarja-reparo-orcamentos { background: #fbeee6; color: #a04000; border: 1px solid #f0c9a8; }
+    .tarja-reparo-garantidora { background: #fef5e7; color: #8a5a06; border: 1px solid #f5d79e; }
+    .tarja-reparo-execucao, .tarja-reparo-prestador { background: #fdedec; color: #a93226; border: 1px solid #f2c4bf; }
+    body.dark-mode .tarja-termo, body.dark-mode .tarja-reparo-orcamentos { background: #3a2718; color: #f0b27a; border-color: #6b4422; }
+    body.dark-mode .tarja-reparo-garantidora { background: #3a3018; color: #f5cf7a; border-color: #6b5622; }
+    body.dark-mode .tarja-reparo-execucao, body.dark-mode .tarja-reparo-prestador { background: #3a1c1a; color: #f1948a; border-color: #6b2c27; }
     .quadro-mais { font-size: 12px; background: none; color: var(--primary); padding: 4px; }
     .quadro-mais:hover { background: none; text-decoration: underline; }
     .quadro-dica { font-size: 11px; color: #95a5a6; margin-top: 6px; }
@@ -1341,7 +1350,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V49.1 📦 Pacote para a garantidora</div>
+    <div class="version-badge">V50 ▦ Quadro em 8 colunas</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1799,7 +1808,7 @@
         </div>
 
         <div class="modal-form-group">
-          <label>🔑 Entrega de Chaves:</label>
+          <label>🔑 Entrega de Chaves (data prevista):</label>
           <input type="date" id="novo-entrega">
         </div>
 
@@ -1884,6 +1893,9 @@
         <div class="modal-form-group">
           <label>📱 Comunicação Inquilino:</label>
           <input type="date" id="edit-comunicacao">
+          <label style="display:flex; align-items:center; gap:6px; margin-top:6px; font-weight:normal; cursor:pointer;">
+            <input type="checkbox" id="edit-termoAssinado" style="width:auto;"> 📄 Termo de comunicação de desocupação assinado
+          </label>
         </div>
 
         <div class="modal-form-group">
@@ -1895,7 +1907,7 @@
         </div>
 
         <div class="modal-form-group">
-          <label>🔑 Entrega de Chaves:</label>
+          <label>🔑 Entrega de Chaves (data prevista):</label>
           <input type="date" id="edit-entrega">
         </div>
 
@@ -1978,7 +1990,7 @@
           <button type="button" class="btn-primary" style="background-color: #e67e22;" onclick="registrarReparoDaEdicao()">🔧 Registrar reparo</button>
         </div>
         <div class="modal-buttons" style="margin-top: 8px;">
-          <button type="button" class="btn-primary" style="background-color: #8e44ad;" onclick="gerarTermoDaEdicao('pdf')" title="Termo de desocupação com ciência da vistoria e aviso prévio de 30 dias">📄 Termo de desocupação (PDF)</button>
+          <button type="button" class="btn-primary" style="background-color: #8e44ad;" onclick="gerarTermoDaEdicao('pdf')" title="Termo de comunicação de desocupação, com ciência da vistoria e aviso prévio de 30 dias">📄 Termo de comunicação (PDF)</button>
           <button type="button" class="btn-primary" style="background-color: #6c3483;" onclick="gerarTermoDaEdicao('word')">📝 Termo (Word)</button>
           <button type="button" class="btn-secondary" onclick="fecharModalEditar()">❌ Cancelar</button>
         </div>
@@ -4121,7 +4133,7 @@ ${paisagem
       sel.value = valor || '';
     }
 
-    // ========= TERMO DE DESOCUPAÇÃO (V38) =========
+    // ========= TERMO DE COMUNICAÇÃO DE DESOCUPAÇÃO (V38; nome novo na V50) =========
     const AVISO_PREVIO_DIAS = 30;
     const EMPRESA_TERMO = 'Integrativa Negócios Imobiliários Ltda';
     const CIDADE_TERMO = 'Olímpia/SP';
@@ -4154,7 +4166,7 @@ ${paisagem
       const responsavel = NOMES_RESPONSAVEL[t.responsavel] || t.responsavel;
       // V39: o logo e o nome da empresa vêm do papel timbrado
       return `
-  <h1 style="font-size:15pt; text-align:center; margin:0 0 4pt;">TERMO DE DESOCUPAÇÃO DE IMÓVEL</h1>
+  <h1 style="font-size:15pt; text-align:center; margin:0 0 4pt;">TERMO DE COMUNICAÇÃO DE DESOCUPAÇÃO DE IMÓVEL</h1>
   <p style="text-align:center; margin:0 0 16pt; font-size:10pt;">Comunicação de desocupação, aviso prévio e ciência da vistoria de saída</p>
 
   <p><b>LOCATÁRIO(A):</b> ${e(t.locatario)}${'&nbsp;'.repeat(2)}<b>CPF:</b> ____________________________</p>
@@ -4211,7 +4223,7 @@ ${paisagem
         mostrarToast(`❌ Para gerar o termo, preencha: ${faltando.join(', ')}`, true);
         return false;
       }
-      const nomeArquivo = `Termo-desocupacao-${String(c.contrato).replace(/[\\/:*?"<>|]/g, '-')}`;
+      const nomeArquivo = `Termo-comunicacao-desocupacao-${String(c.contrato).replace(/[\\/:*?"<>|]/g, '-')}`;
 
       if (formato === 'word') {
         const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
@@ -4553,18 +4565,17 @@ ${htmlTermo(t, false)}
     // V41: novas colunas "Em vistoria" (chaves com o vistoriador) e "Reparos pelo locatário" (laudo / chaves com o locatário)
     // V47: nova coluna inicial "Ação de despejo"
     // V49: "Orçamentos" virou "Montar orçamentos" + "Aguardando garantidora"; "Pronto para finalizar" só aparece se tiver cartão
-    const COL = { DESPEJO: 0, COMUNICAR: 1, VISTORIA: 2, CHAVES: 3, EM_VISTORIA: 4, REPARO_LOCATARIO: 5, ORCAMENTOS: 6, GARANTIDORA: 7, REPARO: 8, PRONTO: 9, RESCISAO: 10, ENCERRADO: 11 };
+    // V50: quadro enxuto em 8 colunas — o cartão muda de coluna quando as chaves mudam de mãos.
+    //   Comunicado · aguardando chaves → Em vistoria → Vistoria realizada → Reparos (locatário ou imobiliária) → Rescisão
+    //   "Reparos pela imobiliária" reúne orçamentos, garantidora e execução (a etapa aparece no cartão)
+    const COL = { DESPEJO: 0, COMUNICADO: 1, EM_VISTORIA: 2, VISTORIA_REALIZADA: 3, REPARO_LOCATARIO: 4, REPARO: 5, RESCISAO: 6, ENCERRADO: 7 };
     const COLUNAS_QUADRO = [
       { titulo: '⚖️ Ação de despejo', cor: '#7b241c' },
-      { titulo: '📨 Comunicar inquilino', cor: '#95a5a6' },
-      { titulo: '📅 Vistoria', cor: '#3498db' },
-      { titulo: '🔑 Aguardando chaves', cor: '#f39c12' },
+      { titulo: '📨 Comunicado · aguardando chaves', cor: '#95a5a6' },
       { titulo: '🔍 Em vistoria', cor: '#2980b9' },
+      { titulo: '📋 Vistoria realizada', cor: '#16a085' },
       { titulo: '🧰 Reparos pelo locatário', cor: '#e67e22' },
-      { titulo: '💰 Montar orçamentos', cor: '#d35400' },
-      { titulo: '📨 Aguardando garantidora', cor: '#b9770e' },
-      { titulo: '🛠️ Em reparo pela imobiliária', cor: '#e74c3c' }, // V48.1
-      { titulo: '✅ Liberado · finalizar', cor: '#27ae60', ocultarVazia: true },
+      { titulo: '🛠️ Reparos pela imobiliária', cor: '#e74c3c' },
       { titulo: '📤 Rescisão (Administrativo)', cor: '#8e44ad' },
       { titulo: '🏁 Encerrados', cor: '#2c5aa0' }
     ];
@@ -4608,59 +4619,142 @@ ${htmlTermo(t, false)}
       return n > 0 ? `${n} reparo(s) em execução` : 'Reparo em execução';
     }
 
-    // Em qual coluna o contrato está (0 a 9)
+    // V50: o que falta decidir depois da vistoria
+    //   'laudo'    → vistoria com reparos: enviar o laudo e aguardar o locatário retirar as chaves (2 dias)
+    //   'reparos'  → vistoria com reparos sem a etapa do locatário (ex.: despejo): a imobiliária assume
+    //   'liberado' → sem reparos (ou reparos já concluídos): finalizar e encaminhar à rescisão
+    function decisaoVistoria(c) {
+      const s = situacaoChaves(c);
+      if (s.etapa === 'laudo') return 'laudo';
+      if (s.resultadoVistoria === 'com-reparos' && c.faseReparo !== 'concluido') return 'reparos';
+      return 'liberado';
+    }
+
+    // V50: laudo enviado e o locatário não retirou as chaves no prazo
+    function laudoVencido(c) {
+      const s = situacaoChaves(c);
+      return s.etapa === 'laudo' && !!c.laudoEnviadoEm && s.dias !== null && s.dias > PRAZO_LAUDO_DIAS;
+    }
+
+    // V50: imóvel liberado = chaves na imobiliária, vistoria feita e nada pendente
+    function imovelLiberado(c) {
+      return c.finalizado !== 'sim' && estagioKanban(c) === COL.VISTORIA_REALIZADA && decisaoVistoria(c) === 'liberado';
+    }
+
+    // V50: etapa dentro de "Reparos pela imobiliária"
+    function etapaReparoImobiliaria(c) {
+      const f = faseReparoAtual(c);
+      if (f === 'orcamentos') return aguardandoGarantidora(c) ? 'garantidora' : 'orcamentos';
+      if (f === 'execucao') return 'execucao';
+      return situacaoChaves(c).posse === 'prestador' ? 'prestador' : null;
+    }
+
+    // Em qual coluna o contrato está (V50: 0 a 7)
     function estagioKanban(c) {
       if (c.finalizado === 'sim') return infoRescisao(c).pendente ? COL.RESCISAO : COL.ENCERRADO;
       // V47: ação de despejo — encerrada por acordo sai do quadro ativo; em andamento fica na coluna própria até o cumprimento
       if (despejoAtivo(c) && c.despejo.fase === 'acordo') return COL.ENCERRADO;
       if (despejoEmAndamento(c) && !movimentosChaves(c).length && c.statusChaves !== 'recebidas') return COL.DESPEJO;
-      // V46.1: locatário com as chaves fazendo os reparos (ou acabou de devolver) vem antes de "Orçamentos",
-      // mesmo que o contrato tenha sido marcado como em reparo antes
-      const sLoc = situacaoChaves(c);
-      if (sLoc.etapa === 'reparo-locatario' || sLoc.etapa === 'conferencia') return COL.REPARO_LOCATARIO;
-      const fase = faseReparoAtual(c);
-      if (fase === 'orcamentos') return aguardandoGarantidora(c) ? COL.GARANTIDORA : COL.ORCAMENTOS; // V49
-      if (fase === 'execucao') return COL.REPARO;
-      // V41: controle de chaves
       const s = situacaoChaves(c);
+      // Locatário com as chaves fazendo os reparos (ou acabou de devolver para a conferência)
+      if (s.etapa === 'reparo-locatario' || s.etapa === 'conferencia') return COL.REPARO_LOCATARIO;
+      // Orçamentos, garantidora, execução ou chaves com o prestador
+      if (faseReparoAtual(c) || s.posse === 'prestador') return COL.REPARO;
       if (s.posse === 'vistoriador') return COL.EM_VISTORIA;
-      if (s.posse === 'prestador') return COL.REPARO;
-      if (['laudo', 'reparo-locatario', 'conferencia'].includes(s.etapa)) return COL.REPARO_LOCATARIO;
-      if (movimentosChaves(c).length && s.posse === 'imobiliaria') {
-        if (s.vistoriaFeita) return COL.PRONTO;
-        return c.comunicacaoInquilino ? COL.VISTORIA : COL.COMUNICAR; // chaves entregues, falta a vistoria
-      }
-      const idx = calcularEtapas(c).findIndex(e => e.estado !== 'feita');
-      return idx >= 0 && idx <= 2 ? COL.COMUNICAR + idx : COL.PRONTO;
+      const recebidas = movimentosChaves(c).length > 0 || c.statusChaves === 'recebidas';
+      if (!recebidas) return COL.COMUNICADO; // chaves ainda com o locatário
+      // Chaves na imobiliária: vistoria feita (laudo) ou ainda por fazer
+      const vistoriaFeita = s.vistoriaFeita || (!movimentosChaves(c).length && !!c.dataDevolucaoChaves)
+        || (!movimentosChaves(c).length && !!c.agendamentoVistoria && calcularDiasAte(c.agendamentoVistoria) <= 0);
+      return vistoriaFeita ? COL.VISTORIA_REALIZADA : COL.EM_VISTORIA;
     }
 
     function acaoCartao(c, estagio) {
       const id = c._id;
       if (estagio === COL.DESPEJO) return { rotulo: '⚖️ Processo', acao: `abrirModalDespejo('${id}')` }; // V47
-      if (estagio === COL.COMUNICAR) return { rotulo: '📨 Comunicar', acao: `abrirModalEditar('${id}')` };
-      // V41: chaves já entregues → o próximo passo é o vistoriador retirar
-      if (estagio === COL.VISTORIA && situacaoChaves(c).posse === 'imobiliaria') return { rotulo: '🔑 Vistoriador retirou', acao: `abrirModalChaves('${id}', 'retirada-vistoriador')` };
-      if (estagio === COL.VISTORIA) return c.agendamentoVistoria
-        ? { rotulo: '✏️ Abrir', acao: `abrirModalEditar('${id}')` }
-        : { rotulo: '📅 Agendar', acao: `abrirModalEditar('${id}')` };
-      if (estagio === COL.EM_VISTORIA) return { rotulo: '🔑 Devolveu', acao: `abrirModalChaves('${id}', 'devolucao-vistoriador')` };
+      if (estagio === COL.COMUNICADO) {
+        if (!c.comunicacaoInquilino) return { rotulo: '📨 Comunicar', acao: `abrirModalEditar('${id}')` };
+        return { rotulo: '🔑 Recebi as chaves', acao: `abrirModalChaves('${id}', 'entrega-locatario')` };
+      }
+      if (estagio === COL.EM_VISTORIA) {
+        return situacaoChaves(c).posse === 'vistoriador'
+          ? { rotulo: '🔑 Devolveu', acao: `abrirModalChaves('${id}', 'devolucao-vistoriador')` }
+          : { rotulo: '🔑 Vist. retirou', acao: `abrirModalChaves('${id}', 'retirada-vistoriador')` };
+      }
+      if (estagio === COL.VISTORIA_REALIZADA) {
+        const d = decisaoVistoria(c);
+        if (d === 'liberado') return { rotulo: '✅ Finalizar', acao: `finalizarContrato('${id}')` };
+        if (d === 'reparos' || laudoVencido(c)) return { rotulo: '🛠️ Assumir', acao: `assumirReparos('${id}')` };
+        if (!c.laudoEnviadoEm) return { rotulo: '📄 Enviei o laudo', acao: `registrarEnvioLaudo('${id}')` };
+        return { rotulo: '🔑 Loc. retirou', acao: `abrirModalChaves('${id}', 'retirada-locatario')` };
+      }
       if (estagio === COL.REPARO_LOCATARIO) {
         const s = situacaoChaves(c);
         if (s.etapa === 'conferencia') return { rotulo: '✅ Finalizar', acao: `finalizarContrato('${id}')` };
         return { rotulo: '🔑 Chaves', acao: `abrirModalChaves('${id}')` };
       }
-      if (estagio === COL.CHAVES) return { rotulo: '🔑 Recebi as chaves', acao: `marcarChavesRecebidas('${id}')` };
-      if (estagio === COL.ORCAMENTOS) return checklistPacote(c).pronto
-        ? { rotulo: '📦 Enviar pacote', acao: `abrirModalOrcamentos('${id}')` }
-        : { rotulo: '💰 Montar', acao: `abrirModalOrcamentos('${id}')` };
-      if (estagio === COL.GARANTIDORA) return { rotulo: '📨 Resposta', acao: `abrirModalOrcamentos('${id}')` }; // V49
-      if (estagio === COL.REPARO) return { rotulo: '✅ Reparo concluído', acao: `concluirReparo('${id}')` };
-      if (estagio === COL.PRONTO) return { rotulo: '✅ Finalizar', acao: `finalizarContrato('${id}')` };
+      if (estagio === COL.REPARO) {
+        const etapa = etapaReparoImobiliaria(c);
+        if (etapa === 'orcamentos') return checklistPacote(c).pronto
+          ? { rotulo: '📦 Enviar pacote', acao: `abrirModalOrcamentos('${id}')` }
+          : { rotulo: '💰 Montar', acao: `abrirModalOrcamentos('${id}')` };
+        if (etapa === 'garantidora') return { rotulo: '📨 Resposta', acao: `abrirModalOrcamentos('${id}')` }; // V49
+        if (etapa === 'execucao') return { rotulo: '✅ Reparo concluído', acao: `concluirReparo('${id}')` };
+        return { rotulo: '🔑 Chaves', acao: `abrirModalChaves('${id}')` };
+      }
       if (estagio === COL.RESCISAO) return { rotulo: '📋 Rescisão', acao: `abrirModalRescisao('${id}')` };
       if (estagio === COL.ENCERRADO) return infoRescisao(c).encaminhada
         ? { rotulo: '📋 Ver', acao: `abrirModalRescisao('${id}')` }
         : { rotulo: '📤 Encaminhar', acao: `encaminharRescisao('${id}')` };
       return null;
+    }
+
+    // V50: "Imobiliária assume" — o locatário não vai fazer os reparos: começa pelos orçamentos
+    function assumirReparos(id) {
+      const c = contratos.find(x => x._id === id);
+      if (!c) return;
+      if (!confirm(`A imobiliária vai assumir os reparos de ${c.contrato} (${c.locatario})?\n\nO cartão vai para "Reparos pela imobiliária", começando pelos orçamentos.`)) return;
+      atualizarCamposContrato(id, { faseReparo: 'orcamentos' })
+        .then(() => { mostrarToast(`🛠️ ${c.contrato}: reparos pela imobiliária`); carregarDados(); setTimeout(() => abrirModalOrcamentos(id), 600); })
+        .catch(erroMover);
+    }
+
+    // V50: texto "➜ próximo passo" do cartão
+    function proximoPassoCartao(c, estagio) {
+      const sc = situacaoChaves(c);
+      if (estagio === COL.DESPEJO) return textoDespejo(c);
+      if (estagio === COL.COMUNICADO) {
+        if (!c.comunicacaoInquilino) return 'Registrar a comunicação do inquilino';
+        if (!c.entregaChaves) return 'Informar a data prevista de entrega das chaves';
+        const d = calcularDiasAte(c.entregaChaves);
+        return d < 0 ? `Chaves atrasadas ${textoPrazo(d)} (previstas ${formatarData(c.entregaChaves)})` : `Chaves previstas ${formatarData(c.entregaChaves)} · ${textoPrazo(d)}`;
+      }
+      if (estagio === COL.EM_VISTORIA) return sc.posse === 'vistoriador' ? sc.texto : 'Chaves na imobiliária · aguardando o vistoriador';
+      if (estagio === COL.VISTORIA_REALIZADA) {
+        const d = decisaoVistoria(c);
+        if (d === 'liberado') return 'Imóvel liberado · finalizar';
+        if (d === 'reparos') return 'Vistoria com reparos · imobiliária assume';
+        if (!c.laudoEnviadoEm) return 'Com reparos · enviar o laudo ao locatário';
+        return laudoVencido(c) ? `Prazo de ${PRAZO_LAUDO_DIAS} dias vencido · imobiliária assume` : 'Laudo enviado · aguardando o locatário retirar as chaves';
+      }
+      if (estagio === COL.REPARO_LOCATARIO) return sc.texto;
+      if (estagio === COL.REPARO) return etapaReparoImobiliaria(c) === 'prestador' ? sc.texto : rotuloReparos(c);
+      return textoRescisao(c);
+    }
+
+    // V50: o cartão está atrasado na etapa atual?
+    function cartaoAtrasado(c, estagio) {
+      const sc = situacaoChaves(c);
+      if (estagio === COL.COMUNICADO) return !!c.entregaChaves && calcularDiasAte(c.entregaChaves) < 0;
+      if (estagio === COL.VISTORIA_REALIZADA) return laudoVencido(c);
+      if (estagio === COL.REPARO) {
+        const etapa = etapaReparoImobiliaria(c);
+        if (etapa === 'garantidora') { const e = c.encaminhamento || {}; return e.enviadoEm ? calcularDiasDesde(e.enviadoEm) >= 7 : false; }
+        if (etapa === 'orcamentos') { const dm = diasMontandoOrcamentos(c); return dm !== null && dm > PRAZO_MONTAR_ORCAMENTOS; }
+        if (etapa === 'execucao') return resumoExecucao(c).atrasado;
+        return sc.atrasado;
+      }
+      return [COL.EM_VISTORIA, COL.REPARO_LOCATARIO].includes(estagio) && sc.atrasado;
     }
 
     function textoRescisao(c) {
@@ -4720,6 +4814,16 @@ ${htmlTermo(t, false)}
         t.push(`<span class="tarja tarja-despejo" title="${escaparHTML(dica)}">⚖️ ${escaparHTML(txt)}</span>`);
       }
       if (finalizado) return t.length ? `<div class="cartao-tarjas">${t.join('')}</div>` : '';
+      // V50: termo de comunicação ainda não assinado (só enquanto aguarda as chaves)
+      if (estagioKanban(c) === COL.COMUNICADO && c.comunicacaoInquilino && !c.termoComunicacaoAssinado && c.tipoDesocupacao !== 'despejo') {
+        t.push('<span class="tarja tarja-termo" title="Marque &quot;Termo assinado&quot; na edição do contrato">📄 Termo pendente</span>');
+      }
+      // V50: etapa dentro de "Reparos pela imobiliária"
+      const etapaRep = estagioKanban(c) === COL.REPARO ? etapaReparoImobiliaria(c) : null;
+      if (etapaRep) {
+        const nomes = { orcamentos: '💰 Montando orçamentos', garantidora: '⏳ Aguardando garantidora', execucao: '🛠️ Em execução', prestador: '🔑 Prestador com as chaves' };
+        t.push(`<span class="tarja tarja-reparo-${etapaRep}">${nomes[etapaRep]}</span>`);
+      }
       const s = situacaoChaves(c);
       const devVist = [...movimentosChaves(c)].reverse().find(m => m.tipo === 'devolucao-vistoriador');
       if (devVist || (!movimentosChaves(c).length && c.dataDevolucaoChaves)) {
@@ -4732,16 +4836,15 @@ ${htmlTermo(t, false)}
     }
 
     function renderizarCartao(c, estagio) {
-      const etapas = calcularEtapas(c);
-      const ehReparo = estagio === COL.ORCAMENTOS || estagio === COL.GARANTIDORA || estagio === COL.REPARO;
+      // V50: texto, atraso e clique vêm da coluna
+      const ehReparo = estagio === COL.REPARO && !!faseReparoAtual(c);
       const finalizado = estagio >= COL.RESCISAO;
-      const ehChaves = estagio === COL.EM_VISTORIA || estagio === COL.REPARO_LOCATARIO; // V41
+      const ehChaves = [COL.EM_VISTORIA, COL.VISTORIA_REALIZADA, COL.REPARO_LOCATARIO].includes(estagio)
+        || (estagio === COL.REPARO && !ehReparo); // V41
       const sc = situacaoChaves(c);
       const ehDespejo = estagio === COL.DESPEJO; // V47
-      const atual = !finalizado && !ehReparo && !ehChaves && !ehDespejo ? etapas[Math.max(0, Math.min(estagio - COL.COMUNICAR, etapas.length - 1))] : null;
-      let proximo = finalizado ? textoRescisao(c) : (ehReparo ? rotuloReparos(c) : (estagio === COL.PRONTO ? 'Pronto para finalizar' : (ehChaves ? sc.texto : (ehDespejo ? textoDespejo(c) : atual.rotulo))));
-      if (estagio === COL.VISTORIA && sc.posse === 'imobiliaria' && movimentosChaves(c).length) proximo = 'Chaves na imobiliária · aguardando o vistoriador';
-      const atrasada = (atual && atual.estado === 'atrasada') || (ehChaves && sc.atrasado);
+      const proximo = proximoPassoCartao(c, estagio);
+      const atrasada = cartaoAtrasado(c, estagio);
       const linhaChaves = !finalizado && sc.prazo !== null && sc.dias !== null
         ? `<div class="chaves-posse-cartao ${sc.atrasado ? 'atrasado' : ''}">🔑 ${escaparHTML(NOMES_POSSE_CHAVES[sc.posse])}${sc.pessoa && sc.posse !== 'imobiliaria' ? ` (${escaparHTML(sc.pessoa)})` : ''} · ${escaparHTML(textoPrazoChaves(sc))}</div>` : '';
 
@@ -4757,7 +4860,7 @@ ${htmlTermo(t, false)}
 
       const acao = acaoCartao(c, estagio);
       // Ao clicar: reparos abrem os orçamentos; finalizados abrem a rescisão; os demais, a edição
-      const aoClicar = ehDespejo ? `abrirModalDespejo('${c._id}')` : ehChaves ? `abrirModalChaves('${c._id}')` : (ehReparo ? (estagio === COL.REPARO ? `abrirModalReparos('${c._id}')` : `abrirModalOrcamentos('${c._id}')`)
+      const aoClicar = ehDespejo ? `abrirModalDespejo('${c._id}')` : ehChaves ? `abrirModalChaves('${c._id}')` : (ehReparo ? (faseReparoAtual(c) === 'execucao' ? `abrirModalReparos('${c._id}')` : `abrirModalOrcamentos('${c._id}')`)
         : (finalizado && infoRescisao(c).encaminhada ? `abrirModalRescisao('${c._id}')` : `abrirModalEditar('${c._id}')`));
       const resp = finalizado && infoRescisao(c).responsavel ? `Adm.: ${infoRescisao(c).responsavel}` : nomeResponsavel(c);
       return `
@@ -4800,7 +4903,12 @@ ${htmlTermo(t, false)}
       // Encerrados: mais recentes primeiro.
       for (let i = 0; i < COL.RESCISAO; i++) {
         colunas[i].sort((a, b) => (calcularDiasDesde(b.comunicacaoInquilino) ?? -1) - (calcularDiasDesde(a.comunicacaoInquilino) ?? -1));
+        // V50: atrasados sempre no topo
+        colunas[i].sort((a, b) => Number(cartaoAtrasado(b, i)) - Number(cartaoAtrasado(a, i)));
       }
+      // V50: aguardando chaves — pela data prevista de entrega (mais próxima/atrasada primeiro; sem data por último)
+      const previsao = c => c.entregaChaves ? (dataLocal(String(c.entregaChaves).split('T')[0]) || new Date(8.64e15)).getTime() : 8.64e15;
+      colunas[COL.COMUNICADO].sort((a, b) => previsao(a) - previsao(b));
       colunas[COL.RESCISAO].sort((a, b) => (infoRescisao(b).dias ?? -1) - (infoRescisao(a).dias ?? -1));
       colunas[COL.ENCERRADO].sort((a, b) => (dataFimContrato(b) || 0) - (dataFimContrato(a) || 0));
 
@@ -4940,8 +5048,6 @@ ${htmlTermo(t, false)}
       const origem = estagioKanban(c);
       if (origem === destino) return;
       const nomeColuna = COLUNAS_QUADRO[destino].titulo.replace(/^\S+\s/, '');
-      const pendentes = reparosPendentes(c).length;
-      const nOrc = (c.orcamentos || []).length;
 
       // V47: ação de despejo — entrar na coluna abre o cadastro do processo; sair depende da fase ou das chaves
       if (destino === COL.DESPEJO) {
@@ -4949,7 +5055,7 @@ ${htmlTermo(t, false)}
         abrirModalDespejo(id);
         return;
       }
-      if (origem === COL.DESPEJO && destino < COL.RESCISAO && destino !== COL.EM_VISTORIA && destino !== COL.PRONTO) {
+      if (origem === COL.DESPEJO && destino < COL.RESCISAO && destino !== COL.EM_VISTORIA) {
         mostrarToast('⚖️ O cartão sai desta coluna quando a fase for "Cumprido" / "Acordo" ou quando as chaves forem recebidas.');
         abrirModalDespejo(id);
         return;
@@ -4957,7 +5063,8 @@ ${htmlTermo(t, false)}
 
       // Finalizar (de qualquer etapa aberta para Rescisão/Encerrados): o servidor encaminha ao administrativo
       if (destino >= COL.RESCISAO && origem < COL.RESCISAO) {
-        const aviso = origem < COL.PRONTO ? '\n\nAtenção: ainda há etapas anteriores não concluídas.' : '';
+        const aviso = !imovelLiberado(c) && !(origem === COL.REPARO_LOCATARIO && situacaoChaves(c).etapa === 'conferencia')
+          ? '\n\nAtenção: ainda há etapas anteriores não concluídas.' : '';
         if (!confirm(`Finalizar a desocupação do contrato ${c.contrato} (${c.locatario}) e encaminhar ao administrativo para a rescisão?${aviso}`)) return;
         aplicarMovimento(id, { finalizado: 'sim' }, `✅ ${c.contrato} finalizado e encaminhado ao administrativo`);
         return;
@@ -4980,116 +5087,102 @@ ${htmlTermo(t, false)}
         return;
       }
 
-      // V41: movimentos que envolvem as chaves abrem o controle de chaves (com recibo)
+      // V41/V50: movimentos que envolvem as chaves abrem o controle de chaves (com recibo)
       const sc = situacaoChaves(c);
-      if (origem === COL.EM_VISTORIA) {
-        const resultado = destino === COL.PRONTO ? 'sem-reparos'
-          : ([COL.REPARO_LOCATARIO, COL.ORCAMENTOS, COL.REPARO].includes(destino) ? 'com-reparos' : undefined);
-        abrirModalChaves(id, 'devolucao-vistoriador', resultado);
+      const voltando = destino < origem;
+
+      // Voltar para "Comunicado · aguardando chaves"
+      if (destino === COL.COMUNICADO) {
+        if (movimentosChaves(c).length) {
+          mostrarToast('↩️ Para voltar, desfaça a última movimentação no controle de chaves.');
+          abrirModalChaves(id);
+          return;
+        }
+        if (c.statusChaves === 'recebidas') {
+          if (!confirm(`Voltar ${c.contrato} para "aguardando chaves"? As chaves voltam a constar como pendentes.`)) return;
+          aplicarMovimento(id, { statusChaves: 'pendente' }, `↩️ ${c.contrato}: chaves voltaram para pendente`);
+          return;
+        }
+        abrirModalEditar(id);
         return;
       }
+
+      // Saindo de "Em vistoria": com o vistoriador → registrar a devolução (com ou sem reparos)
+      if (origem === COL.EM_VISTORIA && !voltando) {
+        if (sc.posse === 'vistoriador') {
+          const resultado = [COL.REPARO_LOCATARIO, COL.REPARO].includes(destino) ? 'com-reparos' : undefined;
+          abrirModalChaves(id, 'devolucao-vistoriador', resultado);
+        } else {
+          mostrarToast('🔍 Registre a retirada e depois a devolução das chaves pelo vistoriador.');
+          abrirModalChaves(id, 'retirada-vistoriador');
+        }
+        return;
+      }
+
+      // Para "Em vistoria": chaves com o locatário → entrega; na imobiliária → retirada pelo vistoriador
       if (destino === COL.EM_VISTORIA) {
+        if (voltando || origem === COL.VISTORIA_REALIZADA) {
+          abrirModalChaves(id, sc.posse === 'imobiliaria' ? 'retirada-vistoriador' : undefined);
+          return;
+        }
         abrirModalChaves(id, sc.posse === 'locatario' && sc.etapa !== 'reparo-locatario' ? 'entrega-locatario' : 'retirada-vistoriador');
         return;
       }
+
+      // Das chaves com o locatário direto para depois da vistoria: primeiro a entrega
+      if (origem === COL.COMUNICADO) {
+        mostrarToast('🔑 Registre primeiro a entrega das chaves pelo locatário.');
+        abrirModalChaves(id, 'entrega-locatario');
+        return;
+      }
+
+      // Para "Reparos pelo locatário": ele retira as chaves (com recibo)
       if (destino === COL.REPARO_LOCATARIO) {
+        if (sc.etapa === 'laudo') { abrirModalChaves(id, 'retirada-locatario'); return; }
         mostrarToast('🧰 Registre a devolução do vistoriador "com reparos" ou a retirada das chaves pelo locatário.');
         abrirModalChaves(id);
         return;
       }
-      if (origem === COL.REPARO_LOCATARIO && destino !== COL.ORCAMENTOS && destino !== COL.REPARO) {
-        if (sc.etapa === 'conferencia' && destino === COL.PRONTO) {
+      if (origem === COL.REPARO_LOCATARIO && destino !== COL.REPARO) {
+        if (sc.etapa === 'conferencia' && destino === COL.VISTORIA_REALIZADA) {
           mostrarToast('✅ Use "Finalizar" no cartão, ou registre a retirada pelo vistoriador para a vistoria de conferência.');
         }
         abrirModalChaves(id);
         return;
       }
-      if (destino === COL.CHAVES && origem > COL.CHAVES && movimentosChaves(c).length) {
-        mostrarToast('↩️ Para voltar, desfaça a última movimentação no controle de chaves.');
-        abrirModalChaves(id);
-        return;
-      }
 
-      // V49: "Aguardando garantidora" só depois de registrar o envio do pacote
-      if (destino === COL.GARANTIDORA) {
-        mostrarToast('📦 Gere o pacote e registre o envio para mover para "Aguardando garantidora".');
-        if (faseReparoAtual(c) !== 'orcamentos') {
-          atualizarCamposContrato(id, { faseReparo: 'orcamentos' }).then(() => { carregarDados(); setTimeout(() => abrirModalOrcamentos(id), 600); }).catch(erroMover);
-        } else abrirModalOrcamentos(id);
-        return;
-      }
-      // V49: da garantidora de volta para "Montar orçamentos" = negado
-      if (origem === COL.GARANTIDORA && destino === COL.ORCAMENTOS) {
-        mostrarToast('✘ Registre a negativa (com o motivo) na janela, para voltar a montar os orçamentos.');
-        abrirModalOrcamentos(id);
-        return;
-      }
-      // V49: da garantidora para "Em reparo" = aprovado
-      if (origem === COL.GARANTIDORA && destino === COL.REPARO) {
-        const enc = c.encaminhamento || {};
-        if (!confirm(`Registrar que ${enc.empresa || 'a garantidora/seguradora'} APROVOU os orçamentos de ${c.contrato} e iniciar o reparo?`)) return;
-        fetch(`${API_URL}/contracts/${id}/encaminhamento`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ situacao: 'aprovado' }) })
-          .then(r => r.json()).then(d => { if (!d.sucesso) throw new Error(d.erro); mostrarToast(`✔ ${c.contrato}: aprovado — reparo iniciado`); carregarDados(); })
-          .catch(erroMover);
-        return;
-      }
-
-      // Para "Orçamentos": abre a fase de orçamentos e a janela para cadastrá-los
-      if (destino === COL.ORCAMENTOS) {
-        atualizarCamposContrato(id, { faseReparo: 'orcamentos' })
-          .then(() => { carregarDados(); setTimeout(() => abrirModalOrcamentos(id), 600); })
-          .catch(erroMover);
-        return;
-      }
-
-      // Para "Em reparo pela imobiliária": inicia a execução (sempre depois dos orçamentos; avisa se faltar o mínimo)
+      // Para "Reparos pela imobiliária": sempre começa pelos orçamentos
       if (destino === COL.REPARO) {
-        if (nOrc < MINIMO_ORCAMENTOS &&
-            !confirm(`${c.contrato} tem ${nOrc} orçamento(s) — o mínimo é ${MINIMO_ORCAMENTOS}. Iniciar o reparo pela imobiliária mesmo assim?`)) return;
-        aplicarMovimento(id, { faseReparo: 'execucao' }, `🛠️ ${c.contrato}: reparo iniciado`);
+        if (origem === COL.REPARO_LOCATARIO && sc.etapa === 'reparo-locatario') {
+          mostrarToast('🔑 O locatário está com as chaves: registre a devolução antes de a imobiliária assumir.');
+          abrirModalChaves(id, 'devolucao-locatario');
+          return;
+        }
+        assumirReparos(id);
         return;
       }
 
-      // Saindo dos reparos com reparo em aberto: é preciso concluí-los
-      if ((origem === COL.ORCAMENTOS || origem === COL.GARANTIDORA || origem === COL.REPARO) && pendentes > 0) {
-        mostrarToast('🔧 Conclua os reparos em aberto para tirar o imóvel dos reparos.');
-        abrirModalReparos(id);
+      // Saindo de "Reparos pela imobiliária" (para "Vistoria realizada"): é preciso concluir os reparos
+      if (origem === COL.REPARO) {
+        const pendentes = reparosPendentes(c).length;
+        if (sc.posse === 'prestador') {
+          mostrarToast('🔑 Registre a devolução das chaves pelo prestador.');
+          abrirModalChaves(id, 'devolucao-prestador');
+          return;
+        }
+        if (pendentes > 0) {
+          mostrarToast('🔧 Conclua os reparos em aberto para tirar o imóvel dos reparos.');
+          abrirModalReparos(id);
+          return;
+        }
+        if (!confirm(`Encerrar os reparos de ${c.contrato} e liberar o imóvel?`)) return;
+        aplicarMovimento(id, { faseReparo: 'concluido', ...(c.statusImovel === 'em-reparo' ? { statusImovel: 'pronto-para-aluguel' } : {}) },
+          `✅ ${c.contrato}: reparos encerrados`);
         return;
       }
 
-      // Saindo dos reparos sem reparo em aberto: encerra a fase
-      const camposSaida = (origem === COL.ORCAMENTOS || origem === COL.GARANTIDORA || origem === COL.REPARO)
-        ? { faseReparo: 'concluido', ...(c.statusImovel === 'em-reparo' ? { statusImovel: destino === COL.PRONTO ? 'pronto-para-aluguel' : 'em-desocupacao' } : {}) }
-        : {};
-
-      // Para "Pronto" sem as chaves: registra a entrega pelo locatário (V41: com recibo)
-      if (destino === COL.PRONTO && c.statusChaves !== 'recebidas') {
-        if (Object.keys(camposSaida).length) atualizarCamposContrato(id, camposSaida).then(carregarDados).catch(erroMover);
-        abrirModalChaves(id, 'entrega-locatario');
-        return;
-      }
-
-      // Voltar para "Aguardando chaves"
-      if (destino === COL.CHAVES && origem > COL.CHAVES) {
-        aplicarMovimento(id, { ...camposSaida, statusChaves: 'pendente' }, `↩️ ${c.contrato}: chaves voltaram para pendente`);
-        return;
-      }
-
-      // Dos reparos para "Pronto", com as chaves já recebidas
-      if (Object.keys(camposSaida).length && destino === COL.PRONTO) {
-        aplicarMovimento(id, camposSaida, `✅ ${c.contrato}: reparos encerrados`);
-        return;
-      }
-
-      // Demais movimentos dependem de datas: abre o formulário
-      const mensagens = {
-        [COL.VISTORIA]: '📨 Informe a data de comunicação ao inquilino para avançar.',
-        [COL.CHAVES]: '📅 Informe a data da vistoria (hoje ou anterior) para avançar.'
-      };
-      if (Object.keys(camposSaida).length) atualizarCamposContrato(id, camposSaida).then(carregarDados).catch(erroMover);
-      mostrarToast(destino > origem
-        ? (mensagens[destino] || `Atualize o contrato para mover para "${nomeColuna}".`)
-        : 'Para voltar etapas, ajuste as datas no formulário.');
+      // Demais movimentos: abre o formulário
+      mostrarToast(destino > origem ? `Atualize o contrato para mover para "${nomeColuna}".` : 'Para voltar etapas, ajuste as datas no formulário.');
       abrirModalEditar(id);
     }
 
@@ -5522,7 +5615,7 @@ ${htmlTermo(t, false)}
           para, cc: document.getElementById('env-cc').value, assunto: document.getElementById('env-assunto').value,
           corpo: document.getElementById('env-texto').value, pendencias
         });
-        depoisDeSalvar(`✅ Pacote enviado para ${data.para.join(', ')} — cartão em "Aguardando garantidora"`);
+        depoisDeSalvar(`✅ Pacote enviado para ${data.para.join(', ')} — cartão marcado "Aguardando garantidora"`);
         carregarDados();
       } catch (erro) { falhaOrcamento(erro); } finally { botao.disabled = false; }
     }
@@ -5538,7 +5631,7 @@ ${htmlTermo(t, false)}
       if (!/^\d{4}-\d{2}-\d{2}$/.test(data.trim())) { mostrarToast('❌ Data inválida (use AAAA-MM-DD)', true); return; }
       try {
         await chamarApiOrcamento('PUT', `/contracts/${c._id}/encaminhamento`, { enviadoEm: `${data.trim()}T00:00:00.000Z`, situacao: 'aguardando', envioPendencias: pendencias });
-        depoisDeSalvar('✔ Envio registrado — cartão em "Aguardando garantidora"');
+        depoisDeSalvar('✔ Envio registrado — cartão marcado "Aguardando garantidora"');
         carregarDados();
       } catch (erro) { falhaOrcamento(erro); }
     }
@@ -5562,11 +5655,11 @@ ${htmlTermo(t, false)}
         const data = await chamarApiOrcamento('PUT', `/contracts/${c._id}/encaminhamento`, dados);
         if (data.contrato.faseReparo === 'execucao' && situacao !== 'negado') {
           fecharModalOrcamentos();
-          mostrarToast(`✔ ${c.contrato}: ${situacao === 'pago' ? 'pago' : 'aprovado'} — o imóvel passou para "Em reparo pela imobiliária"`);
+          mostrarToast(`✔ ${c.contrato}: ${situacao === 'pago' ? 'pago' : 'aprovado'} — reparo em execução`);
           carregarDados();
           return;
         }
-        depoisDeSalvar(situacao === 'negado' ? '✘ Negativa registrada — o cartão voltou para "Montar orçamentos"' : '💾 Resposta registrada');
+        depoisDeSalvar(situacao === 'negado' ? '✘ Negativa registrada — o cartão voltou a "Montando orçamentos"' : '💾 Resposta registrada');
         carregarDados();
       } catch (erro) { falhaOrcamento(erro); }
     }
@@ -6290,8 +6383,8 @@ ${htmlTermo(t, false)}
         if (atual) atualizarContratoLocal(atual);
       } catch (e) { return; }
       const c = contratos.find(x => x._id === id);
-      if (!c || c.finalizado === 'sim' || estagioKanban(c) !== COL.PRONTO) return;
-      if (!confirm(`✅ Imóvel liberado: ${c.contrato} (${c.locatario}).\nChaves na imobiliária e nada pendente.\n\nEncaminhar ao administrativo para a rescisão agora?\n\nCancelar = deixar para depois (o cartão fica em "Liberado · finalizar").`)) { carregarDados(); return; }
+      if (!c || !imovelLiberado(c)) return;
+      if (!confirm(`✅ Imóvel liberado: ${c.contrato} (${c.locatario}).\nChaves na imobiliária e nada pendente.\n\nEncaminhar ao administrativo para a rescisão agora?\n\nCancelar = deixar para depois (o cartão fica em "Vistoria realizada", com o botão Finalizar).`)) { carregarDados(); return; }
       finalizarContrato(id, true);
     }
 
@@ -6630,7 +6723,7 @@ ${htmlTermo(t, false)}
       } else if (posse === 'imobiliaria' && ultima && ultima.tipo === 'devolucao-locatario') {
         Object.assign(s, { etapa: 'conferencia', texto: 'Locatário devolveu as chaves — vistoria de conferência ou finalizar' });
       } else if (posse === 'imobiliaria' && ultima && ultima.tipo === 'devolucao-vistoriador' && ultima.resultado === 'com-reparos'
-                 && c.tipoDesocupacao !== 'despejo' && faseReparoAtual(c) === null && c.finalizado !== 'sim') {
+                 && c.tipoDesocupacao !== 'despejo' && faseReparoAtual(c) === null && c.faseReparo !== 'concluido' && c.finalizado !== 'sim') {
         const diasLaudo = c.laudoEnviadoEm ? diasDesdeMomento(c.laudoEnviadoEm) : null;
         Object.assign(s, { etapa: 'laudo', dias: diasLaudo, prazo: c.laudoEnviadoEm ? PRAZO_LAUDO_DIAS : null,
           texto: c.laudoEnviadoEm ? `Laudo enviado ao locatário em ${new Date(c.laudoEnviadoEm).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}` : 'Vistoria com reparos — enviar o laudo ao locatário' });
@@ -6868,7 +6961,7 @@ ${htmlTermo(t, false)}
         else mostrarToast(`🔑 ${MOV_CHAVES[tipo].nome} — registrado`);
         if (tipo === 'devolucao-prestador' && faseReparoAtual(data.contrato) === 'execucao') {
           setTimeout(() => { if (confirm('O prestador devolveu as chaves. Os reparos foram concluídos?')) concluirReparo(c._id); }, 900);
-        } else if (['devolucao-vistoriador', 'devolucao-prestador', 'entrega-locatario', 'devolucao-locatario'].includes(tipo) && estagioKanban(data.contrato) === COL.PRONTO) {
+        } else if (['devolucao-vistoriador', 'devolucao-prestador', 'entrega-locatario', 'devolucao-locatario'].includes(tipo) && imovelLiberado(data.contrato)) {
           setTimeout(() => oferecerFinalizar(c._id), 1200); // V49: imóvel liberado
         }
         carregarDados();
@@ -7032,6 +7125,13 @@ ${htmlTermo(t, false)}
         mostrarToast('❌ Preencha os campos obrigatórios!', true);
         return;
       }
+      // V50: com a comunicação registrada, a data prevista de entrega das chaves é obrigatória
+      if (document.getElementById('novo-comunicacao').value && !document.getElementById('novo-entrega').value
+          && document.getElementById('novo-tipoDesocupacao').value !== 'despejo') {
+        mostrarToast('❌ Informe a data prevista de entrega das chaves.', true);
+        document.getElementById('novo-entrega').focus();
+        return;
+      }
 
       atualizarSyncStatus('syncing');
 
@@ -7100,6 +7200,7 @@ ${htmlTermo(t, false)}
       document.getElementById('edit-locatario').value = c.locatario;
       document.getElementById('edit-endereco').value = c.endereco || '';
       document.getElementById('edit-comunicacao').value = c.comunicacaoInquilino ? c.comunicacaoInquilino.split('T')[0] : '';
+      document.getElementById('edit-termoAssinado').checked = !!c.termoComunicacaoAssinado; // V50
       document.getElementById('edit-agendamento').value = c.agendamentoVistoria ? c.agendamentoVistoria.split('T')[0] : '';
       document.getElementById('edit-horaVistoria').value = c.horaVistoria || '';
       document.getElementById('edit-entrega').value = c.entregaChaves ? c.entregaChaves.split('T')[0] : '';
@@ -7144,7 +7245,12 @@ ${htmlTermo(t, false)}
       const nomeVistoriador = document.getElementById('edit-nomeVistoriador').value;
       const quantidadeChaves = parseInt(document.getElementById('edit-quantidadeChaves').value) || 2;
 
-      // Sem validação em V25.3.1 - Salvando diretamente
+      // V50: com a comunicação registrada, a data prevista de entrega das chaves é obrigatória
+      if (comunicacao && !entrega && novoStatus !== 'recebidas' && document.getElementById('edit-tipoDesocupacao').value !== 'despejo') {
+        mostrarToast('❌ Informe a data prevista de entrega das chaves.', true);
+        document.getElementById('edit-entrega').focus();
+        return;
+      }
       atualizarSyncStatus('syncing');
 
       const dados = {
@@ -7165,7 +7271,8 @@ ${htmlTermo(t, false)}
         statusImovel: statusImovel,
         dataDisponivelAluguel: dataDisponivelAluguel ? new Date(dataDisponivelAluguel + 'T00:00:00Z').toISOString() : null,
         nomeVistoriador: nomeVistoriador,
-        quantidadeChaves: quantidadeChaves
+        quantidadeChaves: quantidadeChaves,
+        termoComunicacaoAssinado: document.getElementById('edit-termoAssinado').checked // V50
       };
 
       fetch(`${API_URL}/contracts/${contratoEmEdicao}`, {
@@ -7188,10 +7295,10 @@ ${htmlTermo(t, false)}
           const registrouComunicacao = contratoAntigo && !contratoAntigo.comunicacaoInquilino && comunicacao;
           fecharModalEditar();
           carregarDados();
-          // V38: ao registrar a comunicação, oferece o termo de desocupação na hora
+          // V38: ao registrar a comunicação, oferece o termo de comunicação de desocupação na hora
           if (registrouComunicacao) {
             setTimeout(() => {
-              if (confirm('Comunicação registrada. Gerar agora o termo de desocupação para o inquilino assinar?')) {
+              if (confirm('Comunicação registrada. Gerar agora o termo de comunicação de desocupação para o inquilino assinar?')) {
                 gerarTermoDesocupacao(idSalvo, 'pdf');
               }
             }, 700);

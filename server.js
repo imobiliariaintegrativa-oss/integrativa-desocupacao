@@ -66,8 +66,9 @@ const contractSchema = new mongoose.Schema({
   tipoDesocupacao: { type: String, enum: ['comum', 'despejo'], default: 'comum' },
   comunicacaoInquilino: Date,
   agendamentoVistoria: Date,
-  horaVistoria: String, // V38: horário da vistoria ("HH:MM"), usado no termo de desocupação
+  horaVistoria: String, // V38: horário da vistoria ("HH:MM"), usado no termo de comunicação de desocupação
   entregaChaves: Date,
+  termoComunicacaoAssinado: { type: Boolean, default: false }, // V50: termo de comunicação de desocupação assinado
   dataRetiradaChaves: Date,
   dataDevolucaoChaves: Date,
   statusChaves: { type: String, enum: ['pendente', 'recebidas', 'nao-recebidas'], default: 'pendente' },
@@ -1291,6 +1292,7 @@ app.put('/api/contracts/:id', async (req, res) => {
     contrato.agendamentoVistoria = req.body.agendamentoVistoria || contrato.agendamentoVistoria;
     if (req.body.horaVistoria !== undefined) contrato.horaVistoria = horaValida(req.body.horaVistoria) ? req.body.horaVistoria : undefined;
     contrato.entregaChaves = req.body.entregaChaves || contrato.entregaChaves;
+    if (req.body.termoComunicacaoAssinado !== undefined) contrato.termoComunicacaoAssinado = !!req.body.termoComunicacaoAssinado; // V50
     contrato.dataRetiradaChaves = req.body.dataRetiradaChaves || contrato.dataRetiradaChaves;
     contrato.dataDevolucaoChaves = req.body.dataDevolucaoChaves || contrato.dataDevolucaoChaves;
     contrato.statusChaves = req.body.statusChaves || contrato.statusChaves;
