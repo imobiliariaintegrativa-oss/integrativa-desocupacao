@@ -172,7 +172,7 @@
 <div class="timbrado-impresso"><img src="/timbrado-cabecalho.png" alt="Integrativa Imobiliária"></div>
 <header class="capa">
   <div class="capa-dentro">
-    <span class="selo">Versão do painel: V49.1</span>
+    <span class="selo">Versão do painel: V50</span>
     <h1>Manual do Operador · Integrativa Desocupação</h1>
     <p>Como acompanhar cada desocupação, do aviso do locatário à rescisão no administrativo: o que registrar, quais documentos emitir e quais prazos controlar.</p>
     <div class="acoes">
@@ -251,17 +251,19 @@
           <div class="quem">Operador · locatário</div>
           <h4>Registrar a comunicação e agendar a vistoria</h4>
           <ul>
-            <li>Clique no contrato para abrir a edição. Informe a data da <strong>Comunicação Inquilino</strong> e o <strong>Agendamento Vistoria</strong> (data e horário). Clique em <span class="botao">💾 Salvar</span>.</li>
-            <li>Ao salvar a comunicação, o sistema oferece gerar o termo na hora. Você também pode usar <span class="botao">📄 Termo de desocupação (PDF)</span> ou <span class="botao">📝 Termo (Word)</span>.</li>
+            <li>Clique no contrato para abrir a edição. Informe a data da <strong>Comunicação Inquilino</strong>, a <strong>data prevista de entrega das chaves</strong> (obrigatória quando há comunicação) e o <strong>Agendamento Vistoria</strong> (data e horário). Clique em <span class="botao">💾 Salvar</span>. O cartão fica em <strong>📨 Comunicado · aguardando chaves</strong>.</li>
+            <li>Ao salvar a comunicação, o sistema oferece gerar o termo na hora. Você também pode usar <span class="botao">📄 Termo de comunicação (PDF)</span> ou <span class="botao">📝 Termo (Word)</span>.</li>
+            <li>Quando o locatário devolver o termo assinado, marque <strong>📄 Termo de comunicação de desocupação assinado</strong> na edição. Até lá o cartão mostra a etiqueta <strong>📄 Termo pendente</strong>.</li>
             <li>O termo dá ciência da vistoria (data e horário) e do <strong>aviso prévio de 30 dias</strong>. O locatário assina e informa o CPF à mão.</li>
           </ul>
-          <span class="doc">📄 Termo de desocupação</span>
+          <span class="doc">📄 Termo de comunicação de desocupação</span>
         </li>
         <li>
           <div class="quem">Locatário → imobiliária</div>
           <h4>Receber as chaves do locatário</h4>
           <ul>
-            <li>O locatário traz as chaves no dia da vistoria ou antes.</li>
+            <li>O locatário traz as chaves no dia da vistoria ou antes. O cartão mostra a data prevista e fica vermelho quando ela passa; o resumo das 7h avisa no dia, na véspera da vistoria e quando atrasa.</li>
+            <li>Ao registrar a entrega, o cartão vai para <strong>🔍 Em vistoria</strong> (etiqueta “Chaves na imobiliária”).</li>
             <li>Clique em <span class="botao">🔑 Recebi as chaves</span> (no cartão, nas próximas ações ou no controle de chaves). Confira a quantidade de chaves, controles e tags e clique em <span class="botao">💾 Registrar e gerar recibo</span>.</li>
           </ul>
           <span class="doc">📄 Recibo de entrega de chaves</span>
@@ -270,7 +272,7 @@
           <div class="quem">Imobiliária → vistoriador</div>
           <h4>Vistoriador retira as chaves</h4>
           <ul>
-            <li>Registre <em>Vistoriador retirou as chaves</em> com o nome do vistoriador. O cartão vai para <strong>🔍 Em vistoria</strong>.</li>
+            <li>Registre <em>Vistoriador retirou as chaves</em> com o nome do vistoriador. O cartão continua em <strong>🔍 Em vistoria</strong>, agora mostrando com quem estão as chaves e o prazo de devolução.</li>
           </ul>
           <span class="doc">📄 Recibo de retirada de chaves</span> <span class="prazo">⏱ Devolver em até 1 dia</span>
         </li>
@@ -278,7 +280,7 @@
           <div class="quem">Vistoriador → imobiliária</div>
           <h4>Vistoriador devolve as chaves e informa o resultado</h4>
           <ul>
-            <li>Registre <em>Vistoriador devolveu as chaves</em> e marque <strong>✅ Sem reparos</strong> ou <strong>🔧 Com reparos</strong>.</li>
+            <li>Registre <em>Vistoriador devolveu as chaves</em> e marque <strong>✅ Sem reparos</strong> ou <strong>🔧 Com reparos</strong>. O cartão vai para <strong>📋 Vistoria realizada</strong>, onde se decide o caminho.</li>
             <li>Com reparos, informe a data em que o <strong>laudo foi enviado ao locatário</strong> (se ainda não enviou, registre depois pelo botão <span class="botao">📄 Registrar envio do laudo</span>).</li>
           </ul>
           <span class="doc">📄 Recibo de devolução de chaves</span>
@@ -289,19 +291,19 @@
           <div class="ramos">
             <div class="ramo">
               <h5>✅ Sem reparos</h5>
-              <p>O sistema pergunta na hora: <em>“Imóvel liberado. Encaminhar ao administrativo para a rescisão?”</em>. Responda OK para mandar para a rescisão (seção 6). Se escolher deixar para depois, o cartão fica em <strong>✅ Liberado · finalizar</strong>.</p>
+              <p>O sistema pergunta na hora: <em>“Imóvel liberado. Encaminhar ao administrativo para a rescisão?”</em>. Responda OK para mandar para a rescisão (seção 6). Se escolher deixar para depois, o cartão fica em <strong>📋 Vistoria realizada</strong> com o botão <span class="botao">✅ Finalizar</span>.</p>
             </div>
             <div class="ramo">
               <h5>🔧 Com reparos · locatário faz</h5>
               <ol>
-                <li>Envie o laudo. O locatário tem <strong>2 dias</strong> para retirar as chaves.</li>
-                <li>Se ele retirar: registre <em>Locatário retirou as chaves para reparos</em> e entregue o <strong>comprovante</strong>. Ele tem <strong>5 dias</strong> para devolver.</li>
+                <li>Envie o laudo e clique em <span class="botao">📄 Enviei o laudo</span>. O locatário tem <strong>2 dias</strong> para retirar as chaves. Vencido o prazo, o cartão fica vermelho com o botão <span class="botao">🛠️ Assumir</span>.</li>
+                <li>Se ele retirar: registre <em>Locatário retirou as chaves para reparos</em> e entregue o <strong>comprovante</strong>. O cartão vai para <strong>🧰 Reparos pelo locatário</strong> e ele tem <strong>5 dias</strong> para devolver.</li>
                 <li>Quando devolver: registre <em>Locatário devolveu as chaves</em>. Faça a vistoria de conferência (vistoriador retira e devolve de novo) ou finalize.</li>
               </ol>
             </div>
             <div class="ramo">
               <h5>💰 Locatário não fez, ou é despejo</h5>
-              <p>Clique em <span class="botao">💰 Locatário não retirou → orçamentos com prestador</span>. No despejo isso acontece sozinho. Siga a seção 5.</p>
+              <p>No cartão em <strong>📋 Vistoria realizada</strong>, clique em <span class="botao">🛠️ Assumir</span> (ou arraste para <strong>🛠️ Reparos pela imobiliária</strong>). Também dá pelo botão <span class="botao">💰 Locatário não retirou → orçamentos com prestador</span> no controle de chaves. Siga a seção 5.</p>
             </div>
           </div>
         </li>
@@ -365,18 +367,18 @@
             <li>Se a garantidora usa site/portal: baixe o PDF, envie por lá e clique em <span class="botao">✔ Já enviei pelo site / portal</span>.</li>
           </ul>
           Se ainda faltar algo, dá para enviar mesmo assim, mas o sistema pede o motivo e registra. Se você mudar orçamentos ou documentos depois de gerar o pacote, ele avisa para gerar de novo.</li>
-        <li><strong>Resposta:</strong> o cartão vai para <strong>📨 Aguardando garantidora</strong>, contando os dias (alerta com 7 dias). Quando responderem, clique em <span class="botao">✔ Aprovado</span> (o cartão vai para Em reparo pela imobiliária), <span class="botao">✘ Negado</span> (informe o motivo; o cartão volta para Montar orçamentos para corrigir e reenviar) ou <span class="botao">💰 Pago / indenizado</span>. Arrastar o cartão de Aguardando garantidora para Em reparo também registra a aprovação.</li>
+        <li><strong>Resposta:</strong> o cartão ganha a etiqueta <strong>⏳ Aguardando garantidora</strong>, contando os dias (alerta com 7 dias). Quando responderem, clique em <span class="botao">✔ Aprovado</span> (a etiqueta passa para 🛠️ Em execução), <span class="botao">✘ Negado</span> (informe o motivo; volta para 💰 Montando orçamentos para corrigir e reenviar) ou <span class="botao">💰 Pago / indenizado</span>.</li>
       </ol>
       <p>O botão <span class="botao">📤 Enviar orçamentos ao administrativo</span> continua no fim da janela, para o administrativo já ir preparando a rescisão.</p>
       <div class="nota dica"><b class="tag">Dica</b><p>O prestador pode precisar das chaves mais de uma vez (para orçar e depois para executar). Registre cada retirada e devolução: cada uma gera o seu recibo.</p></div>
       <h3>🏢 Quem faz o reparo</h3>
       <ul>
         <li><strong>Locatário:</strong> retira as chaves e faz os reparos. O cartão fica em <strong>🧰 Reparos pelo locatário</strong> e não precisa de orçamento.</li>
-        <li><strong>Imobiliária:</strong> em <strong>todos</strong> os outros casos, a imobiliária faz o reparo com prestador e <strong>sempre passa pelos orçamentos</strong> (mínimo de 2). Depois o cartão vai para <strong>🛠️ Em reparo pela imobiliária</strong>.</li>
+        <li><strong>Imobiliária:</strong> em <strong>todos</strong> os outros casos, a imobiliária faz o reparo com prestador e <strong>sempre passa pelos orçamentos</strong> (mínimo de 2). Tudo isso acontece na coluna <strong>🛠️ Reparos pela imobiliária</strong>; a etiqueta do cartão mostra a etapa: 💰 Montando orçamentos, ⏳ Aguardando garantidora ou 🛠️ Em execução.</li>
         <li>Na janela de execução, informe <strong>de quem o custo será cobrado</strong> (locatário, proprietário ou imobiliária). Isso ajuda o Administrativo a gerar as cobranças na rescisão.</li>
       </ul>
       <h3>🛠️ Execução e pagamentos</h3>
-      <p>Clique no cartão da coluna <strong>🛠️ Em reparo pela imobiliária</strong> (ou em “Ver reparos”) para abrir a janela <strong>Reparos e execução</strong>. Cada serviço tem:</p>
+      <p>Clique no cartão com a etiqueta <strong>🛠️ Em execução</strong>, na coluna Reparos pela imobiliária (ou em “Ver reparos”), para abrir a janela <strong>Reparos e execução</strong>. Cada serviço tem:</p>
       <ul>
         <li><strong>Prestador, valor do serviço, início, previsão de término e fim.</strong> O início é preenchido sozinho quando o prestador retira as chaves, e o fim quando ele devolve (os serviços daquele prestador são concluídos). Dá para corrigir as datas e clicar em <span class="botao">💾 Salvar datas</span>.</li>
         <li>Enquanto o reparo ainda está em Orçamentos, a retirada das chaves pelo prestador <em>não</em> conta como início (ele foi orçar).</li>
@@ -392,7 +394,7 @@
       <h2><span class="num">6</span>Finalização e rescisão</h2>
       <p class="intro">Ao finalizar, o contrato vai automaticamente para o administrativo, que acompanha a rescisão por um checklist.</p>
       <ul>
-        <li>Quando o imóvel fica liberado (reparos concluídos ou vistoria sem reparos, com as chaves na imobiliária), o sistema pergunta se já encaminha ao administrativo. Também dá para clicar em <span class="botao">✅ Finalizar</span> no cartão (coluna Liberado · finalizar) ou marcar “Desocupação Finalizada: SIM” na edição.</li>
+        <li>Quando o imóvel fica liberado (reparos concluídos ou vistoria sem reparos, com as chaves na imobiliária), o sistema pergunta se já encaminha ao administrativo. Também dá para clicar em <span class="botao">✅ Finalizar</span> no cartão (coluna Vistoria realizada) ou marcar “Desocupação Finalizada: SIM” na edição.</li>
         <li>O administrativo abre o contrato na coluna <strong>📤 Rescisão</strong> e preenche o <strong>Check list - Saída do imóvel</strong>: data da rescisão, matrícula da <strong>água</strong> e instalação de <strong>energia</strong>, e os 10 itens. <em>Locador:</em> transferir água e energia. <em>Locatário:</em> alterar despesas e invalidar boletos, cancelar seguro incêndio, consultar débitos, gerar cobranças, emitir e assinar o termo de rescisão, rescindir a garantidora e anexar os documentos.</li>
         <li>O que não vale para o contrato (por exemplo, garantidora num contrato com fiador) é marcado como <strong>N/A</strong> e não impede a conclusão.</li>
         <li>O botão <span class="botao">🖨️ Imprimir checklist</span> gera o checklist no papel timbrado, com os itens já marcados (X) e os N/A riscados.</li>
@@ -407,16 +409,12 @@
       <div class="tabela"><table>
         <thead><tr><th>Coluna</th><th>Quando o contrato está aqui</th><th>Botão do cartão</th></tr></thead>
         <tbody>
-          <tr><td><span class="cor" style="background:#7b241c"></span>⚖️ Ação de despejo</td><td>Processo de despejo em andamento e as chaves ainda não voltaram. Sai daqui quando a fase for “Despejo cumprido” (vai para Aguardando chaves) ou “Encerrada por acordo” (vai para Encerrados), ou quando as chaves forem registradas.</td><td>⚖️ Processo</td></tr>
-          <tr><td><span class="cor" style="background:#95a5a6"></span>📨 Comunicar inquilino</td><td>Ainda sem data de comunicação.</td><td>📨 Comunicar</td></tr>
-          <tr><td><span class="cor" style="background:#3498db"></span>📅 Vistoria</td><td>Comunicado, aguardando a vistoria. Se as chaves já foram entregues, aguardando o vistoriador retirar.</td><td>📅 Agendar · 🔑 Vistoriador retirou</td></tr>
-          <tr><td><span class="cor" style="background:#f39c12"></span>🔑 Aguardando chaves</td><td>A data da vistoria passou e o locatário ainda não entregou as chaves.</td><td>🔑 Recebi as chaves</td></tr>
-          <tr><td><span class="cor" style="background:#2980b9"></span>🔍 Em vistoria</td><td>As chaves estão com o vistoriador.</td><td>🔑 Devolveu</td></tr>
-          <tr><td><span class="cor" style="background:#e67e22"></span>🧰 Reparos pelo locatário</td><td>Vistoria com reparos: laudo enviado, locatário com as chaves fazendo os reparos, ou chaves devolvidas aguardando conferência.</td><td>🔑 Chaves · ✅ Finalizar</td></tr>
-          <tr><td><span class="cor" style="background:#d35400"></span>💰 Montar orçamentos</td><td>Montando o pacote para a garantidora: 2 orçamentos, laudo, fotos e dados (prazo de 5 dias). Também volta para cá quando a garantidora nega.</td><td>💰 Montar · 📦 Enviar pacote</td></tr>
-          <tr><td><span class="cor" style="background:#b9770e"></span>📨 Aguardando garantidora</td><td>Pacote enviado, esperando a resposta (alerta com 7 dias).</td><td>📨 Resposta</td></tr>
-          <tr><td><span class="cor" style="background:#e74c3c"></span>🛠️ Em reparo pela imobiliária</td><td>Depois dos orçamentos: reparo em execução com prestador, ou chaves com o prestador. Clique no cartão para ver a execução e os pagamentos.</td><td>✅ Reparo concluído</td></tr>
-          <tr><td><span class="cor" style="background:#27ae60"></span>✅ Liberado · finalizar</td><td>Imóvel liberado, mas alguém escolheu encaminhar à rescisão depois. A coluna só aparece quando tem cartão.</td><td>✅ Finalizar</td></tr>
+          <tr><td><span class="cor" style="background:#7b241c"></span>⚖️ Ação de despejo</td><td>Processo de despejo em andamento e as chaves ainda não voltaram. Sai daqui quando a fase for “Encerrada por acordo” (vai para Encerrados) ou quando as chaves forem registradas.</td><td>⚖️ Processo</td></tr>
+          <tr><td><span class="cor" style="background:#95a5a6"></span>📨 Comunicado · aguardando chaves</td><td>As chaves ainda estão com o locatário. Mostra a data prevista de entrega (vermelho se atrasou; os atrasados ficam no topo) e a etiqueta “📄 Termo pendente” até o termo ser assinado. Sem comunicação registrada, o botão é 📨 Comunicar.</td><td>🔑 Recebi as chaves · 📨 Comunicar</td></tr>
+          <tr><td><span class="cor" style="background:#2980b9"></span>🔍 Em vistoria</td><td>Chaves entregues pelo locatário: na imobiliária aguardando o vistoriador, ou com o vistoriador (prazo de 1 dia).</td><td>🔑 Vist. retirou · 🔑 Devolveu</td></tr>
+          <tr><td><span class="cor" style="background:#16a085"></span>📋 Vistoria realizada</td><td>Laudo pronto, decidir o caminho: <b>sem reparos</b> → finalizar; <b>com reparos</b> → enviar o laudo e aguardar o locatário retirar as chaves (2 dias); se não retirar, a imobiliária assume. Imóvel liberado depois dos reparos também aparece aqui para finalizar.</td><td>✅ Finalizar · 📄 Enviei o laudo · 🔑 Loc. retirou · 🛠️ Assumir</td></tr>
+          <tr><td><span class="cor" style="background:#e67e22"></span>🧰 Reparos pelo locatário</td><td>Locatário com as chaves fazendo os reparos (prazo de 5 dias), ou chaves devolvidas aguardando a conferência.</td><td>🔑 Chaves · ✅ Finalizar</td></tr>
+          <tr><td><span class="cor" style="background:#e74c3c"></span>🛠️ Reparos pela imobiliária</td><td>Orçamentos, garantidora e execução numa coluna só. A etiqueta mostra a etapa: 💰 Montando orçamentos (prazo de 5 dias), ⏳ Aguardando garantidora (alerta com 7 dias) ou 🛠️ Em execução. Os atrasados ficam no topo.</td><td>💰 Montar · 📦 Enviar pacote · 📨 Resposta · ✅ Reparo concluído</td></tr>
           <tr><td><span class="cor" style="background:#8e44ad"></span>📤 Rescisão (Administrativo)</td><td>Finalizado, com a rescisão em andamento.</td><td>📋 Rescisão</td></tr>
           <tr><td><span class="cor" style="background:#2c5aa0"></span>🏁 Encerrados</td><td>Rescisão concluída.</td><td>📋 Ver</td></tr>
         </tbody>
@@ -473,7 +471,7 @@
           <tr><td>Locatário retirar as chaves para reparos</td><td class="n">2 dias</td><td>Envio do laudo</td></tr>
           <tr><td>Locatário fazer os reparos e devolver</td><td class="n">5 dias</td><td>Retirada pelo locatário</td></tr>
           <tr><td>Prestador devolver as chaves</td><td class="n">2 dias</td><td>Retirada pelo prestador</td></tr>
-          <tr><td>Montar e enviar o pacote de orçamentos</td><td class="n">5 dias</td><td>Entrada em Montar orçamentos (ou a negativa)</td></tr>
+          <tr><td>Montar e enviar o pacote de orçamentos</td><td class="n">5 dias</td><td>Entrada nos reparos pela imobiliária (ou a negativa)</td></tr>
           <tr><td>Resposta da seguradora / garantidora</td><td class="n">7 dias</td><td>Envio do pacote</td></tr>
           <tr><td>Administrativo emitir o termo de rescisão</td><td class="n">2 dias</td><td>Encaminhamento ao administrativo</td></tr>
           <tr><td>Despejo: prazo de desocupação voluntária</td><td class="n">o do juiz</td><td>Liminar ou sentença (vencido: pedir o mandado)</td></tr>
@@ -492,7 +490,7 @@
       <div class="tabela"><table>
         <thead><tr><th>Documento</th><th>Onde gerar</th><th>Quem assina</th></tr></thead>
         <tbody>
-          <tr><td>Termo de desocupação (PDF ou Word)</td><td>Edição do contrato</td><td>Locatário e responsável da imobiliária</td></tr>
+          <tr><td>Termo de comunicação de desocupação (PDF ou Word)</td><td>Edição do contrato</td><td>Locatário e responsável da imobiliária</td></tr>
           <tr><td>Recibos e comprovantes de chaves (7 tipos)</td><td>🔑 Movimentar chaves / recibos</td><td>Quem entrega e quem recebe</td></tr>
           <tr><td>Modelo de orçamento (Word)</td><td>Janela de orçamentos</td><td>Prestador, no papel timbrado dele</td></tr>
           <tr><td>Relatórios</td><td>Aba Relatórios e Dashboard</td><td>–</td></tr>
@@ -545,7 +543,7 @@
           <p>Peça a um administrador para redefinir em ⚙️ Configurações. Você entra com a senha temporária e o sistema pede para criar a sua.</p>
         </details>
       </div>
-      <p class="rodape">Integrativa Negócios Imobiliários · Manual referente à versão V49.1 do painel</p>
+      <p class="rodape">Integrativa Negócios Imobiliários · Manual referente à versão V50 do painel</p>
     </section>
   </main>
 </div>
