@@ -93,6 +93,7 @@ const contractSchema = new mongoose.Schema({
     prestadorTelefone: String,
     prestadorEmail: String,
     prestadorEspecialidade: String,
+    prestadorDocumento: String, // V51: CPF ou CNPJ do prestador (vai no recibo de pagamento)
     dataRetiradaChaves: Date,
     dataDevolucaoChaves: Date,
     valorServico: Number,
@@ -196,6 +197,8 @@ const contractSchema = new mongoose.Schema({
     tipo: { type: String, enum: ['entrega-locatario', 'retirada-vistoriador', 'devolucao-vistoriador', 'retirada-locatario', 'devolucao-locatario', 'retirada-prestador', 'devolucao-prestador'] },
     data: Date,            // momento da entrega/retirada (com hora)
     pessoa: String,        // quem entregou ou retirou (locatário, vistoriador ou prestador)
+    documento: String,     // V51: CPF de quem entregou (entrega pelo locatário feita por outra pessoa)
+    testemunhas: [{ nome: String, documento: String }], // V51: até 2, opcionais
     chaves: { type: Number, default: 0 },
     controles: { type: Number, default: 0 },
     tags: { type: Number, default: 0 },
@@ -204,6 +207,35 @@ const contractSchema = new mongoose.Schema({
     usuario: String,       // quem registrou no sistema
     protocolo: String,
     registradoEm: { type: Date, default: Date.now }
+  }],
+  // V51: materiais necessários e autorizações de compra ao estabelecimento
+  materiais: [{
+    descricao: String,
+    quantidade: Number,
+    unidade: String,
+    valorEstimado: Number,
+    autorizacaoId: String,  // autorização de compra em que entrou
+    criadoEm: { type: Date, default: Date.now }
+  }],
+  autorizacoesCompra: [{
+    numero: String,               // AC-2026-0001
+    data: Date,
+    estabelecimento: String,
+    estabelecimentoDocumento: String, // CNPJ
+    retiradoPor: String,          // prestador autorizado a retirar o material
+    retiradoPorDocumento: String, // CPF
+    itens: [{ descricao: String, quantidade: Number, unidade: String }],
+    valorMaximo: Number,
+    pagamento: { type: String, enum: ['faturado', 'reembolso', 'imobiliaria', null], default: 'faturado' },
+    situacao: { type: String, enum: ['emitida', 'utilizada', 'cancelada'], default: 'emitida' },
+    valorNota: Number,            // valor efetivamente comprado
+    notaNumero: String,
+    compradoEm: Date,
+    pagoEm: Date,
+    formaPagamento: { type: String, enum: ['pix', 'transferencia', 'boleto', 'dinheiro', 'outro', null], default: null },
+    observacao: String,
+    usuario: String,
+    criadoEm: { type: Date, default: Date.now }
   }],
   laudoEnviadoEm: Date,    // V41: laudo da vistoria enviado ao locatário (prazo de 2 dias para retirar as chaves)
   // V47: ação de despejo (processo judicial antes da desocupação)
@@ -1817,6 +1849,11 @@ app.post('/api/contracts/:id/chaves', async (req, res) => {
       tags: quantidade(b.tags),
       resultado: b.tipo === 'devolucao-vistoriador' ? (['sem-reparos', 'com-reparos'].includes(b.resultado) ? b.resultado : null) : null,
       observacao: String(b.observacao || '').trim().slice(0, 500),
+      // V51: CPF de quem entregou e testemunhas (só na entrega pelo locatário)
+      documento: b.tipo === 'entrega-locatario' ? String(b.documento || '').trim().slice(0, 20) : '',
+      testemunhas: b.tipo === 'entrega-locatario' && Array.isArray(b.testemunhas)
+        ? b.testemunhas.map(t => ({ nome: String((t && t.nome) || '').trim().slice(0, 120), documento: String((t && t.documento) || '').trim().slice(0, 20) })).filter(t => t.nome).slice(0, 2)
+        : [],
       usuario: req.usuario ? req.usuario.nome : '',
       protocolo: `CH-${Date.now().toString(36).toUpperCase()}`
     };
@@ -2066,7 +2103,7 @@ app.put('/api/repairs/:contractId/:reparoId', async (req, res) => {
     const b = req.body || {};
     if (b.status && !['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO'].includes(b.status)) return res.status(400).json({ sucesso: false, erro: 'Situação inválida' });
     // V48: dados do serviço e datas da execução (início, previsão de término e fim)
-    ['descricao', 'prestadorNome', 'prestadorTelefone'].forEach(k => { if (b[k] !== undefined) reparo[k] = String(b[k] || '').trim().slice(0, 300) || undefined; });
+    ['descricao', 'prestadorNome', 'prestadorTelefone', 'prestadorDocumento'].forEach(k => { if (b[k] !== undefined) reparo[k] = String(b[k] || '').trim().slice(0, 300) || undefined; });
     if (b.valorServico !== undefined) reparo.valorServico = Number(b.valorServico) > 0 ? Number(b.valorServico) : undefined;
     const inicio = dataOuNada(b.dataInicio), previsao = dataOuNada(b.previsaoTermino), fim = dataOuNada(b.dataFim);
     if (inicio !== undefined) reparo.dataInicio = inicio || undefined;
@@ -2218,6 +2255,122 @@ app.delete('/api/repairs/:contractId/:reparoId/pagamentos/:pagId', async (req, r
     const pag = reparo && reparo.pagamentos.id(req.params.pagId);
     if (!pag) return res.status(404).json({ sucesso: false, erro: 'Pagamento não encontrado' });
     pag.deleteOne(); // o arquivo no Drive é mantido
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// ===== MATERIAIS E AUTORIZAÇÕES DE COMPRA (V51) =====
+const PAGAMENTO_COMPRA = ['faturado', 'reembolso', 'imobiliaria'];
+const textoLimpo = (v, max = 200) => String(v || '').trim().slice(0, max);
+const valorOuNada = v => (Number(v) > 0 ? Math.round(Number(v) * 100) / 100 : undefined);
+
+app.post('/api/contracts/:id/materiais', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    const descricao = textoLimpo(b.descricao, 200);
+    if (!descricao) return res.status(400).json({ sucesso: false, erro: 'Descreva o material' });
+    contrato.materiais.push({ descricao, quantidade: Number(b.quantidade) > 0 ? Number(b.quantidade) : 1, unidade: textoLimpo(b.unidade, 20) || 'un', valorEstimado: valorOuNada(b.valorEstimado) });
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.status(201).json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+app.delete('/api/contracts/:id/materiais/:mid', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const mat = contrato.materiais.id(req.params.mid);
+    if (!mat) return res.status(404).json({ sucesso: false, erro: 'Material não encontrado' });
+    const aut = mat.autorizacaoId && contrato.autorizacoesCompra.id(mat.autorizacaoId);
+    if (aut && aut.situacao !== 'cancelada') return res.status(400).json({ sucesso: false, erro: `Este material está na autorização ${aut.numero}. Cancele a autorização antes.` });
+    mat.deleteOne();
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// Próximo número da autorização no ano: AC-2026-0001
+async function proximoNumeroAutorizacao() {
+  const ano = new Date().getFullYear();
+  const prefixo = `AC-${ano}-`;
+  const docs = await Contract.find({ 'autorizacoesCompra.numero': { $regex: `^${prefixo}` } }, 'autorizacoesCompra.numero').lean();
+  let maior = 0;
+  docs.forEach(d => (d.autorizacoesCompra || []).forEach(a => {
+    if (a.numero && a.numero.startsWith(prefixo)) maior = Math.max(maior, Number(a.numero.slice(prefixo.length)) || 0);
+  }));
+  return `${prefixo}${String(maior + 1).padStart(4, '0')}`;
+}
+
+app.post('/api/contracts/:id/autorizacoes', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    const estabelecimento = textoLimpo(b.estabelecimento, 150);
+    const retiradoPor = textoLimpo(b.retiradoPor, 120);
+    if (!estabelecimento) return res.status(400).json({ sucesso: false, erro: 'Informe o estabelecimento' });
+    if (!retiradoPor) return res.status(400).json({ sucesso: false, erro: 'Informe quem vai retirar o material' });
+    const ids = Array.isArray(b.materiais) ? b.materiais.map(String) : [];
+    const mats = ids.map(id => contrato.materiais.id(id)).filter(Boolean);
+    if (!mats.length) return res.status(400).json({ sucesso: false, erro: 'Escolha ao menos um material' });
+    const ocupado = mats.find(m => m.autorizacaoId && (contrato.autorizacoesCompra.id(m.autorizacaoId) || {}).situacao !== 'cancelada');
+    if (ocupado) return res.status(400).json({ sucesso: false, erro: `"${ocupado.descricao}" já está em outra autorização` });
+    const estimado = mats.reduce((s, m) => s + (Number(m.valorEstimado) || 0) * (Number(m.quantidade) || 1), 0);
+    contrato.autorizacoesCompra.push({
+      numero: await proximoNumeroAutorizacao(),
+      data: new Date(),
+      estabelecimento,
+      estabelecimentoDocumento: textoLimpo(b.estabelecimentoDocumento, 20),
+      retiradoPor,
+      retiradoPorDocumento: textoLimpo(b.retiradoPorDocumento, 20),
+      itens: mats.map(m => ({ descricao: m.descricao, quantidade: m.quantidade, unidade: m.unidade })),
+      valorMaximo: valorOuNada(b.valorMaximo) || valorOuNada(estimado),
+      pagamento: PAGAMENTO_COMPRA.includes(b.pagamento) ? b.pagamento : 'faturado',
+      observacao: textoLimpo(b.observacao, 300),
+      usuario: req.usuario ? req.usuario.nome : ''
+    });
+    const aut = contrato.autorizacoesCompra[contrato.autorizacoesCompra.length - 1];
+    mats.forEach(m => { m.autorizacaoId = String(aut._id); });
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.status(201).json({ sucesso: true, contrato, autorizacao: aut });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// Registrar a compra (valor da nota), o pagamento ou o cancelamento
+app.put('/api/contracts/:id/autorizacoes/:aid', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const aut = contrato.autorizacoesCompra.id(req.params.aid);
+    if (!aut) return res.status(404).json({ sucesso: false, erro: 'Autorização não encontrada' });
+    const b = req.body || {};
+    if (b.situacao !== undefined && !['emitida', 'utilizada', 'cancelada'].includes(b.situacao)) return res.status(400).json({ sucesso: false, erro: 'Situação inválida' });
+    const valorFinal = b.valorNota !== undefined ? valorOuNada(b.valorNota) : aut.valorNota;
+    if ((b.situacao || aut.situacao) === 'utilizada' && !(valorFinal > 0)) return res.status(400).json({ sucesso: false, erro: 'Informe o valor da nota' });
+    if (b.situacao !== undefined) {
+      aut.situacao = b.situacao;
+      if (b.situacao === 'cancelada') contrato.materiais.forEach(m => { if (m.autorizacaoId === String(aut._id)) m.autorizacaoId = undefined; });
+    }
+    if (b.valorNota !== undefined) aut.valorNota = valorOuNada(b.valorNota);
+    if (b.notaNumero !== undefined) aut.notaNumero = textoLimpo(b.notaNumero, 40);
+    if (b.compradoEm !== undefined) aut.compradoEm = dataOuNada(b.compradoEm) || undefined;
+    if (b.pagoEm !== undefined) aut.pagoEm = dataOuNada(b.pagoEm) || undefined;
+    if (b.formaPagamento !== undefined) aut.formaPagamento = FORMAS_PAGAMENTO.includes(b.formaPagamento) ? b.formaPagamento : null;
     contrato.dataAtualizacao = new Date();
     await contrato.save();
     res.json({ sucesso: true, contrato });

@@ -723,6 +723,7 @@
     .chaves-extras button { font-size: 12px; padding: 7px 10px; }
     .chaves-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .chaves-linha.tres { grid-template-columns: 1fr 1fr 1fr; }
+    .chaves-testemunhas-titulo { font-weight: 600; font-size: 13px; margin: 2px 0 6px; } /* V51 */
     .chaves-opcoes { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
     .chaves-opcoes label { display: flex; align-items: center; gap: 6px; font-weight: normal; cursor: pointer; }
     .chaves-opcoes input { width: auto; }
@@ -1158,9 +1159,58 @@
     .exec-topo span { font-size: 12px; white-space: nowrap; }
     .exec-situacao { font-size: 12px; color: #555; margin: 2px 0 8px; }
     .exec-atraso { color: #c0392b; }
-    .exec-grade { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .exec-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } /* V51: 6 campos em 2 linhas */
     .exec-grade label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #555; font-weight: bold; }
     .exec-grade input { padding: 6px; font-size: 13px; border: 1px solid #ccd3db; border-radius: 5px; min-width: 0; }
+    .exec-grade select { padding: 6px; font-size: 12px; border: 1px solid #ccd3db; border-radius: 5px; min-width: 0; width: 100%; }
+    /* V51: aba Financeiro */
+    .fin-filtros { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin-bottom: 14px; font-size: 13px; }
+    .fin-filtros label { display: flex; flex-direction: column; gap: 3px; font-weight: bold; color: #555; }
+    .fin-filtros label.fin-check { flex-direction: row; align-items: center; gap: 6px; font-weight: normal; padding-bottom: 8px; }
+    .fin-filtros label.fin-check input { width: auto; margin: 0; }
+    .fin-filtros select { padding: 6px; border: 1px solid #ccd3db; border-radius: 5px; }
+    .fin-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .fin-card { background: #fff; border-radius: 8px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.08); border-top: 4px solid var(--cor, #2c5aa0); }
+    .fin-card .n { font-size: 22px; font-weight: bold; color: #2c3e50; } .fin-card .t { font-size: 13px; font-weight: bold; margin-top: 2px; } .fin-card .s { font-size: 11px; color: #777; margin-top: 3px; }
+    .fin-painel { background: #fff; border-radius: 8px; padding: 14px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 14px; overflow-x: auto; }
+    .fin-painel h3 { margin: 0 0 10px; color: #2c3e50; font-size: 16px; }
+    .fin-painel table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .fin-painel th, .fin-painel td { padding: 7px 8px; border-bottom: 1px solid #eef1f5; text-align: left; vertical-align: top; }
+    .fin-painel th { background: #f5f7fa; font-size: 12px; color: #555; }
+    .fin-painel td.v, .fin-painel th.v { text-align: right; white-space: nowrap; }
+    .fin-painel tr.total td { font-weight: bold; border-top: 2px solid #d5dbe3; }
+    .fin-painel .alerta { color: #c0392b; font-weight: bold; } .fin-painel .sub { color: #888; font-size: 11px; }
+    .fin-painel button.fin-abrir { font-size: 11px; padding: 4px 8px; }
+    .fin-operacional summary { cursor: pointer; }
+    body.dark-mode .fin-card, body.dark-mode .fin-painel { background: #2d2d2d; }
+    body.dark-mode .fin-card .n, body.dark-mode .fin-painel h3 { color: #eee; }
+    body.dark-mode .fin-painel th { background: #3a3a3a; color: #ccc; } body.dark-mode .fin-painel th, body.dark-mode .fin-painel td { border-color: #444; }
+    .exec-recibo { background: #2c5aa0; font-size: 11px; padding: 3px 8px; }
+    /* V51: materiais e autorizações de compra */
+    .fin-bloco { border: 1px solid #e3e8ef; border-left: 4px solid #8e44ad; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
+    .fin-titulo { font-weight: bold; font-size: 14px; margin-bottom: 6px; }
+    .fin-tabela { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 6px; }
+    .fin-tabela th, .fin-tabela td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #eef1f5; }
+    .fin-tabela th { color: #555; font-size: 11px; background: #f5f7fa !important; }
+    .fin-novo { display: grid; grid-template-columns: 1fr 70px 60px 150px auto; gap: 6px; }
+    .fin-novo input { padding: 5px; font-size: 12px; border: 1px solid #ccd3db; border-radius: 5px; min-width: 0; width: 100%; box-sizing: border-box; }
+    .fin-novo button { font-size: 12px; padding: 5px 10px; background: #16a085; }
+    .fin-aut { border: 1px solid #eef1f5; border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; font-size: 12px; }
+    .fin-aut.cancelada { opacity: .6; }
+    .fin-aut .sub { color: #666; margin: 2px 0; }
+    .fin-aut-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+    .fin-aut-acoes button { font-size: 11px; padding: 4px 8px; }
+    .fin-aut-acoes button.verde { background: #27ae60; } .fin-aut-acoes button.perigo { background: #e74c3c; }
+    .fin-sit { display: inline-block; font-size: 10px; font-weight: bold; padding: 1px 6px; border-radius: 8px; margin-left: 4px; text-transform: uppercase; }
+    .fin-sit.aberta { background: #eaf2fb; color: #2c5aa0; } .fin-sit.apagar { background: #fef5e7; color: #8a5a06; }
+    .fin-sit.paga { background: #e6f5ec; color: #1e7b45; } .fin-sit.cancelada { background: #f2f2f2; color: #888; }
+    .fin-emitir { margin-top: 8px; font-size: 12px; } .fin-emitir summary { cursor: pointer; font-weight: bold; color: #8e44ad; margin-bottom: 6px; }
+    .fin-itens { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+    .fin-itens label { display: flex; align-items: center; gap: 6px; } .fin-itens input { width: auto; margin: 0; }
+    #aut-obs { padding: 6px; font-size: 12px; border: 1px solid #ccd3db; border-radius: 5px; box-sizing: border-box; }
+    body.dark-mode .fin-bloco { background: #333; border-color: #4a4a4a; }
+    body.dark-mode .fin-aut .sub, body.dark-mode .fin-tabela th { color: #bbb; }
+    @media (max-width: 700px) { .fin-novo { grid-template-columns: 1fr 1fr; } }
     .exec-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
     .exec-acoes button { font-size: 12px; padding: 5px 10px; }
     .exec-acoes button.verde { background: #27ae60; }
@@ -1169,7 +1219,7 @@
     .exec-pag-titulo { font-size: 12px; font-weight: bold; color: #2c3e50; border-top: 1px dashed #e3e8ef; padding-top: 6px; }
     .exec-pagamentos { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 6px; font-size: 12px; }
     .exec-pagamentos .sub { color: #95a5a6; }
-    .exec-pag { display: grid; grid-template-columns: 80px 90px 1fr auto auto; gap: 8px; align-items: center; background: #f7f9fb; border-radius: 5px; padding: 4px 8px; }
+    .exec-pag { display: grid; grid-template-columns: 80px 90px 1fr auto auto auto; gap: 8px; align-items: center; background: #f7f9fb; border-radius: 5px; padding: 4px 8px; }
     .exec-novo-pag { display: grid; grid-template-columns: 130px 100px 120px 1fr 1fr auto; gap: 6px; }
     .exec-novo-pag input, .exec-novo-pag select { padding: 5px; font-size: 12px; border: 1px solid #ccd3db; border-radius: 5px; min-width: 0; }
     .exec-novo-pag button { font-size: 12px; padding: 5px 10px; background: #16a085; }
@@ -1350,12 +1400,12 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V50 ▦ Quadro em 8 colunas</div>
+    <div class="version-badge">V51 💰 Financeiro</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
         <button class="tab-btn" data-aba="contratos" onclick="mudarAba('contratos')">🏠 Contratos</button>
-        <button class="tab-btn" data-aba="operacional" onclick="mudarAba('operacional')">📈 Operacional</button>
+        <button class="tab-btn" data-aba="financeiro" onclick="mudarAba('financeiro')">💰 Financeiro</button>
         <button class="tab-btn" data-aba="relatorios" onclick="mudarAba('relatorios')">📄 Relatórios</button>
         <button class="tab-btn" data-aba="configuracoes" onclick="mudarAba('configuracoes')">⚙️ Configurações</button>
       </div>
@@ -1441,9 +1491,29 @@
       </div>
     </div>
 
-    <!-- ABA OPERACIONAL - MÉTRICAS -->
-    <div id="operacional" class="tab-content">
-      <h2 class="section-title">📈 Dashboard Operacional</h2>
+    <!-- ABA FINANCEIRO (V51) — substitui a aba Operacional; os indicadores operacionais ficam no fim -->
+    <div id="financeiro" class="tab-content">
+      <h2 class="section-title">💰 Financeiro</h2>
+      <div class="fin-filtros">
+        <label>Período dos lançamentos
+          <select id="finPeriodo" onchange="renderizarFinanceiro()">
+            <option value="mes">Este mês</option>
+            <option value="mes-passado">Mês passado</option>
+            <option value="3meses">Últimos 3 meses</option>
+            <option value="ano">Este ano</option>
+            <option value="tudo">Tudo</option>
+          </select>
+        </label>
+        <label class="fin-check"><input type="checkbox" id="finSoAbertos" onchange="renderizarFinanceiro()"> Só imóveis com valores a pagar</label>
+        <button type="button" class="btn-secondary" onclick="exportarFinanceiroCSV()">⬇️ Exportar lançamentos (CSV)</button>
+      </div>
+      <div id="finCards" class="fin-cards"></div>
+      <div id="finCobranca" class="fin-painel"></div>
+      <div class="fin-painel"><h3>🏠 Por imóvel</h3><div id="finImoveis"></div></div>
+      <div class="fin-painel"><h3>📒 Lançamentos do período</h3><div id="finLancamentos"></div></div>
+
+      <details class="fin-painel fin-operacional">
+      <summary><h3 style="display:inline;">📈 Indicadores operacionais</h3></summary>
       
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 30px;">
         <!-- Card: Comunicações -->
@@ -1525,6 +1595,7 @@
       <div style="text-align: center; margin-top: 30px;">
         <button onclick="calcularMetricas()" style="background: #3498db; color: white; padding: 12px 30px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px;">🔄 Atualizar Métricas</button>
       </div>
+      </details>
     </div>
 
     <!-- ABA RELATÓRIOS -->
@@ -2087,7 +2158,7 @@
           </div>
 
           <div class="modal-form-group">
-            <label>💰 Valor do Serviço:</label>
+            <label>💰 Mão de obra (R$):</label>
             <input type="number" id="rep-valor-servico" placeholder="Ex: 2500.00" step="0.01">
           </div>
 
@@ -2344,6 +2415,22 @@
             <input type="number" id="chaves-tags" min="0" max="999" value="0">
           </div>
         </div>
+        <!-- V51: entrega pelo locatário — CPF de quem trouxe (se não for o locatário) e testemunhas opcionais -->
+        <div id="chaves-entrega-grupo">
+          <div class="modal-form-group">
+            <label for="chaves-documento">🪪 CPF de quem entregou <small>(preencha se não foi o próprio locatário)</small></label>
+            <input type="text" id="chaves-documento" maxlength="20" inputmode="numeric" placeholder="000.000.000-00" oninput="mascararCPF(this)">
+          </div>
+          <div class="chaves-testemunhas-titulo">👥 Testemunhas <small>(opcional — se preenchidas, aparecem no recibo)</small></div>
+          <div class="chaves-linha">
+            <div class="modal-form-group"><input type="text" id="chaves-test1-nome" maxlength="120" placeholder="Testemunha 1 · nome"></div>
+            <div class="modal-form-group"><input type="text" id="chaves-test1-doc" maxlength="20" inputmode="numeric" placeholder="CPF" oninput="mascararCPF(this)"></div>
+          </div>
+          <div class="chaves-linha">
+            <div class="modal-form-group"><input type="text" id="chaves-test2-nome" maxlength="120" placeholder="Testemunha 2 · nome"></div>
+            <div class="modal-form-group"><input type="text" id="chaves-test2-doc" maxlength="20" inputmode="numeric" placeholder="CPF" oninput="mascararCPF(this)"></div>
+          </div>
+        </div>
         <div class="modal-form-group" id="chaves-resultado-grupo">
           <label>Resultado da vistoria</label>
           <div class="chaves-opcoes">
@@ -2504,6 +2591,7 @@
       </div>
       <div id="execTotais" class="exec-totais"></div>
       <div id="listaReparosModal"></div>
+      <div id="execMateriais"></div>
       <div class="modal-buttons">
         <button type="button" class="btn-primary" onclick="novoReparoDaExecucao()">➕ Novo reparo</button>
         <button type="button" class="btn-primary" id="execBtnConcluir" style="background:#27ae60" onclick="concluirTudoDaExecucao()">✅ Reparos concluídos</button>
@@ -2957,6 +3045,7 @@
       if (abaName === 'contratos' && recarregar) {
         carregarDados();
       }
+      if (abaName === 'financeiro') renderizarFinanceiro(); // V51
     }
 
     function atualizarSyncStatus(status) {
@@ -3204,6 +3293,7 @@
           atualizarProximasAcoes();
           atualizarTabela();
           calcularMetricas(); // Atualizar métricas operacionais (V25.7)
+          if (document.getElementById('financeiro').classList.contains('active')) renderizarFinanceiro(); // V51
           atualizarResumoRelatorios(); // Atualizar resumo de relatórios (V25.10)
           document.getElementById('loading').style.display = 'none';
           document.getElementById('tabela').style.display = 'table';
@@ -4169,7 +4259,7 @@ ${paisagem
   <h1 style="font-size:15pt; text-align:center; margin:0 0 4pt;">TERMO DE COMUNICAÇÃO DE DESOCUPAÇÃO DE IMÓVEL</h1>
   <p style="text-align:center; margin:0 0 16pt; font-size:10pt;">Comunicação de desocupação, aviso prévio e ciência da vistoria de saída</p>
 
-  <p><b>LOCATÁRIO(A):</b> ${e(t.locatario)}${'&nbsp;'.repeat(2)}<b>CPF:</b> ____________________________</p>
+  <p><b>LOCATÁRIO(A):</b> ${e(t.locatario)}</p>
   <p><b>IMÓVEL:</b> ${e(t.endereco)}</p>
   <p><b>CONTRATO DE LOCAÇÃO Nº:</b> ${e(t.contrato)}${t.garantia ? `${'&nbsp;'.repeat(4)}<b>GARANTIA:</b> ${e(t.garantia)}` : ''}</p>
   <p><b>ADMINISTRADORA:</b> ${e(EMPRESA_TERMO)}</p>
@@ -4201,7 +4291,7 @@ ${paisagem
   <table style="width:100%; margin-top:40pt; border-collapse:collapse;">
     <tr>
       <td style="width:50%; text-align:center; padding:0 10pt; vertical-align:top;">
-        ______________________________________<br><b>${e(t.locatario)}</b><br>Locatário(a)<br>CPF: ____________________
+        ______________________________________<br><b>${e(t.locatario)}</b><br>Locatário(a)
       </td>
       <td style="width:50%; text-align:center; padding:0 10pt; vertical-align:top;">
         ______________________________________<br><b>${e(responsavel || '')}</b><br>p/ ${e(EMPRESA_TERMO)}
@@ -6837,6 +6927,7 @@ ${htmlTermo(t, false)}
       document.getElementById('chaves-controles').value = ref.controles || 0;
       document.getElementById('chaves-tags').value = ref.tags || 0;
       document.getElementById('chaves-obs').value = '';
+      ['chaves-documento', 'chaves-test1-nome', 'chaves-test1-doc', 'chaves-test2-nome', 'chaves-test2-doc'].forEach(i => { document.getElementById(i).value = ''; }); // V51
       document.querySelectorAll('input[name="chaves-resultado"]').forEach(r => { r.checked = r.value === resultadoSugerido; });
       document.getElementById('chaves-laudo').value = '';
       atualizarFormularioChaves();
@@ -6874,6 +6965,7 @@ ${htmlTermo(t, false)}
       }
       pessoa.value = sugestao;
 
+      document.getElementById('chaves-entrega-grupo').style.display = tipo === 'entrega-locatario' ? '' : 'none'; // V51
       const ehDevVist = tipo === 'devolucao-vistoriador';
       document.getElementById('chaves-resultado-grupo').style.display = ehDevVist ? '' : 'none';
       const resultado = (document.querySelector('input[name="chaves-resultado"]:checked') || {}).value;
@@ -6936,6 +7028,14 @@ ${htmlTermo(t, false)}
         laudoEnviadoEm: laudo ? new Date(laudo + 'T00:00:00Z').toISOString() : undefined,
         observacao: document.getElementById('chaves-obs').value.trim()
       };
+      // V51: CPF de quem entregou e testemunhas (entrega pelo locatário)
+      if (tipo === 'entrega-locatario') {
+        corpo.documento = document.getElementById('chaves-documento').value.trim();
+        corpo.testemunhas = [1, 2].map(n => ({
+          nome: document.getElementById(`chaves-test${n}-nome`).value.trim(),
+          documento: document.getElementById(`chaves-test${n}-doc`).value.trim()
+        })).filter(t => t.nome || t.documento);
+      }
       const aviso = document.getElementById('chaves-aviso');
       const erro = (msg) => { aviso.className = 'chaves-aviso erro'; aviso.textContent = '❌ ' + msg; };
       const regra = MOV_CHAVES[tipo];
@@ -6943,6 +7043,7 @@ ${htmlTermo(t, false)}
       if (!corpo.pessoa && (regra.de !== 'locatario' && regra.para !== 'locatario')) return erro('Informe o nome de quem retirou ou devolveu.');
       if (corpo.chaves + corpo.controles + corpo.tags <= 0) return erro('Informe a quantidade de chaves, controles ou tags.');
       if (tipo === 'devolucao-vistoriador' && !resultado) return erro('Informe se a vistoria apontou reparos.');
+      if ((corpo.testemunhas || []).some(t => !t.nome)) return erro('Informe o nome da testemunha (ou apague o CPF dela).');
 
       const botao = document.getElementById('chaves-salvar');
       botao.disabled = true;
@@ -7028,6 +7129,13 @@ ${htmlTermo(t, false)}
       }
     }
 
+    // V51: máscara de CPF (000.000.000-00); aceita outros documentos se tiver letras
+    function mascararCPF(el) {
+      if (/[a-z]/i.test(el.value)) return;
+      const d = el.value.replace(/\D/g, '').slice(0, 11);
+      el.value = d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+    }
+
     // ----- Recibos (papel timbrado) -----
     function imprimirReciboChaves(id, mid) {
       const c = contratos.find(x => x._id === id);
@@ -7045,9 +7153,13 @@ ${htmlTermo(t, false)}
         : { nome: m.pessoa || (papel === 'locatario' ? c.locatario : ''), papel: r.pessoa };
       const entrega = lado(r.de);
       const recebe = lado(r.para);
+      // V51: entregue por outra pessoa (com CPF) e testemunhas
+      const terceiro = m.tipo === 'entrega-locatario' && !!m.pessoa && normalizarTexto(m.pessoa) !== normalizarTexto(c.locatario || '');
+      const testemunhas = (m.testemunhas || []).filter(t => t && t.nome);
+      if (terceiro) entrega.papel = 'Em nome do(a) locatário(a)';
 
       const declaracoes = {
-        'entrega-locatario': `A ${e(empresa)} declara ter recebido de <b>${e(m.pessoa || c.locatario)}</b> as chaves do imóvel abaixo, na quantidade descrita, para fins de desocupação e realização da vistoria de saída. O recebimento das chaves não implica quitação de aluguéis, encargos ou eventuais reparos, que serão apurados na vistoria e na rescisão do contrato.`,
+        'entrega-locatario': `A ${e(empresa)} declara ter recebido de <b>${e(m.pessoa || c.locatario)}</b>${m.documento ? `, CPF ${e(m.documento)}` : ''}${terceiro ? `, em nome do(a) locatário(a) <b>${e(c.locatario || '')}</b>,` : ''} as chaves do imóvel abaixo, na quantidade descrita, para fins de desocupação e realização da vistoria de saída. O recebimento das chaves não implica quitação de aluguéis, encargos ou eventuais reparos, que serão apurados na vistoria e na rescisão do contrato.`,
         'retirada-vistoriador': `<b>${e(m.pessoa)}</b>, vistoriador(a), declara ter retirado as chaves do imóvel abaixo para a realização da vistoria, assumindo a responsabilidade pela sua guarda e comprometendo-se a devolvê-las à ${e(empresa)} em até <b>1 (um) dia</b>.`,
         'devolucao-vistoriador': `A ${e(empresa)} declara ter recebido de <b>${e(m.pessoa)}</b>, vistoriador(a), as chaves do imóvel abaixo, na quantidade descrita, após a realização da vistoria.${m.resultado ? ` Resultado informado: <b>${m.resultado === 'com-reparos' ? 'vistoria com reparos a executar' : 'vistoria sem reparos'}</b>.` : ''}`,
         'retirada-locatario': `<b>${e(m.pessoa || c.locatario)}</b>, locatário(a), declara ter retirado as chaves do imóvel abaixo para executar os reparos apontados no laudo de vistoria de saída, comprometendo-se a devolvê-las à ${e(empresa)} em até <b>5 (cinco) dias</b>, com os reparos concluídos. Declara-se ciente de que, durante esse período, permanece responsável pelo imóvel e de que os encargos da locação continuam devidos até a efetiva devolução das chaves.`,
@@ -7084,15 +7196,19 @@ ${htmlTermo(t, false)}
   <tr><td class="r">Locatário(a)</td><td>${e(c.locatario || '')}</td></tr>
   <tr><td class="r">Data e hora</td><td>${e(quando)}</td></tr>
   <tr><td class="r">Quantidade</td><td>${m.chaves || 0} chave(s) · ${m.controles || 0} controle(s) · ${m.tags || 0} tag(s)</td></tr>
-  <tr><td class="r">Entregue por</td><td>${e(entrega.nome || '')} — ${e(entrega.papel)}</td></tr>
+  <tr><td class="r">Entregue por</td><td>${e(entrega.nome || '')}${m.documento && r.de !== 'imobiliaria' ? ` · CPF ${e(m.documento)}` : ''} — ${terceiro ? 'em nome do(a) locatário(a)' : e(entrega.papel)}</td></tr>
   <tr><td class="r">Recebido por</td><td>${e(recebe.nome || '')} — ${e(recebe.papel)}</td></tr>
   ${m.observacao ? `<tr><td class="r">Observação</td><td>${e(m.observacao)}</td></tr>` : ''}
 </table>
 <p style="margin-top:16pt;">${e(CIDADE_TERMO)}, ${dataPorExtenso(data)}.</p>
 <table class="ass"><tr>
-  <td>______________________________________<br><b>${e(entrega.nome || '')}</b><br>${e(entrega.papel)}<br>Entregou${r.de !== 'imobiliaria' ? '<br>CPF/RG: ____________________' : ''}</td>
+  <td>______________________________________<br><b>${e(entrega.nome || '')}</b><br>${e(entrega.papel)}<br>Entregou${r.de !== 'imobiliaria' ? (m.documento ? `<br>CPF: ${e(m.documento)}` : '<br>CPF/RG: ____________________') : ''}</td>
   <td>______________________________________<br><b>${e(recebe.nome || '')}</b><br>${e(recebe.papel)}<br>Recebeu${r.para !== 'imobiliaria' ? '<br>CPF/RG: ____________________' : ''}</td>
 </tr></table>
+${testemunhas.length ? `<div style="margin-top:26pt; font-size:10pt; font-weight:bold;">Testemunhas:</div>
+<table class="ass" style="margin-top:30pt;"><tr>${testemunhas.map(t => `
+  <td>______________________________________<br><b>${e(t.nome)}</b><br>CPF: ${t.documento ? e(t.documento) : '____________________'}</td>`).join('')}${testemunhas.length === 1 ? '<td></td>' : ''}
+</tr></table>` : ''}
 </body></html>`;
       abrirDocumentoTimbrado(html);
     }
@@ -8388,6 +8504,441 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       return { texto: `Em execução há ${dias} dia(s)${prev}${atrasado ? ' · ATRASADO' : ''}`, atrasado };
     }
 
+    // ========= FINANCEIRO (V51): mão de obra, materiais e autorizações de compra =========
+    const NOMES_PAGAMENTO_COMPRA = {
+      faturado: 'Faturado para a imobiliária (a loja cobra a imobiliária)',
+      reembolso: 'Prestador paga e a imobiliária reembolsa',
+      imobiliaria: 'Imobiliária paga na loja'
+    };
+    const NOMES_PAGAMENTO_COMPRA_CURTO = { faturado: 'Faturado', reembolso: 'Reembolso ao prestador', imobiliaria: 'Pago na loja' };
+    const NOMES_COBRANCA = { locatario: 'Locatário', proprietario: 'Proprietário', imobiliaria: 'Imobiliária' };
+
+    // Totais de um contrato: mão de obra (previsto/pago) e materiais (autorizado/comprado/pago)
+    function resumoFinanceiro(c) {
+      const mo = totaisPagamento(c);
+      const auts = (c.autorizacoesCompra || []).filter(a => a.situacao !== 'cancelada');
+      const usadas = auts.filter(a => a.situacao === 'utilizada');
+      const materiais = {
+        autorizado: auts.filter(a => a.situacao === 'emitida').reduce((s, a) => s + (Number(a.valorMaximo) || 0), 0),
+        abertas: auts.filter(a => a.situacao === 'emitida').length,
+        comprado: usadas.reduce((s, a) => s + (Number(a.valorNota) || 0), 0),
+        pago: usadas.filter(a => a.pagoEm).reduce((s, a) => s + (Number(a.valorNota) || 0), 0)
+      };
+      materiais.aPagar = materiais.comprado - materiais.pago;
+      const maoDeObra = { previsto: mo.previsto, pago: mo.pago, aPagar: Math.max(0, mo.previsto - mo.pago) };
+      return { maoDeObra, materiais, total: Math.max(mo.previsto, mo.pago) + materiais.comprado, aPagar: maoDeObra.aPagar + materiais.aPagar };
+    }
+
+    // Valor por extenso em reais (até bilhões)
+    function valorPorExtenso(valor) {
+      const un = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+      const dez = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+      const cen = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+      const ate999 = n => {
+        if (n === 100) return 'cem';
+        const p = [];
+        if (n >= 100) p.push(cen[Math.floor(n / 100)]);
+        const r = n % 100;
+        if (r >= 20) { p.push(dez[Math.floor(r / 10)]); if (r % 10) p.push(un[r % 10]); } else if (r) p.push(un[r]);
+        return p.join(' e ');
+      };
+      const inteiro = n => {
+        if (n === 0) return 'zero';
+        const grupos = [['', ''], ['mil', 'mil'], ['milhão', 'milhões'], ['bilhão', 'bilhões']];
+        const partes = [];
+        let i = 0;
+        while (n > 0) {
+          const g = n % 1000;
+          if (g) {
+            let t = i === 1 && g === 1 ? 'mil' : `${ate999(g)}${grupos[i][0] ? ' ' + (g === 1 ? grupos[i][0] : grupos[i][1]) : ''}`;
+            partes.unshift({ t, g });
+          }
+          n = Math.floor(n / 1000); i++;
+        }
+        return partes.map((p, k) => (k > 0 && (p.g < 100 || p.g % 100 === 0) ? 'e ' : '') + p.t).join(' ').replace(/ e e /g, ' e ');
+      };
+      const total = Math.round((Number(valor) || 0) * 100);
+      const reais = Math.floor(total / 100), cent = total % 100;
+      const partes = [];
+      if (reais) partes.push(`${inteiro(reais)}${reais >= 1e6 && reais % 1e6 === 0 ? ' de' : ''} ${reais === 1 ? 'real' : 'reais'}`);
+      if (cent) partes.push(`${inteiro(cent)} ${cent === 1 ? 'centavo' : 'centavos'}`);
+      return partes.join(' e ') || 'zero real';
+    }
+
+    // ----- Recibo de pagamento da mão de obra (o prestador assina) -----
+    function imprimirReciboPagamento(cid, rid, pid) {
+      const c = contratos.find(x => x._id === cid);
+      const r = c && (c.reparos || []).find(x => x._id === rid);
+      const p = r && (r.pagamentos || []).find(x => x._id === pid);
+      if (!p) return;
+      const e = escaparHTML;
+      const prestador = r.prestadorNome || '';
+      if (!prestador) { mostrarToast('❌ Informe o nome do prestador no reparo antes de gerar o recibo', true); return; }
+      const data = dataLocal(isoDia(p.data)) || new Date();
+      const total = totalPagoReparo(r);
+      const num = `RP-${String(p._id).slice(-6).toUpperCase()}`;
+      const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Recibo ${e(num)} - ${e(c.contrato)}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; color: #222; line-height: 1.5; }
+  h1 { font-size: 16pt; text-align: center; margin: 0 0 2pt; letter-spacing: .5px; }
+  .valor { text-align: center; font-size: 15pt; font-weight: bold; margin: 8pt 0 14pt; }
+  .protocolo { text-align: center; font-size: 9pt; color: #777; margin-bottom: 12pt; }
+  p { text-align: justify; margin: 0 0 10pt; }
+  table.dados { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; background: rgba(255,255,255,.8); }
+  table.dados td { border: 1px solid #cfd8e3; padding: 6pt 8pt; vertical-align: top; }
+  table.dados td.r { width: 32%; font-weight: bold; background: rgba(240,244,248,.85); }
+  .ass { margin: 50pt auto 0; width: 60%; text-align: center; font-size: 10pt; }
+  .barra { display: flex; gap: 8px; }
+  .barra button { background: #2c5aa0; color: #fff; border: 0; border-radius: 5px; padding: 9px 16px; font-weight: bold; cursor: pointer; }
+  .barra button.sec { background: #95a5a6; }
+</style></head><body>
+<div class="barra"><button onclick="window.print()">🖨️ Imprimir / Salvar PDF</button><button class="sec" onclick="window.close()">Fechar</button></div>
+<h1>RECIBO DE PAGAMENTO</h1>
+<div class="protocolo">Mão de obra · Recibo ${e(num)}</div>
+<div class="valor">${e(formatarMoeda(Number(p.valor)))}</div>
+<p>Eu, <b>${e(prestador)}</b>${r.prestadorDocumento ? `, inscrito(a) no CPF/CNPJ sob o nº <b>${e(r.prestadorDocumento)}</b>` : ''}, declaro ter recebido da <b>${e(EMPRESA_TERMO)}</b> a importância de <b>${e(formatarMoeda(Number(p.valor)))}</b> (${e(valorPorExtenso(p.valor))}), referente à <b>mão de obra</b> do serviço abaixo descrito, executado no imóvel indicado, dando plena e geral quitação do valor recebido.</p>
+<table class="dados">
+  <tr><td class="r">Serviço</td><td>${e(r.descricao || '-')}</td></tr>
+  <tr><td class="r">Imóvel</td><td>${e(c.endereco || '-')}</td></tr>
+  <tr><td class="r">Contrato de locação</td><td>${e(c.contrato)}</td></tr>
+  <tr><td class="r">Data do pagamento</td><td>${e(data.toLocaleDateString('pt-BR'))}</td></tr>
+  <tr><td class="r">Forma de pagamento</td><td>${e(FORMAS_PAGAMENTO[p.forma] || '-')}</td></tr>
+  ${r.valorServico ? `<tr><td class="r">Valor total da mão de obra</td><td>${e(formatarMoeda(Number(r.valorServico)))} · pago até aqui ${e(formatarMoeda(total))}${total < r.valorServico ? ` · saldo ${e(formatarMoeda(r.valorServico - total))}` : ' · quitado'}</td></tr>` : ''}
+  ${p.observacao ? `<tr><td class="r">Observação</td><td>${e(p.observacao)}</td></tr>` : ''}
+</table>
+<p style="margin-top:16pt;">${e(CIDADE_TERMO)}, ${dataPorExtenso(data)}.</p>
+<div class="ass">______________________________________<br><b>${e(prestador)}</b><br>Prestador(a) de serviço${r.prestadorDocumento ? `<br>CPF/CNPJ: ${e(r.prestadorDocumento)}` : '<br>CPF/CNPJ: ____________________'}</div>
+</body></html>`;
+      abrirDocumentoTimbrado(html);
+    }
+
+    // ----- Materiais e autorizações de compra (na janela de execução) -----
+    function htmlMateriais(c) {
+      const e = escaparHTML;
+      const mats = c.materiais || [];
+      const auts = [...(c.autorizacoesCompra || [])].sort((a, b) => String(b.data).localeCompare(String(a.data)));
+      const livre = m => { const a = m.autorizacaoId && auts.find(x => x._id === m.autorizacaoId); return !a || a.situacao === 'cancelada'; };
+      const livres = mats.filter(livre);
+      const prestadores = [...new Set((c.reparos || []).map(r => r.prestadorNome).filter(Boolean))];
+      const docPrest = n => ((c.reparos || []).find(r => r.prestadorNome === n) || {}).prestadorDocumento || '';
+      const estabelecimentos = [...new Set(contratos.flatMap(x => (x.autorizacoesCompra || []).map(a => a.estabelecimento)).filter(Boolean))];
+      const sit = a => a.situacao === 'cancelada' ? '<span class="fin-sit cancelada">cancelada</span>'
+        : a.situacao === 'utilizada' ? `<span class="fin-sit ${a.pagoEm ? 'paga' : 'apagar'}">${a.pagoEm ? `paga em ${formatarDataCompleta(isoDia(a.pagoEm))}` : 'comprada · a pagar'}</span>`
+        : '<span class="fin-sit aberta">emitida · aguardando compra</span>';
+      return `<div class="fin-bloco">
+        <div class="fin-titulo">🧱 Materiais</div>
+        ${mats.length ? `<table class="fin-tabela"><thead><tr><th>Material</th><th>Qtd.</th><th>Valor est. (un.)</th><th>Autorização</th><th></th></tr></thead><tbody>
+          ${mats.map(m => { const a = !livre(m) && auts.find(x => x._id === m.autorizacaoId); return `<tr>
+            <td>${e(m.descricao)}</td><td>${e(String(m.quantidade || 1))} ${e(m.unidade || '')}</td>
+            <td>${m.valorEstimado ? formatarMoeda(m.valorEstimado) : '-'}</td>
+            <td>${a ? e(a.numero) : '<span class="sub">—</span>'}</td>
+            <td>${a ? '' : `<button type="button" class="tarefa-excluir" title="Excluir material" onclick="excluirMaterial('${m._id}')">🗑</button>`}</td></tr>`; }).join('')}
+        </tbody></table>` : '<div class="sub">Nenhum material registrado.</div>'}
+        <div class="fin-novo">
+          <input type="text" id="mat-desc" maxlength="200" placeholder="Material (ex.: tinta acrílica branca 18 L)">
+          <input type="number" id="mat-qtd" min="0" step="0.01" value="1" title="Quantidade">
+          <input type="text" id="mat-un" maxlength="20" value="un" title="Unidade (un, m², L, kg, cx...)">
+          <input type="number" id="mat-valor" min="0" step="0.01" placeholder="Valor est. un. (opcional)">
+          <button type="button" onclick="adicionarMaterial()">➕ Adicionar</button>
+        </div>
+      </div>
+      <div class="fin-bloco">
+        <div class="fin-titulo">🧾 Autorizações de compra</div>
+        ${auts.length ? auts.map(a => `<div class="fin-aut ${a.situacao}">
+          <div class="fin-aut-topo"><b>${e(a.numero)}</b> · ${e(a.estabelecimento)} · ${formatarDataCompleta(isoDia(a.data))} ${sit(a)}</div>
+          <div class="sub">Retira: ${e(a.retiradoPor)} · ${e(NOMES_PAGAMENTO_COMPRA_CURTO[a.pagamento] || '')} · ${(a.itens || []).length} item(ns)${a.valorMaximo ? ` · limite ${formatarMoeda(a.valorMaximo)}` : ''}${a.valorNota ? ` · <b>nota ${formatarMoeda(a.valorNota)}</b>${a.notaNumero ? ` (nº ${e(a.notaNumero)})` : ''}` : ''}</div>
+          <div class="fin-aut-acoes">
+            <button type="button" onclick="imprimirAutorizacaoCompra('${c._id}', '${a._id}')">🖨️ Imprimir</button>
+            ${a.situacao === 'emitida' ? `<button type="button" class="verde" onclick="registrarCompra('${a._id}')">🛒 Registrar compra</button>
+              <button type="button" class="perigo" onclick="cancelarAutorizacao('${a._id}')">✘ Cancelar</button>` : ''}
+            ${a.situacao === 'utilizada' && !a.pagoEm ? `<button type="button" class="verde" onclick="registrarPagamentoCompra('${a._id}')">💳 Registrar pagamento</button>` : ''}
+          </div>
+        </div>`).join('') : '<div class="sub">Nenhuma autorização emitida.</div>'}
+        ${livres.length ? `<details class="fin-emitir" ${auts.length ? '' : 'open'}><summary>📝 Emitir autorização de compra</summary>
+          <div class="fin-itens">${livres.map(m => `<label><input type="checkbox" class="aut-mat" value="${m._id}" checked> ${e(m.descricao)} · ${e(String(m.quantidade || 1))} ${e(m.unidade || '')}</label>`).join('')}</div>
+          <div class="exec-grade">
+            <label>🏪 Estabelecimento<input type="text" id="aut-estab" list="listaEstabelecimentos" maxlength="150" placeholder="Nome da loja"></label>
+            <datalist id="listaEstabelecimentos">${estabelecimentos.map(n => `<option value="${e(n)}">`).join('')}</datalist>
+            <label>CNPJ da loja<input type="text" id="aut-estab-doc" maxlength="20" placeholder="opcional"></label>
+            <label>👷 Quem retira<input type="text" id="aut-retira" list="listaPrestadoresAut" maxlength="120" value="${e(prestadores[0] || '')}" onchange="preencherDocRetirada(this.value)"></label>
+            <datalist id="listaPrestadoresAut">${prestadores.map(n => `<option value="${e(n)}">`).join('')}</datalist>
+            <label>CPF de quem retira<input type="text" id="aut-retira-doc" maxlength="20" value="${e(docPrest(prestadores[0] || ''))}" oninput="mascararCPF(this)"></label>
+            <label>💰 Valor máximo (R$)<input type="number" id="aut-max" min="0" step="0.01" placeholder="opcional"></label>
+            <label>Pagamento<select id="aut-pag">${Object.entries(NOMES_PAGAMENTO_COMPRA).map(([v, n]) => `<option value="${v}">${e(n)}</option>`).join('')}</select></label>
+          </div>
+          <input type="text" id="aut-obs" maxlength="300" placeholder="Observação (opcional)" style="width:100%; margin-top:6px;">
+          <div class="exec-acoes"><button type="button" class="verde" onclick="emitirAutorizacao()">📝 Emitir e imprimir</button></div>
+        </details>` : (mats.length ? '' : '<div class="sub">Registre os materiais acima para emitir a autorização.</div>')}
+      </div>`;
+    }
+
+    // CPF de quem retira: puxa o documento do prestador cadastrado no reparo
+    function preencherDocRetirada(nome) {
+      const c = contratos.find(x => x._id === contratoEmExecucao);
+      const r = c && (c.reparos || []).find(x => x.prestadorNome === nome && x.prestadorDocumento);
+      if (r) document.getElementById('aut-retira-doc').value = r.prestadorDocumento;
+    }
+
+    async function adicionarMaterial() {
+      const descricao = document.getElementById('mat-desc').value.trim();
+      if (!descricao) { mostrarToast('❌ Descreva o material', true); return; }
+      try {
+        await chamarApiExecucao('POST', `/contracts/${contratoEmExecucao}/materiais`, {
+          descricao,
+          quantidade: document.getElementById('mat-qtd').value,
+          unidade: document.getElementById('mat-un').value,
+          valorEstimado: document.getElementById('mat-valor').value
+        });
+        depoisDaExecucao('🧱 Material adicionado');
+        setTimeout(() => { const el = document.getElementById('mat-desc'); if (el) el.focus(); }, 50);
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function excluirMaterial(mid) {
+      if (!confirm('Excluir este material?')) return;
+      try {
+        await chamarApiExecucao('DELETE', `/contracts/${contratoEmExecucao}/materiais/${mid}`);
+        depoisDaExecucao('🗑 Material excluído');
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function emitirAutorizacao() {
+      const materiais = [...document.querySelectorAll('.aut-mat:checked')].map(i => i.value);
+      const estabelecimento = document.getElementById('aut-estab').value.trim();
+      const retiradoPor = document.getElementById('aut-retira').value.trim();
+      if (!materiais.length) { mostrarToast('❌ Escolha ao menos um material', true); return; }
+      if (!estabelecimento) { mostrarToast('❌ Informe o estabelecimento', true); return; }
+      if (!retiradoPor) { mostrarToast('❌ Informe quem vai retirar o material', true); return; }
+      const cid = contratoEmExecucao;
+      try {
+        const data = await chamarApiExecucao('POST', `/contracts/${cid}/autorizacoes`, {
+          materiais, estabelecimento, retiradoPor,
+          estabelecimentoDocumento: document.getElementById('aut-estab-doc').value,
+          retiradoPorDocumento: document.getElementById('aut-retira-doc').value,
+          valorMaximo: document.getElementById('aut-max').value,
+          pagamento: document.getElementById('aut-pag').value,
+          observacao: document.getElementById('aut-obs').value
+        });
+        depoisDaExecucao(`🧾 Autorização ${data.autorizacao.numero} emitida`);
+        imprimirAutorizacaoCompra(cid, data.autorizacao._id);
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    // pergunta dd/mm/aaaa (padrão: hoje) e devolve ISO, ou null se cancelar
+    function perguntarData(texto) {
+      const hoje = new Date().toLocaleDateString('pt-BR');
+      const v = prompt(texto, hoje);
+      if (v === null) return null;
+      const m = v.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!m) { mostrarToast('❌ Use o formato dd/mm/aaaa', true); return null; }
+      return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}T00:00:00.000Z`;
+    }
+    const lerValor = v => Number(String(v || '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+
+    async function registrarCompra(aid) {
+      const v = prompt('Valor da nota fiscal / cupom (R$):');
+      if (v === null) return;
+      const valorNota = lerValor(v);
+      if (!(valorNota > 0)) { mostrarToast('❌ Valor inválido', true); return; }
+      const c = contratos.find(x => x._id === contratoEmExecucao);
+      const a = c && (c.autorizacoesCompra || []).find(x => x._id === aid);
+      if (a && a.valorMaximo && valorNota > a.valorMaximo && !confirm(`O valor da nota (${formatarMoeda(valorNota)}) passou do limite autorizado (${formatarMoeda(a.valorMaximo)}). Registrar mesmo assim?`)) return;
+      const notaNumero = prompt('Número da nota fiscal / cupom (opcional):') || '';
+      const compradoEm = perguntarData('Data da compra (dd/mm/aaaa):');
+      if (!compradoEm) return;
+      try {
+        await chamarApiExecucao('PUT', `/contracts/${contratoEmExecucao}/autorizacoes/${aid}`, { situacao: 'utilizada', valorNota, notaNumero, compradoEm });
+        depoisDaExecucao('🛒 Compra registrada');
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function registrarPagamentoCompra(aid) {
+      const pagoEm = perguntarData('Data do pagamento (dd/mm/aaaa):');
+      if (!pagoEm) return;
+      const formas = Object.entries(FORMAS_PAGAMENTO);
+      const escolha = prompt(`Forma de pagamento:\n${formas.map(([, n], i) => `${i + 1} - ${n}`).join('\n')}`, '1');
+      if (escolha === null) return;
+      const forma = (formas[Number(escolha) - 1] || [null])[0];
+      try {
+        await chamarApiExecucao('PUT', `/contracts/${contratoEmExecucao}/autorizacoes/${aid}`, { pagoEm, formaPagamento: forma });
+        depoisDaExecucao('💳 Pagamento registrado');
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function cancelarAutorizacao(aid) {
+      if (!confirm('Cancelar esta autorização de compra? Os materiais voltam a ficar livres para outra autorização. Avise o estabelecimento.')) return;
+      try {
+        await chamarApiExecucao('PUT', `/contracts/${contratoEmExecucao}/autorizacoes/${aid}`, { situacao: 'cancelada' });
+        depoisDaExecucao('✘ Autorização cancelada');
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    // ----- Documento: autorização de compra (vai para o estabelecimento) -----
+    function imprimirAutorizacaoCompra(cid, aid) {
+      const c = contratos.find(x => x._id === cid);
+      const a = c && (c.autorizacoesCompra || []).find(x => x._id === aid);
+      if (!a) return;
+      const e = escaparHTML;
+      const data = new Date(a.data);
+      const usuario = a.usuario || (usuarioAtual ? usuarioAtual.nome : '');
+      const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Autorização ${e(a.numero)} - ${e(c.contrato)}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; color: #222; line-height: 1.45; }
+  h1 { font-size: 16pt; text-align: center; margin: 0 0 2pt; letter-spacing: .5px; }
+  .protocolo { text-align: center; font-size: 10pt; color: #555; margin-bottom: 12pt; }
+  p { text-align: justify; margin: 0 0 10pt; }
+  table.dados, table.itens { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; background: rgba(255,255,255,.8); }
+  table.dados td, table.itens td, table.itens th { border: 1px solid #cfd8e3; padding: 5pt 8pt; vertical-align: top; }
+  table.dados td.r { width: 32%; font-weight: bold; background: rgba(240,244,248,.85); }
+  table.itens th { background: rgba(240,244,248,.85); text-align: left; }
+  table.itens td.n { text-align: center; width: 30pt; } table.itens td.q { width: 90pt; }
+  table.ass { width: 100%; margin-top: 44pt; border-collapse: collapse; }
+  table.ass td { width: 50%; text-align: center; padding: 0 10pt; vertical-align: top; font-size: 10pt; }
+  .cancelada { color: #c0392b; text-align: center; font-weight: bold; font-size: 14pt; border: 2px solid #c0392b; padding: 4pt; margin-bottom: 10pt; }
+  .barra { display: flex; gap: 8px; }
+  .barra button { background: #2c5aa0; color: #fff; border: 0; border-radius: 5px; padding: 9px 16px; font-weight: bold; cursor: pointer; }
+  .barra button.sec { background: #95a5a6; }
+</style></head><body>
+<div class="barra"><button onclick="window.print()">🖨️ Imprimir / Salvar PDF</button><button class="sec" onclick="window.close()">Fechar</button></div>
+${a.situacao === 'cancelada' ? '<div class="cancelada">AUTORIZAÇÃO CANCELADA — SEM VALIDADE</div>' : ''}
+<h1>AUTORIZAÇÃO DE COMPRA</h1>
+<div class="protocolo">Nº <b>${e(a.numero)}</b> · emitida em ${e(data.toLocaleDateString('pt-BR'))}</div>
+<p>Ao estabelecimento <b>${e(a.estabelecimento)}</b>${a.estabelecimentoDocumento ? ` (CNPJ ${e(a.estabelecimentoDocumento)})` : ''}:</p>
+<p>A <b>${e(EMPRESA_TERMO)}</b> autoriza <b>${e(a.retiradoPor)}</b>${a.retiradoPorDocumento ? `, CPF ${e(a.retiradoPorDocumento)}` : ''}, a retirar os materiais relacionados abaixo, destinados exclusivamente aos reparos do imóvel indicado${a.valorMaximo ? `, até o valor máximo de <b>${e(formatarMoeda(a.valorMaximo))}</b> (${e(valorPorExtenso(a.valorMaximo))})` : ''}. Materiais ou quantidades diferentes dos relacionados não estão autorizados.</p>
+<table class="itens"><thead><tr><th>#</th><th>Material</th><th>Quantidade</th></tr></thead><tbody>
+${(a.itens || []).map((it, i) => `<tr><td class="n">${i + 1}</td><td>${e(it.descricao)}</td><td class="q">${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td></tr>`).join('')}
+</tbody></table>
+<table class="dados">
+  <tr><td class="r">Imóvel</td><td>${e(c.endereco || '-')}</td></tr>
+  <tr><td class="r">Contrato de locação</td><td>${e(c.contrato)}</td></tr>
+  <tr><td class="r">Pagamento</td><td>${e(NOMES_PAGAMENTO_COMPRA[a.pagamento] || '-')}</td></tr>
+  <tr><td class="r">Nota fiscal</td><td>Emitir em nome de <b>${e(EMPRESA_TERMO)}</b>, informando o nº desta autorização (${e(a.numero)}).</td></tr>
+  ${a.observacao ? `<tr><td class="r">Observação</td><td>${e(a.observacao)}</td></tr>` : ''}
+</table>
+<p style="margin-top:12pt;">${e(CIDADE_TERMO)}, ${dataPorExtenso(data)}.</p>
+<table class="ass"><tr>
+  <td>______________________________________<br><b>${e(usuario)}</b><br>p/ ${e(EMPRESA_TERMO)}<br>Autorizou</td>
+  <td>______________________________________<br><b>${e(a.retiradoPor)}</b>${a.retiradoPorDocumento ? `<br>CPF: ${e(a.retiradoPorDocumento)}` : '<br>CPF: ____________________'}<br>Retirou o material em ____/____/______</td>
+</tr></table>
+</body></html>`;
+      abrirDocumentoTimbrado(html);
+    }
+
+    // ----- Aba Financeiro (V51) -----
+    function inicioPeriodoFinanceiro(periodo) {
+      const hoje = new Date();
+      const y = hoje.getFullYear(), m = hoje.getMonth();
+      if (periodo === 'mes') return { de: new Date(y, m, 1), ate: null };
+      if (periodo === 'mes-passado') return { de: new Date(y, m - 1, 1), ate: new Date(y, m, 1) };
+      if (periodo === '3meses') return { de: new Date(y, m - 2, 1), ate: null };
+      if (periodo === 'ano') return { de: new Date(y, 0, 1), ate: null };
+      return { de: null, ate: null };
+    }
+
+    // Todos os lançamentos (pagamentos de mão de obra e compras de material)
+    function lancamentosFinanceiros() {
+      const lista = [];
+      contratos.forEach(c => {
+        (c.reparos || []).forEach(r => (r.pagamentos || []).forEach(p => lista.push({
+          data: isoDia(p.data), c, tipo: 'Mão de obra', favorecido: r.prestadorNome || '-', descricao: r.descricao || '',
+          valor: Number(p.valor) || 0, situacao: 'Pago', forma: FORMAS_PAGAMENTO[p.forma] || '',
+          acao: `imprimirReciboPagamento('${c._id}', '${r._id}', '${p._id}')`, rotuloAcao: '🧾 Recibo'
+        })));
+        (c.autorizacoesCompra || []).filter(a => a.situacao === 'utilizada').forEach(a => lista.push({
+          data: isoDia(a.compradoEm || a.data), c, tipo: 'Material', favorecido: a.estabelecimento,
+          descricao: `${a.numero}${a.notaNumero ? ` · NF ${a.notaNumero}` : ''} · ${(a.itens || []).length} item(ns)`,
+          valor: Number(a.valorNota) || 0, situacao: a.pagoEm ? 'Pago' : 'A pagar', forma: FORMAS_PAGAMENTO[a.formaPagamento] || NOMES_PAGAMENTO_COMPRA_CURTO[a.pagamento] || '',
+          acao: `imprimirAutorizacaoCompra('${c._id}', '${a._id}')`, rotuloAcao: '🖨️ Autorização'
+        }));
+      });
+      return lista.sort((a, b) => b.data.localeCompare(a.data));
+    }
+
+    function lancamentosDoPeriodo() {
+      const { de, ate } = inicioPeriodoFinanceiro((document.getElementById('finPeriodo') || {}).value || 'mes');
+      return lancamentosFinanceiros().filter(l => {
+        const d = dataLocal(l.data);
+        return d && (!de || d >= de) && (!ate || d < ate);
+      });
+    }
+
+    function renderizarFinanceiro() {
+      if (!document.getElementById('finCards')) return;
+      const e = escaparHTML;
+      const moeda = formatarMoeda;
+      const lanc = lancamentosDoPeriodo();
+      const soma = (arr, f = () => true) => arr.filter(f).reduce((s, l) => s + l.valor, 0);
+      const resumos = contratos.map(c => ({ c, f: resumoFinanceiro(c) }));
+      const aPagarMO = resumos.reduce((s, x) => s + x.f.maoDeObra.aPagar, 0);
+      const aPagarMat = resumos.reduce((s, x) => s + x.f.materiais.aPagar, 0);
+      const autAbertas = resumos.reduce((s, x) => s + x.f.materiais.abertas, 0);
+      const autLimite = resumos.reduce((s, x) => s + x.f.materiais.autorizado, 0);
+      const card = (cor, n, t, sub) => `<div class="fin-card" style="--cor:${cor}"><div class="n">${n}</div><div class="t">${t}</div><div class="s">${sub}</div></div>`;
+      document.getElementById('finCards').innerHTML =
+        card('#2c5aa0', moeda(soma(lanc, l => l.tipo === 'Mão de obra')), '👷 Mão de obra paga', 'no período') +
+        card('#8e44ad', moeda(soma(lanc, l => l.tipo === 'Material')), '🧱 Materiais comprados', 'no período (pelas notas)') +
+        card('#16a085', moeda(soma(lanc)), '💰 Total gasto', 'mão de obra + materiais, no período') +
+        card('#e67e22', moeda(aPagarMO + aPagarMat), '⏳ A pagar agora', `mão de obra ${moeda(aPagarMO)} · materiais ${moeda(aPagarMat)}`) +
+        card('#7f8c8d', String(autAbertas), '🧾 Autorizações em aberto', autLimite ? `limite somado ${moeda(autLimite)}` : 'emitidas, aguardando a compra');
+
+      // Quem vai pagar a conta (imóveis ainda não encerrados)
+      const abertos = resumos.filter(x => x.f.total > 0 && estagioKanban(x.c) !== COL.ENCERRADO);
+      const grupos = { locatario: 0, proprietario: 0, imobiliaria: 0, '': 0 };
+      abertos.forEach(x => { grupos[x.c.custoReparo || ''] += x.f.total; });
+      document.getElementById('finCobranca').innerHTML = `<h3>📤 Custos a cobrar (imóveis em andamento)</h3>
+        <table><thead><tr><th>Cobrar de</th><th class="v">Valor</th><th>Imóveis</th></tr></thead><tbody>
+        ${Object.entries(grupos).map(([k, v]) => `<tr><td>${k ? NOMES_COBRANCA[k] : '<span class="alerta">A definir</span>'}</td><td class="v">${moeda(v)}</td>
+          <td>${abertos.filter(x => (x.c.custoReparo || '') === k).map(x => e(x.c.contrato)).join(', ') || '<span class="sub">—</span>'}</td></tr>`).join('')}
+        </tbody></table>
+        <div class="sub" style="margin-top:6px;">Defina "Custo será cobrado de" na janela de reparos de cada imóvel. O administrativo usa esses valores para gerar as cobranças na rescisão.</div>`;
+
+      // Por imóvel
+      const soAbertos = document.getElementById('finSoAbertos').checked;
+      const linhas = resumos.filter(x => x.f.total > 0 || x.f.materiais.abertas || (x.c.materiais || []).length)
+        .filter(x => !soAbertos || x.f.aPagar > 0 || x.f.materiais.abertas)
+        .sort((a, b) => b.f.aPagar - a.f.aPagar || b.f.total - a.f.total);
+      const tot = linhas.reduce((t, x) => ({ mo: t.mo + x.f.maoDeObra.pago, mat: t.mat + x.f.materiais.comprado, total: t.total + x.f.total, ap: t.ap + x.f.aPagar }), { mo: 0, mat: 0, total: 0, ap: 0 });
+      document.getElementById('finImoveis').innerHTML = linhas.length ? `<table><thead><tr>
+          <th>Contrato</th><th>Imóvel</th><th class="v">Mão de obra paga</th><th class="v">Materiais</th><th class="v">Total</th><th class="v">A pagar</th><th>Cobrar de</th><th></th></tr></thead><tbody>
+        ${linhas.map(({ c, f }) => `<tr>
+          <td><b>${e(c.contrato)}</b><div class="sub">${e(c.locatario || '')}</div></td>
+          <td>${e(c.endereco || '-')}</td>
+          <td class="v">${moeda(f.maoDeObra.pago)}${f.maoDeObra.previsto ? `<div class="sub">de ${moeda(f.maoDeObra.previsto)}</div>` : ''}</td>
+          <td class="v">${moeda(f.materiais.comprado)}${f.materiais.abertas ? `<div class="sub">${f.materiais.abertas} autorização(ões) em aberto</div>` : ''}</td>
+          <td class="v"><b>${moeda(f.total)}</b></td>
+          <td class="v ${f.aPagar > 0 ? 'alerta' : ''}">${f.aPagar > 0 ? moeda(f.aPagar) : '—'}</td>
+          <td>${c.custoReparo ? NOMES_COBRANCA[c.custoReparo] : '<span class="alerta">a definir</span>'}</td>
+          <td><button type="button" class="fin-abrir" onclick="abrirModalReparos('${c._id}')">Abrir</button></td></tr>`).join('')}
+        <tr class="total"><td colspan="2">Total</td><td class="v">${moeda(tot.mo)}</td><td class="v">${moeda(tot.mat)}</td><td class="v">${moeda(tot.total)}</td><td class="v">${moeda(tot.ap)}</td><td colspan="2"></td></tr>
+        </tbody></table>` : '<div class="sub">Nenhum imóvel com valores lançados.</div>';
+
+      // Lançamentos do período
+      document.getElementById('finLancamentos').innerHTML = lanc.length ? `<table><thead><tr>
+          <th>Data</th><th>Contrato</th><th>Tipo</th><th>Favorecido</th><th>Descrição</th><th class="v">Valor</th><th>Situação</th><th></th></tr></thead><tbody>
+        ${lanc.map(l => `<tr>
+          <td>${formatarDataCompleta(l.data)}</td><td>${e(l.c.contrato)}</td><td>${l.tipo === 'Material' ? '🧱' : '👷'} ${e(l.tipo)}</td>
+          <td>${e(l.favorecido)}</td><td>${e(l.descricao)}</td><td class="v">${moeda(l.valor)}</td>
+          <td class="${l.situacao === 'A pagar' ? 'alerta' : ''}">${e(l.situacao)}${l.forma ? `<div class="sub">${e(l.forma)}</div>` : ''}</td>
+          <td><button type="button" class="fin-abrir" onclick="${l.acao}">${l.rotuloAcao}</button></td></tr>`).join('')}
+        <tr class="total"><td colspan="5">Total do período</td><td class="v">${moeda(soma(lanc))}</td><td colspan="2"></td></tr>
+        </tbody></table>` : '<div class="sub">Nenhum lançamento no período.</div>';
+    }
+
+    function exportarFinanceiroCSV() {
+      const lanc = lancamentosDoPeriodo();
+      if (!lanc.length) { mostrarToast('Nenhum lançamento no período', true); return; }
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const linhas = [['Data', 'Contrato', 'Imóvel', 'Tipo', 'Favorecido', 'Descrição', 'Valor', 'Situação', 'Forma', 'Cobrar de']]
+        .concat(lanc.map(l => [formatarDataCompleta(l.data), l.c.contrato, l.c.endereco || '', l.tipo, l.favorecido, l.descricao,
+          l.valor.toFixed(2).replace('.', ','), l.situacao, l.forma, NOMES_COBRANCA[l.c.custoReparo] || 'A definir']));
+      const csv = '﻿' + linhas.map(l => l.map(q).join(';')).join('\r\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = `financeiro-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
     function abrirModalReparos(contratoId) {
       const c = contratos.find(x => x._id === contratoId);
       if (!c) return;
@@ -8415,13 +8966,17 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       document.getElementById('execBtnConcluir').style.display = fase === 'execucao' || reparosPendentes(c).length ? '' : 'none';
 
       const pg = totaisPagamento(c);
-      document.getElementById('execTotais').innerHTML = (c.reparos || []).length
-        ? `💳 Pago aos prestadores: <b>${formatarMoeda(pg.pago)}</b>${pg.previsto ? ` de ${formatarMoeda(pg.previsto)} (valor dos serviços)` : ''}${pg.previsto && pg.pago < pg.previsto ? ` · falta ${formatarMoeda(pg.previsto - pg.pago)}` : ''}`
+      const fin = resumoFinanceiro(c); // V51
+      document.getElementById('execTotais').innerHTML = (c.reparos || []).length || fin.materiais.autorizado
+        ? `💳 Mão de obra paga: <b>${formatarMoeda(pg.pago)}</b>${pg.previsto ? ` de ${formatarMoeda(pg.previsto)}` : ''}${pg.previsto && pg.pago < pg.previsto ? ` · falta ${formatarMoeda(pg.previsto - pg.pago)}` : ''}
+           · 🧱 Materiais comprados: <b>${formatarMoeda(fin.materiais.comprado)}</b>${fin.materiais.aPagar ? ` · a pagar ${formatarMoeda(fin.materiais.aPagar)}` : ''}
+           · <b>Total: ${formatarMoeda(fin.total)}</b>`
         : '';
 
       const reparos = [...(c.reparos || [])].sort((a, b) => (a.status === 'CONCLUIDO') - (b.status === 'CONCLUIDO'));
       document.getElementById('listaReparosModal').innerHTML = reparos.length ? reparos.map(r => cartaoExecucao(c, r)).join('')
         : '<div class="orc-vazio">Nenhum reparo registrado. Clique em “➕ Novo reparo”.</div>';
+      document.getElementById('execMateriais').innerHTML = htmlMateriais(c); // V51
     }
 
     function cartaoExecucao(c, r) {
@@ -8440,18 +8995,19 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
         <div class="exec-situacao">${situacao}</div>
         <div class="exec-grade">
           <label>👷 Prestador<input type="text" id="ex-prest-${id}" value="${e(r.prestadorNome || '')}" maxlength="120"></label>
-          <label>💰 Valor do serviço<input type="number" step="0.01" min="0" id="ex-valor-${id}" value="${r.valorServico || ''}"></label>
+          <label>🪪 CPF/CNPJ do prestador<input type="text" id="ex-doc-${id}" value="${e(r.prestadorDocumento || '')}" maxlength="20" placeholder="vai no recibo"></label>
+          <label>💰 Mão de obra (R$)<input type="number" step="0.01" min="0" id="ex-valor-${id}" value="${r.valorServico || ''}"></label>
           <label>▶️ Início<input type="date" id="ex-ini-${id}" value="${isoDia(r.dataInicio)}"></label>
           <label>📅 Previsão de término<input type="date" id="ex-prev-${id}" value="${isoDia(r.dataLimite)}"></label>
           <label>🏁 Fim<input type="date" id="ex-fim-${id}" value="${feito ? isoDia(r.dataConclusao) : ''}"></label>
         </div>
         <div class="exec-acoes">
-          <button type="button" onclick="salvarExecucao('${id}')">💾 Salvar datas</button>
+          <button type="button" onclick="salvarExecucao('${id}')">💾 Salvar</button>
           ${feito ? `<button type="button" class="leve" onclick="reabrirReparo('${id}')">↩️ Reabrir</button>`
             : `<button type="button" class="verde" onclick="concluirUmReparo('${id}')">✅ Concluir hoje</button>`}
           <button type="button" class="perigo" onclick="deletarReparo('${c._id}', '${id}')">🗑️</button>
         </div>
-        <div class="exec-pag-titulo">💳 Pagamentos ao prestador${pago ? ` · total ${formatarMoeda(pago)}` : ''}${r.valorServico ? ` de ${formatarMoeda(r.valorServico)}` : ''}</div>
+        <div class="exec-pag-titulo">💳 Pagamentos da mão de obra${pago ? ` · total ${formatarMoeda(pago)}` : ''}${r.valorServico ? ` de ${formatarMoeda(r.valorServico)}` : ''}</div>
         <div class="exec-pagamentos">${pagos.length ? pagos.map(p => `
           <div class="exec-pag">
             <span>${formatarDataCompleta(isoDia(p.data))}</span>
@@ -8459,6 +9015,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
             <span>${e(FORMAS_PAGAMENTO[p.forma] || '')}${p.observacao ? ` · ${e(p.observacao)}` : ''}</span>
             ${p.arquivoUrl ? `<a href="${e(p.arquivoUrl)}" target="_blank" rel="noopener">📄 Comprovante</a>`
               : (driveAtivo ? `<label class="orc-botao-arquivo">⬆️ Comprovante<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onchange="anexarComprovante('${id}', '${p._id}', this)"></label>` : '<span class="sub">sem comprovante</span>')}
+            <button type="button" class="exec-recibo" title="Recibo de pagamento para o prestador assinar" onclick="imprimirReciboPagamento('${c._id}', '${id}', '${p._id}')">🧾 Recibo</button>
             <button type="button" class="tarefa-excluir" title="Excluir pagamento" onclick="excluirPagamento('${id}', '${p._id}')">🗑</button>
           </div>`).join('') : '<div class="sub">Nenhum pagamento lançado.</div>'}</div>
         <div class="exec-novo-pag">
@@ -8486,6 +9043,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
     function depoisDaExecucao(mensagem) {
       if (mensagem) mostrarToast(mensagem);
       if (contratoEmExecucao) renderizarModalExecucao();
+      if (document.getElementById('financeiro').classList.contains('active')) renderizarFinanceiro(); // V51
       atualizarDashboard();
       atualizarProximasAcoes();
       filtrarDados();
@@ -8511,10 +9069,11 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       try {
         await chamarApiExecucao('PUT', `/repairs/${contratoEmExecucao}/${rid}`, {
           prestadorNome: document.getElementById(`ex-prest-${rid}`).value,
+          prestadorDocumento: document.getElementById(`ex-doc-${rid}`).value, // V51
           valorServico: document.getElementById(`ex-valor-${rid}`).value,
           dataInicio: ini, previsaoTermino: dataDoCampo(`ex-prev-${rid}`), dataFim: fim
         });
-        depoisDaExecucao(fim ? '✅ Reparo concluído' : '💾 Datas salvas');
+        depoisDaExecucao(fim ? '✅ Reparo concluído' : '💾 Salvo');
       } catch (erro) { falhaExecucao(erro); }
     }
 

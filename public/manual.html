@@ -172,7 +172,7 @@
 <div class="timbrado-impresso"><img src="/timbrado-cabecalho.png" alt="Integrativa Imobiliária"></div>
 <header class="capa">
   <div class="capa-dentro">
-    <span class="selo">Versão do painel: V50</span>
+    <span class="selo">Versão do painel: V51</span>
     <h1>Manual do Operador · Integrativa Desocupação</h1>
     <p>Como acompanhar cada desocupação, do aviso do locatário à rescisão no administrativo: o que registrar, quais documentos emitir e quais prazos controlar.</p>
     <div class="acoes">
@@ -199,6 +199,7 @@
       <li><a href="#documentos">10. Documentos emitidos</a></li>
       <li><a href="#relatorios">11. Relatórios</a></li>
       <li><a href="#duvidas">12. Dúvidas e problemas</a></li>
+      <li><a href="#financeiro">13. Financeiro</a></li>
     </ol>
   </nav>
 
@@ -226,7 +227,7 @@
         <tbody>
           <tr><td><span class="aba">📊 Dashboard</span></td><td>Visão do dia: onde estão as desocupações, atrasos, chaves fora da imobiliária, agenda da semana, próximas ações e comunicados por mês.</td></tr>
           <tr><td><span class="aba">🏠 Contratos</span></td><td>Lista de contratos em <span class="botao">☰ Tabela</span> ou <span class="botao">▦ Quadro</span> (Kanban). Aqui você cadastra, importa a planilha da Superlógica, busca e edita.</td></tr>
-          <tr><td><span class="aba">📈 Operacional</span></td><td>Métricas do mês: comunicações, dias médios até finalizar, reparos e custo médio.</td></tr>
+          <tr><td><span class="aba">💰 Financeiro</span></td><td>Mão de obra paga, materiais comprados, o que falta pagar, autorizações de compra em aberto e quanto cobrar de cada um (seção 13). Os indicadores operacionais (comunicações, dias médios, reparos) ficam no fim da aba.</td></tr>
           <tr><td><span class="aba">📄 Relatórios</span></td><td>Relatórios prontos para imprimir ou salvar em PDF, no papel timbrado.</td></tr>
           <tr><td><span class="aba">⚙️ Configurações</span></td><td>Usuários do sistema (somente administradores) e logo.</td></tr>
         </tbody>
@@ -254,7 +255,7 @@
             <li>Clique no contrato para abrir a edição. Informe a data da <strong>Comunicação Inquilino</strong>, a <strong>data prevista de entrega das chaves</strong> (obrigatória quando há comunicação) e o <strong>Agendamento Vistoria</strong> (data e horário). Clique em <span class="botao">💾 Salvar</span>. O cartão fica em <strong>📨 Comunicado · aguardando chaves</strong>.</li>
             <li>Ao salvar a comunicação, o sistema oferece gerar o termo na hora. Você também pode usar <span class="botao">📄 Termo de comunicação (PDF)</span> ou <span class="botao">📝 Termo (Word)</span>.</li>
             <li>Quando o locatário devolver o termo assinado, marque <strong>📄 Termo de comunicação de desocupação assinado</strong> na edição. Até lá o cartão mostra a etiqueta <strong>📄 Termo pendente</strong>.</li>
-            <li>O termo dá ciência da vistoria (data e horário) e do <strong>aviso prévio de 30 dias</strong>. O locatário assina e informa o CPF à mão.</li>
+            <li>O termo dá ciência da vistoria (data e horário) e do <strong>aviso prévio de 30 dias</strong>. O locatário assina.</li>
           </ul>
           <span class="doc">📄 Termo de comunicação de desocupação</span>
         </li>
@@ -329,6 +330,7 @@
         <li>Confira data e hora, o <strong>nome</strong> de quem retira ou devolve e as quantidades de <strong>chaves, controles e tags</strong>. Use a observação para detalhes (ex.: “chave do portão com defeito”).</li>
         <li>Clique em <span class="botao">💾 Registrar e gerar recibo</span>. O recibo abre no papel timbrado: imprima e colha as assinaturas.</li>
       </ol>
+      <div class="nota dica"><b class="tag">Entrega pelo locatário</b><p>Se quem trouxe as chaves <strong>não foi o próprio locatário</strong>, escreva o nome dessa pessoa e o <strong>CPF</strong> dela. O recibo diz que ela entregou em nome do locatário. Também dá para informar até <strong>2 testemunhas</strong> (nome e CPF): não é obrigatório, mas se preencher elas aparecem no recibo com espaço para assinar.</p></div>
 
       <div class="tabela"><table>
         <thead><tr><th>Movimentação</th><th>De → para</th><th>Documento</th><th>Prazo</th></tr></thead>
@@ -380,13 +382,23 @@
       <h3>🛠️ Execução e pagamentos</h3>
       <p>Clique no cartão com a etiqueta <strong>🛠️ Em execução</strong>, na coluna Reparos pela imobiliária (ou em “Ver reparos”), para abrir a janela <strong>Reparos e execução</strong>. Cada serviço tem:</p>
       <ul>
-        <li><strong>Prestador, valor do serviço, início, previsão de término e fim.</strong> O início é preenchido sozinho quando o prestador retira as chaves, e o fim quando ele devolve (os serviços daquele prestador são concluídos). Dá para corrigir as datas e clicar em <span class="botao">💾 Salvar datas</span>.</li>
+        <li><strong>Prestador, CPF/CNPJ do prestador, mão de obra (R$), início, previsão de término e fim.</strong> O início é preenchido sozinho quando o prestador retira as chaves, e o fim quando ele devolve (os serviços daquele prestador são concluídos). Dá para corrigir e clicar em <span class="botao">💾 Salvar</span>.</li>
         <li>Enquanto o reparo ainda está em Orçamentos, a retirada das chaves pelo prestador <em>não</em> conta como início (ele foi orçar).</li>
         <li><span class="botao">✅ Concluir hoje</span> conclui o serviço; <span class="botao">↩️ Reabrir</span> desfaz. Concluído, aparece quantos dias a execução levou.</li>
         <li>O cartão mostra “Em execução há N dias · previsão dd/mm” e fica vermelho quando a previsão vence. O serviço atrasado entra em Atenção hoje e no e-mail das 7h.</li>
-        <li><strong>💳 Pagamentos ao prestador:</strong> informe a data, o valor e a forma (PIX, transferência, boleto…), anexe o <strong>comprovante</strong> e clique em <span class="botao">➕ Lançar pagamento</span>. Pode lançar vários (ex.: sinal e restante). O comprovante vai para a pasta do imóvel no Google Drive, na subpasta <strong>Comprovantes de pagamento</strong>, com o nome “data - prestador - valor”.</li>
-        <li>No topo da janela aparece o total pago contra o valor dos serviços e quanto falta.</li>
+        <li><strong>💳 Pagamentos da mão de obra:</strong> informe a data, o valor e a forma (PIX, transferência, boleto…), anexe o <strong>comprovante</strong> e clique em <span class="botao">➕ Lançar pagamento</span>. Pode lançar vários (ex.: sinal e restante). O comprovante vai para a pasta do imóvel no Google Drive, na subpasta <strong>Comprovantes de pagamento</strong>, com o nome “data - prestador - valor”.</li>
+        <li><strong>🧾 Recibo de pagamento:</strong> em cada pagamento lançado há o botão <span class="botao">🧾 Recibo</span>. Ele gera o recibo no papel timbrado, com o valor por extenso, o serviço, o imóvel e o saldo da mão de obra, para o prestador assinar. Preencha antes o CPF/CNPJ do prestador para ele sair no recibo.</li>
+        <li>No topo da janela aparecem a mão de obra paga, os materiais comprados e o total.</li>
       </ul>
+      <h3>🧱 Materiais e autorização de compra</h3>
+      <ol>
+        <li>Na mesma janela, em <strong>🧱 Materiais</strong>, registre o que o serviço precisa: descrição, quantidade, unidade (un, lata, m², kg…) e, se souber, o valor estimado. Clique em <span class="botao">➕ Adicionar</span>.</li>
+        <li>Em <strong>📝 Emitir autorização de compra</strong>, marque os materiais, informe a <strong>loja</strong>, <strong>quem vai retirar</strong> (o prestador, com CPF), o <strong>valor máximo</strong> (opcional; se ficar em branco, vale a soma dos valores estimados) e a forma de pagamento: <em>faturado para a imobiliária</em>, <em>prestador paga e é reembolsado</em> ou <em>imobiliária paga na loja</em>.</li>
+        <li>Clique em <span class="botao">📝 Emitir e imprimir</span>. A autorização sai numerada (ex.: <strong>AC-2026-0001</strong>) no papel timbrado, com a lista de materiais, o limite e a orientação para a nota sair em nome da Integrativa. Entregue ao prestador para apresentar na loja.</li>
+        <li>Quando a compra for feita, clique em <span class="botao">🛒 Registrar compra</span> e informe o valor e o número da nota. Se passar do limite, o sistema avisa.</li>
+        <li>Quando a imobiliária pagar a loja (ou reembolsar o prestador), clique em <span class="botao">💳 Registrar pagamento</span>.</li>
+        <li>Errou ou desistiu? <span class="botao">✘ Cancelar</span> anula a autorização (ela passa a sair impressa como “cancelada”) e libera os materiais para outra autorização. Avise a loja.</li>
+      </ol>
     </section>
 
     <!-- 6 -->
@@ -493,6 +505,8 @@
           <tr><td>Termo de comunicação de desocupação (PDF ou Word)</td><td>Edição do contrato</td><td>Locatário e responsável da imobiliária</td></tr>
           <tr><td>Recibos e comprovantes de chaves (7 tipos)</td><td>🔑 Movimentar chaves / recibos</td><td>Quem entrega e quem recebe</td></tr>
           <tr><td>Modelo de orçamento (Word)</td><td>Janela de orçamentos</td><td>Prestador, no papel timbrado dele</td></tr>
+          <tr><td>Recibo de pagamento da mão de obra</td><td>Janela Reparos e execução → 🧾 Recibo</td><td>Prestador</td></tr>
+          <tr><td>Autorização de compra de material</td><td>Janela Reparos e execução → Materiais</td><td>Imobiliária (autoriza) e prestador (retira)</td></tr>
           <tr><td>Relatórios</td><td>Aba Relatórios e Dashboard</td><td>–</td></tr>
         </tbody>
       </table></div>
@@ -543,7 +557,21 @@
           <p>Peça a um administrador para redefinir em ⚙️ Configurações. Você entra com a senha temporária e o sistema pede para criar a sua.</p>
         </details>
       </div>
-      <p class="rodape">Integrativa Negócios Imobiliários · Manual referente à versão V50 do painel</p>
+    <!-- 13 -->
+    <section id="financeiro">
+      <h2><span class="num">13</span>Financeiro</h2>
+      <p class="intro">A aba <span class="aba">💰 Financeiro</span> junta tudo o que foi gasto com mão de obra e materiais, mostra o que falta pagar e de quem cobrar.</p>
+      <ul>
+        <li><strong>Período:</strong> escolha este mês, mês passado, últimos 3 meses, este ano ou tudo. Os cartões de valores pagos e os lançamentos seguem o período.</li>
+        <li><strong>Cartões:</strong> mão de obra paga, materiais comprados (pelo valor das notas), total gasto, <strong>a pagar agora</strong> (saldo da mão de obra e notas de material ainda não pagas) e autorizações de compra em aberto.</li>
+        <li><strong>📤 Custos a cobrar:</strong> soma o custo de cada imóvel em andamento conforme o campo “Custo será cobrado de” (locatário, proprietário ou imobiliária). Os imóveis “a definir” aparecem em vermelho.</li>
+        <li><strong>🏠 Por imóvel:</strong> mão de obra, materiais, total e quanto falta pagar. <span class="botao">Abrir</span> leva à janela de reparos daquele imóvel. Marque “Só imóveis com valores a pagar” para ver só as pendências.</li>
+        <li><strong>📒 Lançamentos do período:</strong> cada pagamento de mão de obra e cada compra de material, com o botão para reimprimir o recibo ou a autorização. <span class="botao">⬇️ Exportar lançamentos (CSV)</span> baixa a lista para abrir no Excel.</li>
+        <li>Os antigos indicadores da aba Operacional estão no fim, em <strong>📈 Indicadores operacionais</strong>.</li>
+      </ul>
+    </section>
+
+      <p class="rodape">Integrativa Negócios Imobiliários · Manual referente à versão V51 do painel</p>
     </section>
   </main>
 </div>
