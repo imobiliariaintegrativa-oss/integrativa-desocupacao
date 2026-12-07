@@ -729,7 +729,9 @@
     .chaves-opcoes input { width: auto; }
     .chaves-aviso { font-size: 12px; color: #7f8c8d; margin: 4px 0 8px; }
     .chaves-aviso.erro { color: #c0392b; font-weight: bold; }
-    .chaves-historico-titulo { font-weight: bold; font-size: 14px; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid #e3e8ef; }
+    .chaves-historico-titulo { font-weight: bold; font-size: 14px; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid #e3e8ef; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .chaves-btn-relatorio { font-size: 12px !important; padding: 5px 10px !important; font-weight: normal; } /* V52 */
+    .rel-contrato { width: 100%; padding: 8px; margin-bottom: 10px; font-size: 13px; border: 1px solid #ccd3db; border-radius: 5px; box-sizing: border-box; } /* V52 */
     .chaves-historico { display: flex; flex-direction: column; gap: 6px; }
     .chaves-mov { display: flex; align-items: center; gap: 10px; border: 1px solid #e3e8ef; border-left: 4px solid #95a5a6; border-radius: 6px; padding: 8px 10px; font-size: 12px; background: #fff; }
     .chaves-mov.para-imobiliaria { border-left-color: #27ae60; }
@@ -1408,7 +1410,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V51.2 💰 Financeiro</div>
+    <div class="version-badge">V52 🔑 Chaves e relatórios por imóvel</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1670,6 +1672,24 @@
           <div style="font-size: 16px; font-weight: bold; color: #2c3e50; margin-bottom: 10px;">Rescisões</div>
           <div style="font-size: 13px; color: #7f8c8d; margin-bottom: 15px;">Contratos no administrativo e etapas da rescisão</div>
           <button onclick="gerarRelatorioRescisoes()" style="width: 100%; background: #8e44ad; color: white; padding: 10px; border: none; border-radius: 5px; cursor: pointer;">📄 Gerar PDF</button>
+        </div>
+
+        <!-- Relatório 6: Histórico de chaves por imóvel (V52) -->
+        <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <div style="font-size: 24px; margin-bottom: 10px;">🗝️</div>
+          <div style="font-size: 16px; font-weight: bold; color: #2c3e50; margin-bottom: 10px;">Histórico de Chaves</div>
+          <div style="font-size: 13px; color: #7f8c8d; margin-bottom: 10px;">Por imóvel: cada passagem das chaves e quanto tempo ficaram com cada um</div>
+          <select id="relChavesContrato" class="rel-contrato" onfocus="preencherContratosRelatorio(this)" onmousedown="preencherContratosRelatorio(this)"><option value="">Escolha o imóvel…</option></select>
+          <button onclick="gerarRelatorioPorImovel('relChavesContrato', imprimirHistoricoChaves)" style="width: 100%; background: #b7950b; color: white; padding: 10px; border: none; border-radius: 5px; cursor: pointer;">📄 Gerar PDF</button>
+        </div>
+
+        <!-- Relatório 7: Material e mão de obra por imóvel (V52) -->
+        <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <div style="font-size: 24px; margin-bottom: 10px;">🧱</div>
+          <div style="font-size: 16px; font-weight: bold; color: #2c3e50; margin-bottom: 10px;">Material e Mão de Obra</div>
+          <div style="font-size: 13px; color: #7f8c8d; margin-bottom: 10px;">Por imóvel: serviços, pagamentos, compras de material e de quem cobrar</div>
+          <select id="relMateriaisContrato" class="rel-contrato" onfocus="preencherContratosRelatorio(this)" onmousedown="preencherContratosRelatorio(this)"><option value="">Escolha o imóvel…</option></select>
+          <button onclick="gerarRelatorioPorImovel('relMateriaisContrato', imprimirMaterialMaoDeObra)" style="width: 100%; background: #16a085; color: white; padding: 10px; border: none; border-radius: 5px; cursor: pointer;">📄 Gerar PDF</button>
         </div>
       </div>
 
@@ -2462,7 +2482,8 @@
         </div>
       </div>
 
-      <div class="chaves-historico-titulo">📜 Histórico das chaves</div>
+      <div class="chaves-historico-titulo">📜 Histórico das chaves
+        <button type="button" class="btn-secondary chaves-btn-relatorio" onclick="imprimirHistoricoChaves(contratoEmChaves)">🖨️ Relatório do histórico</button></div>
       <div id="chavesHistorico" class="chaves-historico"></div>
     </div>
   </div>
@@ -2605,6 +2626,7 @@
         <button type="button" class="btn-primary" onclick="novoReparoDaExecucao()">➕ Novo reparo</button>
         <button type="button" class="btn-primary" id="execBtnConcluir" style="background:#27ae60" onclick="concluirTudoDaExecucao()">✅ Reparos concluídos</button>
         <button type="button" class="btn-secondary" id="execBtnOrc" onclick="const id = contratoEmExecucao; fecharModalReparos(); abrirModalOrcamentos(id)">💰 Orçamentos</button>
+        <button type="button" class="btn-secondary" onclick="imprimirMaterialMaoDeObra(contratoEmExecucao)">🖨️ Material e mão de obra</button>
         <button type="button" class="btn-secondary" onclick="fecharModalReparos()">Fechar</button>
       </div>
     </div>
@@ -4984,6 +5006,7 @@ ${htmlTermo(t, false)}
                 ${COLUNAS_QUADRO.map((col, i) => i === estagio ? '' : `<option value="${i}">${col.titulo}</option>`).join('')}
               </select>
               <button class="cartao-acao cartao-acao-leve" title="Tarefas deste contrato" onclick="event.stopPropagation(); abrirModalTarefas('${c._id}')">📝</button>
+              <button class="cartao-acao cartao-acao-leve" title="Chaves: histórico e movimentação (recibos)" onclick="event.stopPropagation(); abrirModalChaves('${c._id}')">🔑</button>
               ${estagio === COL.REPARO ? `<button class="cartao-acao cartao-acao-leve" title="Materiais e autorizações de compra" onclick="event.stopPropagation(); abrirMateriais('${c._id}')">🧱</button>` : ''}
               ${!finalizado ? `<button class="cartao-acao cartao-acao-leve" title="Registrar reparo" onclick="event.stopPropagation(); abrirModalReparo('${c._id}')">➕🔧</button>` : ''}
               ${acao ? `<button class="cartao-acao" onclick="event.stopPropagation(); ${acao.acao}">${acao.rotulo}</button>` : ''}
@@ -8962,7 +8985,8 @@ ${comValor ? `<tr><td colspan="4" class="v"><b>Total cotado</b></td><td class="v
           <td class="v"><b>${moeda(f.total)}</b></td>
           <td class="v ${f.aPagar > 0 ? 'alerta' : ''}">${f.aPagar > 0 ? moeda(f.aPagar) : '—'}</td>
           <td>${c.custoReparo ? NOMES_COBRANCA[c.custoReparo] : '<span class="alerta">a definir</span>'}</td>
-          <td><button type="button" class="fin-abrir" onclick="abrirModalReparos('${c._id}')">Abrir</button></td></tr>`).join('')}
+          <td><button type="button" class="fin-abrir" onclick="abrirModalReparos('${c._id}')">Abrir</button>
+            <button type="button" class="fin-abrir" title="Relatório de material e mão de obra" onclick="imprimirMaterialMaoDeObra('${c._id}')">🖨️</button></td></tr>`).join('')}
         <tr class="total"><td colspan="2">Total</td><td class="v">${moeda(tot.mo)}</td><td class="v">${moeda(tot.mat)}</td><td class="v">${moeda(tot.total)}</td><td class="v">${moeda(tot.ap)}</td><td colspan="2"></td></tr>
         </tbody></table>` : '<div class="sub">Nenhum imóvel com valores lançados.</div>';
 
@@ -9213,6 +9237,282 @@ ${comValor ? `<tr><td colspan="4" class="v"><b>Total cotado</b></td><td class="v
         depoisDaExecucao('🗑️ Reparo excluído');
         carregarDados();
       } catch (erro) { falhaExecucao(erro); }
+    }
+
+    // ========= RELATÓRIOS POR IMÓVEL (V52): histórico de chaves e material + mão de obra =========
+    // Relatório com várias seções (mesmo visual do abrirRelatorio, no papel timbrado)
+    function abrirRelatorioSecoes(cfg) {
+      const e = escaparHTML;
+      const cor = cfg.cor || '#2c5aa0';
+      const resumo = (cfg.resumo || []).map(([rotulo, valor, classe]) => `
+        <div class="box ${classe || ''}"><div class="box-valor">${valor}</div><div class="box-rotulo">${e(rotulo)}</div></div>`).join('');
+      const dados = (cfg.dados || []).filter(d => d && d[1]).map(([r, v]) => `<tr><th>${e(r)}</th><td>${v}</td></tr>`).join('');
+      const secoes = (cfg.secoes || []).map(s => `
+        <h2>${e(s.titulo)}</h2>
+        ${s.nota ? `<div class="nota">${s.nota}</div>` : ''}
+        <table>
+          <thead><tr>${s.colunas.map(c => `<th${/^(Valor|Pago|A pagar|Dias|Qtd|Total|Nota|Limite)/.test(c) ? ' class="v"' : ''}>${e(c)}</th>`).join('')}</tr></thead>
+          <tbody>${s.linhas.length ? s.linhas.map(l => `<tr class="${l.classe || ''}">${(l.celulas || l).map((cel, i) => `<td${/^(Valor|Pago|A pagar|Dias|Qtd|Total|Nota|Limite)/.test(s.colunas[i]) ? ' class="v"' : ''}>${cel}</td>`).join('')}</tr>`).join('')
+            : `<tr><td colspan="${s.colunas.length}" class="vazio">${e(s.vazio || 'Nada registrado.')}</td></tr>`}
+          ${s.total ? `<tr class="total">${s.total.map(cel => `<td${cel && cel.v ? ' class="v"' : ''}${cel && cel.span ? ` colspan="${cel.span}"` : ''}>${cel && typeof cel === 'object' ? cel.t : (cel || '')}</td>`).join('')}</tr>` : ''}
+          </tbody>
+        </table>`).join('');
+      const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>${e(cfg.titulo)} - ${e(cfg.contrato || '')}</title>
+<style>
+  @page { size: A4 ${cfg.paisagem ? 'landscape' : 'portrait'}; margin: 14mm 12mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #2c3e50; margin: 0; padding: 24px; font-size: 12px; }
+  .barra { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 16px; }
+  .barra button { background: ${cor}; color: #fff; border: none; border-radius: 5px; padding: 9px 16px; font-size: 13px; font-weight: bold; cursor: pointer; }
+  .barra button.sec { background: #95a5a6; }
+  .topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; border-bottom: 3px solid ${cor}; padding-bottom: 10px; margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 4px 0 2px; color: ${cor}; }
+  h2 { font-size: 14px; color: ${cor}; margin: 18px 0 6px; page-break-after: avoid; }
+  .desc { font-size: 12px; color: #7f8c8d; }
+  .meta { text-align: right; font-size: 11px; color: #7f8c8d; line-height: 1.6; white-space: nowrap; }
+  table.dados { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  table.dados th { background: none; color: #7f8c8d; width: 170px; font-weight: normal; padding: 3px 8px 3px 0; text-align: left; font-size: 11px; }
+  table.dados td { border: 0; padding: 3px 0; font-size: 12px; background: none !important; }
+  .resumo { display: flex; gap: 10px; margin: 4px 0 6px; flex-wrap: wrap; }
+  .box { flex: 1; min-width: 110px; border: 1px solid #e3e8ef; border-top: 3px solid ${cor}; border-radius: 6px; padding: 9px 12px; page-break-inside: avoid; }
+  .box.alerta { border-top-color: #c0392b; }
+  .box-valor { font-size: 18px; font-weight: bold; color: ${cor}; }
+  .box.alerta .box-valor { color: #c0392b; }
+  .box-rotulo { font-size: 10.5px; color: #7f8c8d; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }
+  th { background: ${cor}; color: #fff; text-align: left; padding: 7px 8px; font-size: 10.5px; }
+  td { padding: 6px 8px; border-bottom: 1px solid #e3e8ef; vertical-align: top; font-size: 10.5px; }
+  .v { text-align: right; white-space: nowrap; }
+  tr { page-break-inside: avoid; }
+  tbody tr:nth-child(even) td { background: rgba(240,244,248,.7); }
+  tr.total td { font-weight: bold; background: #eef2f8 !important; border-top: 2px solid ${cor}; }
+  tr.destaque td { background: #fdecea !important; }
+  .vazio { text-align: center; color: #7f8c8d; padding: 16px; }
+  .sub { color: #7f8c8d; font-size: 9.5px; }
+  .alerta { color: #c0392b; font-weight: bold; }
+  .ok { color: #1e8449; font-weight: bold; }
+  .nota { font-size: 10.5px; color: #7f8c8d; margin-bottom: 6px; }
+  .obs { margin-top: 14px; font-size: 10px; color: #7f8c8d; }
+  .rodape { margin-top: 18px; padding-top: 8px; border-top: 1px solid #e3e8ef; font-size: 10px; color: #95a5a6; display: flex; justify-content: space-between; }
+  @media print { body { padding: 0; } .barra { display: none; } }
+</style>
+</head>
+<body>
+<div class="barra">
+  <button onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+  <button class="sec" onclick="window.close()">Fechar</button>
+</div>
+<div class="topo">
+  <div><h1>${e(cfg.titulo)}</h1><div class="desc">${e(cfg.descricao || '')}</div></div>
+  <div class="meta">Gerado em ${new Date().toLocaleString('pt-BR')}${usuarioAtual ? `<br>por ${e(usuarioAtual.nome)}` : ''}</div>
+</div>
+${dados ? `<table class="dados">${dados}</table>` : ''}
+${resumo ? `<div class="resumo">${resumo}</div>` : ''}
+${secoes}
+${cfg.observacao ? `<div class="obs">${e(cfg.observacao)}</div>` : ''}
+<div class="rodape"><span>Integrativa Desocupação · Sistema de Gerenciamento</span><span>Contrato ${e(cfg.contrato || '')}</span></div>
+<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });<\/script>
+</body>
+</html>`;
+      abrirDocumentoTimbrado(html, { paisagem: !!cfg.paisagem, janela: 'width=1000,height=750' });
+    }
+
+    // Lista de imóveis para escolher na aba Relatórios (em andamento primeiro)
+    function preencherContratosRelatorio(select) {
+      const atual = select.value;
+      const ordem = [...contratos].sort((a, b) => ((a.finalizado === 'sim') - (b.finalizado === 'sim')) || String(a.contrato).localeCompare(String(b.contrato)));
+      select.innerHTML = '<option value="">Escolha o imóvel…</option>' + ordem.map(c =>
+        `<option value="${c._id}">${escaparHTML(c.contrato)} · ${escaparHTML(c.endereco || c.locatario || '')}${c.finalizado === 'sim' ? ' (finalizado)' : ''}</option>`).join('');
+      select.value = atual;
+    }
+    function gerarRelatorioPorImovel(idSelect, gerar) {
+      const select = document.getElementById(idSelect);
+      if (!select.value) { preencherContratosRelatorio(select); mostrarToast('❌ Escolha o imóvel na lista', true); select.focus(); return; }
+      gerar(select.value);
+    }
+
+    function dataHoraBR(v) { return v ? new Date(v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '-'; }
+    function duracaoTexto(ms) {
+      const h = Math.max(0, Math.round(ms / 3600000));
+      const d = Math.floor(h / 24), r = h % 24;
+      return d ? `${d} dia(s)${r ? ` e ${r} h` : ''}` : `${r} h`;
+    }
+    function quantidadeChaves(m) {
+      return [m.chaves ? `${m.chaves} chave(s)` : '', m.controles ? `${m.controles} controle(s)` : '', m.tags ? `${m.tags} tag(s)` : ''].filter(Boolean).join(', ') || '-';
+    }
+    // Períodos em que as chaves ficaram fora da imobiliária (com vistoriador, locatário ou prestador)
+    function periodosChaves(c) {
+      const movs = [...movimentosChaves(c)].sort((a, b) => new Date(a.data) - new Date(b.data));
+      const per = [];
+      movs.forEach((m, i) => {
+        const r = MOV_CHAVES[m.tipo];
+        if (!r || r.para === 'imobiliaria') return;
+        const ini = new Date(m.data);
+        const fim = movs[i + 1] ? new Date(movs[i + 1].data) : null;
+        const ms = (fim || new Date()) - ini;
+        const dias = Math.floor(ms / 86400000);
+        const excesso = r.prazo ? Math.max(0, dias - r.prazo) : 0;
+        per.push({ posse: r.para, pessoa: m.pessoa || '', ini, fim, ms, prazo: r.prazo || null, excesso, atual: !fim });
+      });
+      return per;
+    }
+
+    // ----- Relatório: histórico de chaves do imóvel -----
+    function imprimirHistoricoChaves(id) {
+      const c = contratos.find(x => x._id === id);
+      if (!c) return;
+      const e = escaparHTML;
+      const movs = [...movimentosChaves(c)].sort((a, b) => new Date(a.data) - new Date(b.data));
+      const per = periodosChaves(c);
+      const s = situacaoChaves(c);
+      const somaPosse = (p) => per.filter(x => x.posse === p).reduce((t, x) => t + x.ms, 0);
+      const estouros = per.filter(x => x.excesso > 0).length;
+      const agora = s.ultima
+        ? `${e(NOMES_POSSE_CHAVES[s.posse])}${s.pessoa && s.posse !== 'imobiliaria' ? ` (${e(s.pessoa)})` : ''} desde ${dataHoraBR(s.ultima.data)}`
+        : (c.statusChaves === 'recebidas' ? 'Imobiliária (recebimento antigo, sem recibo no sistema)' : 'Locatário (ainda não entregou)');
+      abrirRelatorioSecoes({
+        titulo: 'Histórico de Chaves',
+        descricao: 'Cada passagem das chaves, com recibo, e quanto tempo ficaram com cada um',
+        cor: '#b7950b',
+        contrato: c.contrato,
+        dados: [['Contrato', `<b>${e(c.contrato)}</b>`], ['Locatário', e(c.locatario || '-')], ['Imóvel', e(c.endereco || '-')], ['Chaves agora com', `<b>${agora}</b>`]],
+        resumo: [
+          ['Movimentações registradas', String(movs.length)],
+          ['Com vistoriador', duracaoTexto(somaPosse('vistoriador'))],
+          ['Com locatário (reparos)', duracaoTexto(somaPosse('locatario'))],
+          ['Com prestadores', duracaoTexto(somaPosse('prestador'))],
+          ['Prazos estourados', String(estouros), estouros ? 'alerta' : '']
+        ],
+        secoes: [
+          {
+            titulo: '1. Movimentações',
+            colunas: ['Data e hora', 'Movimentação', 'De → Para', 'Pessoa', 'Quantidade', 'Protocolo', 'Registrado por'],
+            vazio: 'Nenhuma movimentação registrada no controle de chaves.',
+            linhas: movs.map(m => {
+              const r = MOV_CHAVES[m.tipo] || { nome: m.tipo, de: '', para: '' };
+              const resultado = m.resultado === 'com-reparos' ? '<div class="sub">vistoria com reparos</div>' : (m.resultado === 'sem-reparos' ? '<div class="sub">vistoria sem reparos</div>' : '');
+              return [dataHoraBR(m.data), `${e(r.nome)}${resultado}${m.observacao ? `<div class="sub">${e(m.observacao)}</div>` : ''}`,
+                `${e(NOMES_POSSE_CHAVES[r.de] || r.de)} → ${e(NOMES_POSSE_CHAVES[r.para] || r.para)}`,
+                `${e(m.pessoa || '-')}${m.documento ? `<div class="sub">CPF ${e(m.documento)}</div>` : ''}`,
+                e(quantidadeChaves(m)), e(m.protocolo || '-'), e(m.usuario || '-')];
+            })
+          },
+          {
+            titulo: '2. Tempo fora da imobiliária',
+            nota: 'Prazos: vistoriador 1 dia · locatário fazendo os reparos 5 dias · prestador 2 dias.',
+            colunas: ['Com quem', 'Pessoa', 'Retirou em', 'Devolveu em', 'Dias', 'Prazo', 'Situação'],
+            vazio: 'As chaves não saíram da imobiliária.',
+            linhas: per.map(p => ({
+              classe: p.excesso ? 'destaque' : '',
+              celulas: [e(NOMES_POSSE_CHAVES[p.posse]), e(p.pessoa || '-'), dataHoraBR(p.ini), p.fim ? dataHoraBR(p.fim) : '<b>ainda com ele(a)</b>',
+                duracaoTexto(p.ms), p.prazo ? `${p.prazo} dia(s)` : '-',
+                p.excesso ? `<span class="alerta">${p.atual ? 'atrasado' : 'devolveu'} ${p.excesso} dia(s) após o prazo</span>` : (p.prazo ? '<span class="ok">no prazo</span>' : '-')]
+            }))
+          }
+        ],
+        observacao: 'Os recibos assinados de cada movimentação ficam arquivados na imobiliária e podem ser reimpressos pelo controle de chaves do painel.'
+      });
+    }
+
+    // ----- Relatório: material e mão de obra do imóvel -----
+    function imprimirMaterialMaoDeObra(id) {
+      const c = contratos.find(x => x._id === id);
+      if (!c) return;
+      const e = escaparHTML;
+      const moeda = formatarMoeda;
+      const f = resumoFinanceiro(c);
+      const enc = c.encaminhamento || {};
+      const reparos = c.reparos || [];
+      const auts = (c.autorizacoesCompra || []);
+      const semAutorizacao = (c.materiais || []).filter(m => !m.autorizacaoId);
+      const dia = (v) => v ? formatarDataCompleta(isoDia(v)) : '-';
+
+      // Mão de obra: um serviço por linha, com os pagamentos
+      const linhasMO = reparos.map(r => {
+        const pago = totalPagoReparo(r);
+        const aPagar = Math.max(0, (Number(r.valorServico) || 0) - pago);
+        const pags = (r.pagamentos || []).slice().sort((a, b) => String(a.data).localeCompare(String(b.data)))
+          .map(p => `${dia(p.data)} · ${moeda(p.valor)}${p.forma ? ` · ${e(FORMAS_PAGAMENTO[p.forma] || p.forma)}` : ''}${p.arquivoUrl ? ' · comprovante ✓' : ' · <span class="alerta">sem comprovante</span>'}`).join('<br>');
+        const periodo = r.dataInicio ? `${dia(r.dataInicio)} a ${r.status === 'CONCLUIDO' && r.dataConclusao ? dia(r.dataConclusao) : 'em andamento'}` : 'não iniciado';
+        return [`<b>${e(r.descricao || 'Serviço')}</b>${r.status === 'CONCLUIDO' ? '<div class="sub">concluído</div>' : ''}`,
+          e(r.prestadorNome || '-'), periodo, r.valorServico ? moeda(r.valorServico) : '-', pags || '<span class="sub">nenhum</span>',
+          moeda(pago), aPagar > 0 ? `<span class="alerta">${moeda(aPagar)}</span>` : '—'];
+      });
+
+      // Materiais: autorizações de compra
+      const nomeSit = { emitida: 'Emitida (aguardando compra)', utilizada: 'Comprado', cancelada: 'Cancelada' };
+      const linhasAut = auts.map(a => {
+        const itens = (a.itens || []).map(i => `${i.quantidade || ''} ${e(i.unidade || '')} ${e(i.descricao || '')}${i.valorUnitario ? ` <span class="sub">(${moeda(i.valorUnitario)}/un)</span>` : ''}`).join('<br>');
+        const pago = a.situacao === 'utilizada' ? (a.pagoEm ? `<span class="ok">pago em ${dia(a.pagoEm)}</span>` : '<span class="alerta">a pagar</span>') : '';
+        return {
+          classe: a.situacao === 'cancelada' ? '' : '',
+          celulas: [`<b>${e(a.numero || '-')}</b><div class="sub">${dia(a.data)}</div>`, `${e(a.estabelecimento || '-')}${a.retiradoPor ? `<div class="sub">retira: ${e(a.retiradoPor)}</div>` : ''}`,
+            itens || '-', a.valorMaximo ? moeda(a.valorMaximo) : '-',
+            a.valorNota ? `${moeda(a.valorNota)}${a.notaNumero ? `<div class="sub">NF ${e(a.notaNumero)}</div>` : ''}` : '-',
+            `${e(nomeSit[a.situacao] || a.situacao || '-')}<div class="sub">${e(NOMES_PAGAMENTO_COMPRA_CURTO[a.pagamento] || '')}</div>${pago ? `<div>${pago}</div>` : ''}`]
+        };
+      });
+
+      // Fechamento
+      const aprovado = ['aprovado', 'pago'].includes(enc.situacao) ? (Number(enc.valorAprovado) || 0) : 0;
+      const saldo = Math.max(0, f.total - aprovado);
+      const linhasFech = [
+        ['Mão de obra', `${moeda(f.maoDeObra.pago)} pago${f.maoDeObra.previsto ? ` de ${moeda(f.maoDeObra.previsto)} combinado` : ''}`, f.maoDeObra.aPagar ? `<span class="alerta">${moeda(f.maoDeObra.aPagar)}</span>` : '—'],
+        ['Materiais', `${moeda(f.materiais.comprado)} comprado${f.materiais.abertas ? ` · ${f.materiais.abertas} autorização(ões) em aberto (limite ${moeda(f.materiais.autorizado)})` : ''}`, f.materiais.aPagar ? `<span class="alerta">${moeda(f.materiais.aPagar)}</span>` : '—']
+      ];
+
+      abrirRelatorioSecoes({
+        titulo: 'Material e Mão de Obra',
+        descricao: 'Custos dos reparos do imóvel: serviços, pagamentos aos prestadores e compras de material',
+        cor: '#16a085',
+        contrato: c.contrato,
+        paisagem: true,
+        dados: [
+          ['Contrato', `<b>${e(c.contrato)}</b>`], ['Locatário', e(c.locatario || '-')], ['Imóvel', e(c.endereco || '-')],
+          ['Custo será cobrado de', c.custoReparo ? `<b>${e(NOMES_COBRANCA[c.custoReparo])}</b>` : '<span class="alerta">a definir</span>'],
+          ['Garantidora / seguradora', enc.destino ? `${e(enc.empresa || '')}${enc.numeroGarantia ? ` · nº ${e(enc.numeroGarantia)}` : ''} · ${e({ aguardando: 'aguardando resposta', aprovado: 'aprovado', negado: 'negado', pago: 'pago' }[enc.situacao] || 'não enviado')}${enc.valorAprovado ? ` · ${moeda(enc.valorAprovado)}` : ''}` : '']
+        ],
+        resumo: [
+          ['Mão de obra paga', moeda(f.maoDeObra.pago)],
+          ['Materiais comprados', moeda(f.materiais.comprado)],
+          ['Total do imóvel', moeda(f.total)],
+          ['A pagar', moeda(f.aPagar), f.aPagar > 0 ? 'alerta' : ''],
+          ...(aprovado ? [['Aprovado pela garantidora', moeda(aprovado)]] : [])
+        ],
+        secoes: [
+          {
+            titulo: '1. Mão de obra',
+            colunas: ['Serviço', 'Prestador', 'Período', 'Valor combinado', 'Pagamentos', 'Pago', 'A pagar'],
+            vazio: 'Nenhum serviço registrado.',
+            linhas: linhasMO,
+            total: linhasMO.length ? [{ t: 'Total', span: 3 }, { t: moeda(f.maoDeObra.previsto), v: true }, '', { t: moeda(f.maoDeObra.pago), v: true }, { t: f.maoDeObra.aPagar ? moeda(f.maoDeObra.aPagar) : '—', v: true }] : null
+          },
+          {
+            titulo: '2. Materiais — autorizações de compra',
+            colunas: ['Autorização', 'Estabelecimento', 'Itens', 'Limite', 'Nota (comprado)', 'Situação'],
+            vazio: 'Nenhuma autorização de compra emitida.',
+            linhas: linhasAut,
+            total: linhasAut.length ? [{ t: 'Total comprado', span: 4 }, { t: moeda(f.materiais.comprado), v: true }, f.materiais.aPagar ? `<span class="alerta">a pagar ${moeda(f.materiais.aPagar)}</span>` : ''] : null
+          },
+          ...(semAutorizacao.length ? [{
+            titulo: '3. Materiais listados ainda sem autorização de compra',
+            colunas: ['Material', 'Qtd', 'Unidade', 'Valor estimado'],
+            linhas: semAutorizacao.map(m => [e(m.descricao || '-'), m.quantidade || '-', e(m.unidade || '-'), m.valorEstimado ? moeda(m.valorEstimado) : '-'])
+          }] : []),
+          {
+            titulo: `${semAutorizacao.length ? 4 : 3}. Fechamento`,
+            colunas: ['Item', 'Situação', 'A pagar'],
+            linhas: linhasFech,
+            total: [{ t: `Total do imóvel: ${moeda(f.total)}${aprovado ? ` · aprovado pela garantidora ${moeda(aprovado)} · saldo ${moeda(saldo)}` : ''}${c.custoReparo ? ` · cobrar de ${NOMES_COBRANCA[c.custoReparo]}` : ''}`, span: 2 }, { t: f.aPagar ? moeda(f.aPagar) : '—', v: true }]
+          }
+        ],
+        observacao: 'Valores conforme lançados no painel (serviços e pagamentos na janela de reparos; materiais nas autorizações de compra, pelo valor da nota).'
+      });
     }
 
     function gerarRelatorioPDF() {
