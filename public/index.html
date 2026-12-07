@@ -1400,7 +1400,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V51 💰 Financeiro</div>
+    <div class="version-badge">V51.1 💰 Financeiro</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -2294,6 +2294,7 @@
 
       <div class="modal-buttons">
         <button type="button" class="btn-primary" id="btnFaseReparo">🛠️ Iniciar reparo</button>
+        <button type="button" class="btn-secondary" title="Prestador, mão de obra, pagamentos, materiais e autorizações de compra" onclick="const id = contratoEmOrcamento; fecharModalOrcamentos(); abrirMateriais(id)">🧱 Execução e materiais</button>
         <button type="button" class="btn-secondary" onclick="fecharModalOrcamentos()">Fechar</button>
       </div>
     </div>
@@ -4975,6 +4976,7 @@ ${htmlTermo(t, false)}
                 ${COLUNAS_QUADRO.map((col, i) => i === estagio ? '' : `<option value="${i}">${col.titulo}</option>`).join('')}
               </select>
               <button class="cartao-acao cartao-acao-leve" title="Tarefas deste contrato" onclick="event.stopPropagation(); abrirModalTarefas('${c._id}')">📝</button>
+              ${estagio === COL.REPARO ? `<button class="cartao-acao cartao-acao-leve" title="Materiais e autorizações de compra" onclick="event.stopPropagation(); abrirMateriais('${c._id}')">🧱</button>` : ''}
               ${!finalizado ? `<button class="cartao-acao cartao-acao-leve" title="Registrar reparo" onclick="event.stopPropagation(); abrirModalReparo('${c._id}')">➕🔧</button>` : ''}
               ${acao ? `<button class="cartao-acao" onclick="event.stopPropagation(); ${acao.acao}">${acao.rotulo}</button>` : ''}
             </span>
@@ -8670,6 +8672,17 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
           <div class="exec-acoes"><button type="button" class="verde" onclick="emitirAutorizacao()">📝 Emitir e imprimir</button></div>
         </details>` : (mats.length ? '' : '<div class="sub">Registre os materiais acima para emitir a autorização.</div>')}
       </div>`;
+    }
+
+    // V51.1: abre a janela de execução já no bloco de materiais (de qualquer etapa dos reparos)
+    function abrirMateriais(id) {
+      abrirModalReparos(id);
+      setTimeout(() => {
+        const bloco = document.getElementById('execMateriais');
+        if (bloco) bloco.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const campo = document.getElementById('mat-desc');
+        if (campo) campo.focus({ preventScroll: true });
+      }, 150);
     }
 
     // CPF de quem retira: puxa o documento do prestador cadastrado no reparo
