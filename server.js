@@ -224,7 +224,7 @@ const contractSchema = new mongoose.Schema({
     estabelecimentoDocumento: String, // CNPJ
     retiradoPor: String,          // prestador autorizado a retirar o material
     retiradoPorDocumento: String, // CPF
-    itens: [{ descricao: String, quantidade: Number, unidade: String }],
+    itens: [{ descricao: String, quantidade: Number, unidade: String, valorUnitario: Number }], // V51.2: valor cotado (un.)
     valorMaximo: Number,
     pagamento: { type: String, enum: ['faturado', 'reembolso', 'imobiliaria', null], default: 'faturado' },
     situacao: { type: String, enum: ['emitida', 'utilizada', 'cancelada'], default: 'emitida' },
@@ -2327,7 +2327,10 @@ app.post('/api/contracts/:id/autorizacoes', async (req, res) => {
     if (!mats.length) return res.status(400).json({ sucesso: false, erro: 'Escolha ao menos um material' });
     const ocupado = mats.find(m => m.autorizacaoId && (contrato.autorizacoesCompra.id(m.autorizacaoId) || {}).situacao !== 'cancelada');
     if (ocupado) return res.status(400).json({ sucesso: false, erro: `"${ocupado.descricao}" já está em outra autorização` });
-    const estimado = mats.reduce((s, m) => s + (Number(m.valorEstimado) || 0) * (Number(m.quantidade) || 1), 0);
+    // V51.2: valor cotado de cada item (por unidade); sem cotação, usa o valor estimado do material
+    const valores = b.valores && typeof b.valores === 'object' ? b.valores : {};
+    const cotado = m => (valores[String(m._id)] !== undefined && valores[String(m._id)] !== '' ? valorOuNada(valores[String(m._id)]) : valorOuNada(m.valorEstimado));
+    const estimado = mats.reduce((s, m) => s + (cotado(m) || 0) * (Number(m.quantidade) || 1), 0);
     contrato.autorizacoesCompra.push({
       numero: await proximoNumeroAutorizacao(),
       data: new Date(),
@@ -2335,7 +2338,7 @@ app.post('/api/contracts/:id/autorizacoes', async (req, res) => {
       estabelecimentoDocumento: textoLimpo(b.estabelecimentoDocumento, 20),
       retiradoPor,
       retiradoPorDocumento: textoLimpo(b.retiradoPorDocumento, 20),
-      itens: mats.map(m => ({ descricao: m.descricao, quantidade: m.quantidade, unidade: m.unidade })),
+      itens: mats.map(m => ({ descricao: m.descricao, quantidade: m.quantidade, unidade: m.unidade, valorUnitario: cotado(m) })),
       valorMaximo: valorOuNada(b.valorMaximo) || valorOuNada(estimado),
       pagamento: PAGAMENTO_COMPRA.includes(b.pagamento) ? b.pagamento : 'faturado',
       observacao: textoLimpo(b.observacao, 300),

@@ -1207,6 +1207,13 @@
     .fin-emitir { margin-top: 8px; font-size: 12px; } .fin-emitir summary { cursor: pointer; font-weight: bold; color: #8e44ad; margin-bottom: 6px; }
     .fin-itens { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
     .fin-itens label { display: flex; align-items: center; gap: 6px; } .fin-itens input { width: auto; margin: 0; }
+    .fin-item-cot { display: grid; grid-template-columns: 1fr 150px 110px; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px dashed #e1e6ec; }
+    .fin-item-cot label { justify-content: flex-start; text-align: left; margin: 0; } #execMateriais .fin-item-cot label input.aut-mat { flex: 0 0 auto; width: auto; min-width: 0; }
+    .fin-item-cot .cot-cab { font-size: 11px; font-weight: bold; color: #666; }
+    .fin-item-cot input.aut-valor { width: 100%; min-width: 0; padding: 4px 6px; font-size: 12px; border: 1px solid #ccd3db; border-radius: 5px; box-sizing: border-box; }
+    .fin-item-cot .cot-total { text-align: right; font-size: 12px; }
+    .fin-cot-soma { text-align: right; font-size: 12px; font-weight: bold; margin-top: 4px; }
+    body.dark-mode .fin-item-cot { border-color: #4a4a4a; } body.dark-mode .fin-item-cot .cot-cab { color: #bbb; }
     #aut-obs { padding: 6px; font-size: 12px; border: 1px solid #ccd3db; border-radius: 5px; box-sizing: border-box; }
     body.dark-mode .fin-bloco { background: #333; border-color: #4a4a4a; }
     body.dark-mode .fin-aut .sub, body.dark-mode .fin-tabela th { color: #bbb; }
@@ -1400,7 +1407,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V51.1 💰 Financeiro</div>
+    <div class="version-badge">V51.2 💰 Financeiro</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -8657,7 +8664,14 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
           </div>
         </div>`).join('') : '<div class="sub">Nenhuma autorização emitida.</div>'}
         ${livres.length ? `<details class="fin-emitir" ${auts.length ? '' : 'open'}><summary>📝 Emitir autorização de compra</summary>
-          <div class="fin-itens">${livres.map(m => `<label><input type="checkbox" class="aut-mat" value="${m._id}" checked> ${e(m.descricao)} · ${e(String(m.quantidade || 1))} ${e(m.unidade || '')}</label>`).join('')}</div>
+          <div class="fin-itens">
+            <div class="fin-item-cot"><span class="cot-cab">Material</span><span class="cot-cab">Valor cotado (un.)</span><span class="cot-cab" style="text-align:right">Total</span></div>
+            ${livres.map(m => `<div class="fin-item-cot" data-qtd="${Number(m.quantidade) || 1}">
+              <label><input type="checkbox" class="aut-mat" value="${m._id}" checked onchange="somarCotacao()"> ${e(m.descricao)} · ${e(String(m.quantidade || 1))} ${e(m.unidade || '')}</label>
+              <input type="number" class="aut-valor" data-mid="${m._id}" min="0" step="0.01" placeholder="R$" value="${m.valorEstimado || ''}" oninput="somarCotacao()">
+              <span class="cot-total">-</span></div>`).join('')}
+            <div class="fin-cot-soma" id="aut-cot-soma"></div>
+          </div>
           <div class="exec-grade">
             <label>🏪 Estabelecimento<input type="text" id="aut-estab" list="listaEstabelecimentos" maxlength="150" placeholder="Nome da loja"></label>
             <datalist id="listaEstabelecimentos">${estabelecimentos.map(n => `<option value="${e(n)}">`).join('')}</datalist>
@@ -8715,8 +8729,27 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       } catch (erro) { falhaExecucao(erro); }
     }
 
+    // V51.2: total de cada item e soma da cotação (vira o limite se o valor máximo ficar em branco)
+    function somarCotacao() {
+      let soma = 0;
+      document.querySelectorAll('#execMateriais .fin-item-cot[data-qtd]').forEach(l => {
+        const marcado = l.querySelector('.aut-mat').checked;
+        const v = Number(l.querySelector('.aut-valor').value) || 0;
+        const total = v * Number(l.dataset.qtd);
+        l.querySelector('.cot-total').textContent = total ? formatarMoeda(total) : '-';
+        l.style.opacity = marcado ? '' : '.45';
+        if (marcado) soma += total;
+      });
+      const el = document.getElementById('aut-cot-soma');
+      if (el) el.textContent = soma ? `Total cotado: ${formatarMoeda(soma)}` : '';
+      const max = document.getElementById('aut-max');
+      if (max) max.placeholder = soma ? `${soma.toFixed(2).replace('.', ',')} (total cotado)` : 'opcional';
+    }
+
     async function emitirAutorizacao() {
       const materiais = [...document.querySelectorAll('.aut-mat:checked')].map(i => i.value);
+      const valores = {};
+      document.querySelectorAll('.aut-valor').forEach(i => { if (materiais.includes(i.dataset.mid)) valores[i.dataset.mid] = i.value; });
       const estabelecimento = document.getElementById('aut-estab').value.trim();
       const retiradoPor = document.getElementById('aut-retira').value.trim();
       if (!materiais.length) { mostrarToast('❌ Escolha ao menos um material', true); return; }
@@ -8725,7 +8758,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       const cid = contratoEmExecucao;
       try {
         const data = await chamarApiExecucao('POST', `/contracts/${cid}/autorizacoes`, {
-          materiais, estabelecimento, retiradoPor,
+          materiais, valores, estabelecimento, retiradoPor,
           estabelecimentoDocumento: document.getElementById('aut-estab-doc').value,
           retiradoPorDocumento: document.getElementById('aut-retira-doc').value,
           valorMaximo: document.getElementById('aut-max').value,
@@ -8805,6 +8838,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
   table.dados td.r { width: 32%; font-weight: bold; background: rgba(240,244,248,.85); }
   table.itens th { background: rgba(240,244,248,.85); text-align: left; }
   table.itens td.n { text-align: center; width: 30pt; } table.itens td.q { width: 90pt; }
+  table.itens .v { text-align: right; white-space: nowrap; width: 85pt; }
   table.ass { width: 100%; margin-top: 44pt; border-collapse: collapse; }
   table.ass td { width: 50%; text-align: center; padding: 0 10pt; vertical-align: top; font-size: 10pt; }
   .cancelada { color: #c0392b; text-align: center; font-weight: bold; font-size: 14pt; border: 2px solid #c0392b; padding: 4pt; margin-bottom: 10pt; }
@@ -8818,9 +8852,15 @@ ${a.situacao === 'cancelada' ? '<div class="cancelada">AUTORIZAÇÃO CANCELADA �
 <div class="protocolo">Nº <b>${e(a.numero)}</b> · emitida em ${e(data.toLocaleDateString('pt-BR'))}</div>
 <p>Ao estabelecimento <b>${e(a.estabelecimento)}</b>${a.estabelecimentoDocumento ? ` (CNPJ ${e(a.estabelecimentoDocumento)})` : ''}:</p>
 <p>A <b>${e(EMPRESA_TERMO)}</b> autoriza <b>${e(a.retiradoPor)}</b>${a.retiradoPorDocumento ? `, CPF ${e(a.retiradoPorDocumento)}` : ''}, a retirar os materiais relacionados abaixo, destinados exclusivamente aos reparos do imóvel indicado${a.valorMaximo ? `, até o valor máximo de <b>${e(formatarMoeda(a.valorMaximo))}</b> (${e(valorPorExtenso(a.valorMaximo))})` : ''}. Materiais ou quantidades diferentes dos relacionados não estão autorizados.</p>
-<table class="itens"><thead><tr><th>#</th><th>Material</th><th>Quantidade</th></tr></thead><tbody>
-${(a.itens || []).map((it, i) => `<tr><td class="n">${i + 1}</td><td>${e(it.descricao)}</td><td class="q">${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td></tr>`).join('')}
-</tbody></table>
+${(() => {
+  const comValor = (a.itens || []).some(it => it.valorUnitario > 0);
+  const tot = it => (Number(it.valorUnitario) || 0) * (Number(it.quantidade) || 1);
+  const soma = (a.itens || []).reduce((s, it) => s + tot(it), 0);
+  return `<table class="itens"><thead><tr><th>#</th><th>Material</th><th>Quantidade</th>${comValor ? '<th class="v">Valor cotado (un.)</th><th class="v">Total</th>' : ''}</tr></thead><tbody>
+${(a.itens || []).map((it, i) => `<tr><td class="n">${i + 1}</td><td>${e(it.descricao)}</td><td class="q">${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td>${comValor ? `<td class="v">${it.valorUnitario > 0 ? e(formatarMoeda(it.valorUnitario)) : '-'}</td><td class="v">${it.valorUnitario > 0 ? e(formatarMoeda(tot(it))) : '-'}</td>` : ''}</tr>`).join('')}
+${comValor ? `<tr><td colspan="4" class="v"><b>Total cotado</b></td><td class="v"><b>${e(formatarMoeda(soma))}</b></td></tr>` : ''}
+</tbody></table>`;
+})()}
 <table class="dados">
   <tr><td class="r">Imóvel</td><td>${e(c.endereco || '-')}</td></tr>
   <tr><td class="r">Contrato de locação</td><td>${e(c.contrato)}</td></tr>
@@ -8990,6 +9030,7 @@ ${(a.itens || []).map((it, i) => `<tr><td class="n">${i + 1}</td><td>${e(it.desc
       document.getElementById('listaReparosModal').innerHTML = reparos.length ? reparos.map(r => cartaoExecucao(c, r)).join('')
         : '<div class="orc-vazio">Nenhum reparo registrado. Clique em “➕ Novo reparo”.</div>';
       document.getElementById('execMateriais').innerHTML = htmlMateriais(c); // V51
+      somarCotacao(); // V51.2
     }
 
     function cartaoExecucao(c, r) {
