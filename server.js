@@ -255,8 +255,13 @@ const contractSchema = new mongoose.Schema({
       fase: String,
       nota: String,
       usuario: String,
+      origem: String,          // V53: 'datajud' quando veio da consulta automática ao CNJ
+      chave: String,           // V53: código + data/hora da movimentação no DataJud (evita duplicar)
+      importante: Boolean,     // V53: citação, liminar, sentença, mandado, trânsito em julgado...
       registradoEm: { type: Date, default: Date.now }
-    }]
+    }],
+    datajudConsultadoEm: Date, // V53: última consulta ao DataJud
+    datajudErro: String        // V53: motivo da última falha (vazio quando deu certo)
   },
   // V46: tarefas avulsas do contrato (o que o sistema não controla sozinho)
   tarefas: [{
@@ -888,6 +893,11 @@ function pendenciasDoContrato(c, hoje) {
       else if (d < 0) itens.push({ grave: true, texto: `⚖️ Prazo de desocupação voluntária venceu há ${-d} dia(s) — pedir o mandado de despejo` });
     }
     const andamentos = dsp.andamentos || [];
+    // V53: movimentações que chegaram do DataJud desde ontem
+    const novos = andamentos.filter(a => a.origem === 'datajud' && a.registradoEm && Date.now() - new Date(a.registradoEm).getTime() < 26 * 3600 * 1000);
+    novos.sort((a, b) => (b.importante ? 1 : 0) - (a.importante ? 1 : 0)).slice(0, 4).forEach(a =>
+      itens.push({ grave: false, hoje: true, texto: `⚖️ ${a.importante ? 'Andamento importante' : 'Novo andamento'} (${dataBR(a.data)}): ${a.nota}` }));
+    if (novos.length > 4) itens.push({ grave: false, hoje: true, texto: `⚖️ e mais ${novos.length - 4} andamento(s) novo(s) no processo` });
     const ultimo = andamentos.length ? andamentos[andamentos.length - 1].data : dsp.dataDistribuicao;
     if (ultimo) {
       // datas digitadas ficam à meia-noite UTC; as automáticas têm hora (dia no fuso de Brasília)
@@ -934,6 +944,9 @@ function pendenciasDoContrato(c, hoje) {
 
 async function enviarResumoDiario({ forcar = false } = {}) {
   const hoje = diaBR(new Date());
+  // V53: busca os andamentos do dia no DataJud antes de montar o resumo (uma vez por dia, mesmo com o
+  // resumo desligado; falha no DataJud não impede o e-mail)
+  await sincronizarDespejosDoDia().catch(e => console.error('❌ DataJud:', e.message));
   const cfg = await lerConfigAlertas();
   if (!cfg.resumo && !forcar) return { enviado: false, motivo: 'resumo diário desligado' };
   if (!emailConfigurado()) return { enviado: false, motivo: 'envio de e-mail não configurado (autorização do Google ou SMTP)' };
@@ -1941,6 +1954,145 @@ app.put('/api/contracts/:id/despejo', async (req, res) => {
     contrato.dataAtualizacao = new Date();
     await contrato.save();
     res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// ===== ANDAMENTOS PELO DATAJUD (V53) =====
+// API pública do CNJ: movimentações de todos os tribunais pelo número único do processo (CNJ).
+// A chave pública é divulgada pelo CNJ e pode mudar: se mudar, defina DATAJUD_API_KEY no Render.
+const DATAJUD_CHAVE_PUBLICA = 'cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw==';
+const UF_TRIBUNAL = ['', 'ac', 'al', 'ap', 'am', 'ba', 'ce', 'dft', 'es', 'go', 'ma', 'mt', 'ms', 'mg', 'pa', 'pb', 'pr', 'pe', 'pi', 'rj', 'rn', 'rs', 'ro', 'rr', 'sc', 'se', 'sp', 'to'];
+const ANDAMENTO_IMPORTANTE = /cita[çc][ãa]o|citad|liminar|tutela|antecipa|senten[çc]a|julgad|mandado|despejo|desocupa|tr[âa]nsito|acordo|homologa|audi[êe]ncia|penhora|arquiv|extin/i;
+
+// "1001234-56.2026.8.26.0400" -> { numero: '10012345620268260400', indice: 'api_publica_tjsp' }
+function processoDatajud(texto) {
+  const numero = String(texto || '').replace(/\D/g, '');
+  if (numero.length !== 20) return null;
+  const j = numero[13], tr = Number(numero.slice(14, 16));
+  if (j !== '8' || !UF_TRIBUNAL[tr]) return null; // só Justiça Estadual (despejo)
+  return { numero, indice: `api_publica_tj${UF_TRIBUNAL[tr]}` };
+}
+
+async function buscarMovimentosDatajud(proc) {
+  const ctrl = new AbortController();
+  const tempo = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const resp = await fetch(`https://api-publica.datajud.cnj.jus.br/${proc.indice}/_search`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `APIKey ${process.env.DATAJUD_API_KEY || DATAJUD_CHAVE_PUBLICA}` },
+      body: JSON.stringify({ query: { match: { numeroProcesso: proc.numero } }, size: 10 }),
+      signal: ctrl.signal
+    });
+    if (resp.status === 401 || resp.status === 403) throw new Error('o DataJud recusou a chave de acesso (a chave pública do CNJ pode ter mudado)');
+    if (!resp.ok) throw new Error(`o DataJud respondeu com erro ${resp.status}`);
+    const dados = await resp.json();
+    const hits = (dados.hits && dados.hits.hits) || [];
+    if (!hits.length) return null; // processo ainda não aparece no DataJud (ou está em segredo de justiça)
+    const movimentos = [];
+    hits.forEach(h => ((h._source && h._source.movimentos) || []).forEach(m => movimentos.push(m)));
+    return movimentos;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('o DataJud não respondeu a tempo');
+    throw e;
+  } finally {
+    clearTimeout(tempo);
+  }
+}
+
+function textoMovimento(m) {
+  const compl = (m.complementosTabelados || []).map(c => c.nome || c.descricao).filter(Boolean);
+  return `${m.nome || 'Movimentação'}${compl.length ? ` – ${compl.join(', ')}` : ''}`.slice(0, 500);
+}
+
+// Consulta o processo e grava as movimentações novas. Não salva: quem chama salva o contrato.
+async function sincronizarDespejoDatajud(contrato) {
+  const dsp = contrato.despejo || {};
+  const proc = processoDatajud(dsp.processo);
+  contrato.set('despejo.datajudConsultadoEm', new Date());
+  if (!proc) {
+    const erro = dsp.processo ? 'número do processo fora do padrão CNJ (0000000-00.0000.8.26.0000)' : 'número do processo não cadastrado';
+    contrato.set('despejo.datajudErro', erro);
+    return { novos: 0, erro };
+  }
+  let movimentos;
+  try {
+    movimentos = await buscarMovimentosDatajud(proc);
+  } catch (e) {
+    contrato.set('despejo.datajudErro', e.message);
+    return { novos: 0, erro: e.message };
+  }
+  if (movimentos === null) {
+    const erro = 'processo não encontrado no DataJud (pode levar alguns dias para aparecer, ou está em segredo de justiça)';
+    contrato.set('despejo.datajudErro', erro);
+    return { novos: 0, erro };
+  }
+  contrato.set('despejo.datajudErro', '');
+  const existentes = new Set((dsp.andamentos || []).map(a => a.chave).filter(Boolean));
+  const primeiraVez = !(dsp.andamentos || []).some(a => a.origem === 'datajud');
+  let novos = 0;
+  const importantes = [];
+  movimentos.forEach(m => {
+    const data = new Date(m.dataHora);
+    if (isNaN(data)) return;
+    const chave = `${m.codigo || ''}|${data.toISOString()}`;
+    if (existentes.has(chave)) return;
+    existentes.add(chave);
+    const nota = textoMovimento(m);
+    const importante = ANDAMENTO_IMPORTANTE.test(nota);
+    contrato.despejo.andamentos.push({
+      data, nota, origem: 'datajud', chave, importante, usuario: 'DataJud (CNJ)',
+      // na primeira importação, o histórico antigo não conta como "novidade" do resumo diário
+      registradoEm: primeiraVez ? new Date(0) : new Date()
+    });
+    novos++;
+    if (importante) importantes.push(nota);
+  });
+  if (novos) {
+    const ordenados = [...contrato.despejo.andamentos].sort((a, b) => new Date(a.data) - new Date(b.data));
+    contrato.set('despejo.andamentos', ordenados);
+  }
+  return { novos, importantes, primeiraVez };
+}
+
+// Uma vez por dia: todas as ações de despejo em andamento com número de processo
+let datajudRodando = false;
+async function sincronizarDespejosDoDia({ forcar = false } = {}) {
+  const hoje = diaBR(new Date());
+  if (datajudRodando) return { consultados: 0, motivo: 'consulta já em andamento' };
+  if (!forcar) {
+    const ultima = await Config.findOne({ chave: 'datajudUltimaSync' });
+    if (ultima && ultima.valor === hoje) return { consultados: 0, motivo: 'já consultado hoje' };
+  }
+  datajudRodando = true;
+  const r = { consultados: 0, novos: 0, erros: 0 };
+  try {
+    await salvarConfig('datajudUltimaSync', hoje);
+    const lista = await Contract.find({ 'despejo.ativo': true, 'despejo.processo': { $nin: [null, ''] }, 'despejo.fase': { $nin: ['cumprido', 'acordo'] } });
+    for (const c of lista) {
+      const s = await sincronizarDespejoDatajud(c);
+      r.consultados++;
+      r.novos += s.novos;
+      if (s.erro) r.erros++;
+      await c.save();
+      await new Promise(ok => setTimeout(ok, 500)); // sem pressa: não sobrecarregar o DataJud
+    }
+    if (r.consultados) console.log(`⚖️  DataJud: ${r.consultados} processo(s), ${r.novos} andamento(s) novo(s), ${r.erros} com erro`);
+  } finally {
+    datajudRodando = false;
+  }
+  return r;
+}
+
+app.post('/api/contracts/:id/despejo/datajud', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    if (!contrato.get('despejo.ativo')) return res.status(400).json({ sucesso: false, erro: 'O contrato não está em ação de despejo' });
+    const r = await sincronizarDespejoDatajud(contrato);
+    await contrato.save();
+    res.json({ sucesso: true, contrato, ...r });
   } catch (erro) {
     res.status(500).json({ sucesso: false, erro: erro.message });
   }
