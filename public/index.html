@@ -738,7 +738,13 @@
     .chaves-mov.para-vistoriador { border-left-color: #3498db; }
     .chaves-mov.para-locatario { border-left-color: #e67e22; }
     .chaves-mov.para-prestador { border-left-color: #8e44ad; }
-    .chaves-mov.para-despejo { border-left-color: #7b241c; }
+.chaves-mov.para-despejo { border-left-color: #7b241c; }
+    .chaves-mov.para-despejo.datajud { border-left-color: #2c5aa0; } .chaves-mov.para-despejo.importante { background: #fdf2e9; border-left-color: #d35400; }
+    .dsp-datajud { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; font-size: 12px; color: #555; }
+    .dsp-datajud button { background: #2c5aa0; color: #fff; border: 0; border-radius: 5px; padding: 6px 12px; font-size: 12px; font-weight: bold; cursor: pointer; }
+    .dsp-datajud button:disabled { opacity: .6; cursor: wait; } .dsp-datajud .erro { color: #c0392b; }
+    .tag-datajud { font-size: 10px; background: #eaf1fb; color: #2c5aa0; border-radius: 8px; padding: 1px 6px; margin-left: 4px; font-weight: bold; }
+    body.dark-mode .chaves-mov.para-despejo.importante { background: #4a3a2a; } body.dark-mode .dsp-datajud { color: #bbb; }
     .despejo-previsao { font-size: 13px; color: #555; margin: 4px 0 8px; }
     .despejo-previsao:empty { display: none; }
     .dsp-atraso { color: #c0392b; font-weight: bold; }
@@ -1410,7 +1416,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V52 🔑 Chaves e relatórios por imóvel</div>
+    <div class="version-badge">V53 ⚖️ Andamentos pelo DataJud</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -2598,6 +2604,7 @@
         </div>
       </form>
       <div class="chaves-historico-titulo">📜 Andamentos</div>
+      <div class="dsp-datajud"><button type="button" id="dsp-datajud-btn" onclick="atualizarAndamentosDatajud()">🔄 Atualizar andamentos (DataJud)</button><span id="dsp-datajud-info"></span></div>
       <div id="despejoAndamentos" class="chaves-historico"></div>
     </div>
   </div>
@@ -6605,11 +6612,16 @@ ${htmlTermo(t, false)}
         p ? `📅 ${p.rotulo}: <b>${formatarDataCompleta(String(p.data))}</b>${dias !== null && d.fase !== 'cumprido' ? (dias < 0 ? ` <span class="dsp-atraso">(há ${-dias} dia(s))</span>` : dias === 0 ? ' (hoje)' : ` (em ${dias} dia(s))`) : ''}` : ''
       ].filter(Boolean).join(' · ') : '';
       const lista = [...(d.andamentos || [])].reverse();
+      // V53: situação da consulta automática ao DataJud
+      const info = document.getElementById('dsp-datajud-info');
+      if (info) info.innerHTML = d.datajudConsultadoEm
+        ? `Última consulta: ${new Date(d.datajudConsultadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}${d.datajudErro ? ` · <span class="erro">⚠️ ${e(d.datajudErro)}</span>` : ' · ✅'}`
+        : 'Consulta automática uma vez por dia, pelo número do processo.';
       document.getElementById('despejoAndamentos').innerHTML = lista.length ? lista.map(a => `
-        <div class="chaves-mov para-despejo"><div class="info">
-          <div class="titulo">${dataAndamentoBR(a.data)}${a.fase ? ` · ${e(NOME_FASE_DESPEJO[a.fase] || a.fase)}` : ''}</div>
+        <div class="chaves-mov para-despejo${a.origem === 'datajud' ? ' datajud' : ''}${a.importante ? ' importante' : ''}"><div class="info">
+          <div class="titulo">${a.importante ? '⭐ ' : ''}${dataAndamentoBR(a.data)}${a.fase ? ` · ${e(NOME_FASE_DESPEJO[a.fase] || a.fase)}` : ''}${a.origem === 'datajud' ? '<span class="tag-datajud">DataJud</span>' : ''}</div>
           ${a.nota ? `<div class="sub">${e(a.nota)}</div>` : ''}
-          <div class="sub">Registrado por ${e(a.usuario || '—')}</div></div></div>`).join('')
+          ${a.origem === 'datajud' ? '' : `<div class="sub">Registrado por ${e(a.usuario || '—')}</div>`}</div></div>`).join('')
         : '<div class="tarefas-vazio">Nenhum andamento registrado.</div>';
     }
 
@@ -6660,6 +6672,31 @@ ${htmlTermo(t, false)}
         aviso.className = 'chaves-aviso erro'; aviso.textContent = '❌ ' + e.message;
       } finally {
         botao.disabled = false;
+      }
+    }
+
+    // V53: busca agora as movimentações do processo no DataJud (CNJ)
+    async function atualizarAndamentosDatajud() {
+      const id = contratoEmDespejo;
+      const c = contratos.find(x => x._id === id);
+      if (!c) return;
+      const salvo = (c.despejo || {}).processo || '';
+      const digitado = document.getElementById('dsp-processo').value.trim();
+      if (digitado !== salvo) { mostrarToast('💾 Salve o número do processo antes de atualizar', true); return; }
+      const botao = document.getElementById('dsp-datajud-btn');
+      botao.disabled = true; botao.textContent = '⏳ Consultando...';
+      try {
+        const resp = await fetch(`${API_URL}/contracts/${id}/despejo/datajud`, { method: 'POST' });
+        const data = await resp.json().catch(() => ({}));
+        if (!data.sucesso) throw new Error(data.erro || 'Erro ao consultar o DataJud');
+        atualizarContratoLocal(data.contrato);
+        renderizarDespejoInfo(data.contrato);
+        if (data.erro) mostrarToast(`⚠️ ${data.erro}`, true);
+        else mostrarToast(data.novos ? `⚖️ ${data.novos} andamento(s) novo(s)${data.importantes && data.importantes.length ? `, ${data.importantes.length} importante(s)` : ''}` : '✅ Nenhum andamento novo');
+      } catch (erro) {
+        mostrarToast('❌ ' + erro.message, true);
+      } finally {
+        botao.disabled = false; botao.textContent = '🔄 Atualizar andamentos (DataJud)';
       }
     }
 
