@@ -1416,7 +1416,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V53 ⚖️ Andamentos pelo DataJud</div>
+    <div class="version-badge">V53.1 ⚖️ Andamentos pelo DataJud</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -4954,7 +4954,10 @@ ${htmlTermo(t, false)}
       }
       const s = situacaoChaves(c);
       const devVist = [...movimentosChaves(c)].reverse().find(m => m.tipo === 'devolucao-vistoriador');
-      if (devVist || (!movimentosChaves(c).length && c.dataDevolucaoChaves)) {
+      // V53.1: sem as chaves de volta (despejo ou aguardando chaves) não há vistoria a mostrar; a data antiga
+      // de devolução (anterior ao controle de chaves) só vale se o contrato estiver com as chaves recebidas
+      const semChavesAinda = [COL.DESPEJO, COL.COMUNICADO].includes(estagioKanban(c));
+      if (!semChavesAinda && (devVist || (!movimentosChaves(c).length && c.dataDevolucaoChaves && c.statusChaves === 'recebidas'))) {
         const reparos = devVist && devVist.resultado === 'com-reparos';
         t.push(`<span class="tarja tarja-vistoria ${reparos ? 'reparos' : ''}">✓ Vistoria realizada${reparos ? ' · com reparos' : ''}</span>`);
       } else if (s.posse === 'imobiliaria' && c.statusChaves === 'recebidas') {
