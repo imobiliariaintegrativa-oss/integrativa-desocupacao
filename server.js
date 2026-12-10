@@ -235,6 +235,34 @@ const contractSchema = new mongoose.Schema({
     formaPagamento: { type: String, enum: ['pix', 'transferencia', 'boleto', 'dinheiro', 'outro', null], default: null },
     observacao: String,
     usuario: String,
+    // V54: autorização emitida a partir de uma cotação
+    cotacaoId: String,
+    cotacaoNumero: String,        // COT-2026-0001
+    fornecedorId: String,
+    frete: Number,
+    justificativa: String,        // por que foi emitida com menos de 3 cotações
+    criadoEm: { type: Date, default: Date.now }
+  }],
+  // V54: pedidos de cotação de materiais e as respostas dos fornecedores
+  cotacoes: [{
+    numero: String,               // COT-2026-0001
+    data: Date,
+    itens: [{ materialId: String, descricao: String, quantidade: Number, unidade: String }],
+    prazoResposta: Date,
+    observacao: String,
+    situacao: { type: String, enum: ['aberta', 'cancelada'], default: 'aberta' },
+    respostas: [{
+      fornecedorId: String,
+      fornecedorNome: String,
+      fornecedorDocumento: String,
+      precos: [{ materialId: String, valorUnitario: Number }],
+      frete: Number,
+      prazoEntrega: String,
+      condicoes: String,
+      usuario: String,
+      respondidoEm: { type: Date, default: Date.now }
+    }],
+    usuario: String,
     criadoEm: { type: Date, default: Date.now }
   }],
   laudoEnviadoEm: Date,    // V41: laudo da vistoria enviado ao locatário (prazo de 2 dias para retirar as chaves)
@@ -284,6 +312,20 @@ const Contract = mongoose.model('Contract', contractSchema);
 // Configurações gerais guardadas no banco (ex.: pasta raiz do Google Drive)
 const configSchema = new mongoose.Schema({ chave: { type: String, unique: true }, valor: String });
 const Config = mongoose.model('Config', configSchema);
+
+// V54: cadastro de fornecedores (lojas de material), comum a todos os contratos
+const fornecedorSchema = new mongoose.Schema({
+  nome: { type: String, required: true },
+  documento: String,   // CNPJ
+  whatsapp: String,
+  email: String,
+  contato: String,     // nome do vendedor/atendente
+  cidade: String,
+  observacao: String,
+  ativo: { type: Boolean, default: true },
+  criadoEm: { type: Date, default: Date.now }
+});
+const Fornecedor = mongoose.model('Fornecedor', fornecedorSchema);
 
 // ===== GOOGLE DRIVE (V36) =====
 // Usa OAuth com a conta Google da imobiliária. Variáveis no Render:
@@ -2453,23 +2495,182 @@ app.delete('/api/contracts/:id/materiais/:mid', async (req, res) => {
   }
 });
 
-// Próximo número da autorização no ano: AC-2026-0001
-async function proximoNumeroAutorizacao() {
+// ===== FORNECEDORES E COTAÇÕES (V54) =====
+const MIN_COTACOES = 3;
+function dadosFornecedor(b) {
+  return {
+    nome: textoLimpo(b.nome, 150),
+    documento: textoLimpo(b.documento, 20),
+    whatsapp: textoLimpo(b.whatsapp, 25),
+    email: textoLimpo(b.email, 120),
+    contato: textoLimpo(b.contato, 100),
+    cidade: textoLimpo(b.cidade, 80),
+    observacao: textoLimpo(b.observacao, 300)
+  };
+}
+
+app.get('/api/fornecedores', async (req, res) => {
+  try {
+    const lista = await Fornecedor.find(req.query.todos ? {} : { ativo: true }).sort({ nome: 1 }).lean();
+    res.json({ sucesso: true, fornecedores: lista });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+app.post('/api/fornecedores', async (req, res) => {
+  try {
+    const d = dadosFornecedor(req.body || {});
+    if (!d.nome) return res.status(400).json({ sucesso: false, erro: 'Informe o nome do fornecedor' });
+    const f = await new Fornecedor(d).save();
+    res.status(201).json({ sucesso: true, fornecedor: f });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+app.put('/api/fornecedores/:fid', async (req, res) => {
+  try {
+    const f = await Fornecedor.findById(req.params.fid);
+    if (!f) return res.status(404).json({ sucesso: false, erro: 'Fornecedor não encontrado' });
+    const b = req.body || {};
+    const d = dadosFornecedor({ ...f.toObject(), ...b });
+    if (!d.nome) return res.status(400).json({ sucesso: false, erro: 'Informe o nome do fornecedor' });
+    Object.assign(f, d);
+    if (b.ativo !== undefined) f.ativo = !!b.ativo;
+    await f.save();
+    res.json({ sucesso: true, fornecedor: f });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// Próximo número de um documento no ano (AC-2026-0001, COT-2026-0001), olhando todos os contratos
+async function proximoNumero(sigla, campo) {
   const ano = new Date().getFullYear();
-  const prefixo = `AC-${ano}-`;
-  const docs = await Contract.find({ 'autorizacoesCompra.numero': { $regex: `^${prefixo}` } }, 'autorizacoesCompra.numero').lean();
+  const prefixo = `${sigla}-${ano}-`;
+  const docs = await Contract.find({ [`${campo}.numero`]: { $regex: `^${prefixo}` } }, `${campo}.numero`).lean();
   let maior = 0;
-  docs.forEach(d => (d.autorizacoesCompra || []).forEach(a => {
+  docs.forEach(d => (d[campo] || []).forEach(a => {
     if (a.numero && a.numero.startsWith(prefixo)) maior = Math.max(maior, Number(a.numero.slice(prefixo.length)) || 0);
   }));
   return `${prefixo}${String(maior + 1).padStart(4, '0')}`;
 }
+
+app.post('/api/contracts/:id/cotacoes', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    const ids = Array.isArray(b.materiais) ? b.materiais.map(String) : [];
+    const mats = ids.map(id => contrato.materiais.id(id)).filter(Boolean);
+    if (!mats.length) return res.status(400).json({ sucesso: false, erro: 'Escolha ao menos um material' });
+    const prazo = dataOuNada(b.prazoResposta);
+    contrato.cotacoes.push({
+      numero: await proximoNumero('COT', 'cotacoes'),
+      data: new Date(),
+      itens: mats.map(m => ({ materialId: String(m._id), descricao: m.descricao, quantidade: m.quantidade, unidade: m.unidade })),
+      prazoResposta: prazo || undefined,
+      observacao: textoLimpo(b.observacao, 300),
+      usuario: req.usuario ? req.usuario.nome : ''
+    });
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.status(201).json({ sucesso: true, contrato, cotacao: contrato.cotacoes[contrato.cotacoes.length - 1] });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+app.put('/api/contracts/:id/cotacoes/:cid', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const cot = contrato.cotacoes.id(req.params.cid);
+    if (!cot) return res.status(404).json({ sucesso: false, erro: 'Cotação não encontrada' });
+    const b = req.body || {};
+    if (b.situacao !== undefined) {
+      if (!['aberta', 'cancelada'].includes(b.situacao)) return res.status(400).json({ sucesso: false, erro: 'Situação inválida' });
+      cot.situacao = b.situacao;
+    }
+    if (b.prazoResposta !== undefined) cot.prazoResposta = dataOuNada(b.prazoResposta) || undefined;
+    if (b.observacao !== undefined) cot.observacao = textoLimpo(b.observacao, 300);
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// Resposta de um fornecedor (lançar de novo o mesmo fornecedor substitui a resposta anterior)
+app.post('/api/contracts/:id/cotacoes/:cid/respostas', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const cot = contrato.cotacoes.id(req.params.cid);
+    if (!cot) return res.status(404).json({ sucesso: false, erro: 'Cotação não encontrada' });
+    if (cot.situacao === 'cancelada') return res.status(400).json({ sucesso: false, erro: 'Cotação cancelada' });
+    const b = req.body || {};
+    const forn = b.fornecedorId ? await Fornecedor.findById(String(b.fornecedorId)) : null;
+    if (!forn) return res.status(400).json({ sucesso: false, erro: 'Escolha o fornecedor (cadastre-o antes, se for novo)' });
+    const valores = b.precos && typeof b.precos === 'object' ? b.precos : {};
+    const precos = cot.itens.map(it => ({ materialId: it.materialId, valorUnitario: valorOuNada(valores[it.materialId]) })).filter(p => p.valorUnitario);
+    if (!precos.length) return res.status(400).json({ sucesso: false, erro: 'Informe o preço de ao menos um item' });
+    const resposta = {
+      fornecedorId: String(forn._id), fornecedorNome: forn.nome, fornecedorDocumento: forn.documento || '',
+      precos, frete: valorOuNada(b.frete), prazoEntrega: textoLimpo(b.prazoEntrega, 80), condicoes: textoLimpo(b.condicoes, 150),
+      usuario: req.usuario ? req.usuario.nome : '', respondidoEm: new Date()
+    };
+    const anterior = cot.respostas.find(r => r.fornecedorId === resposta.fornecedorId);
+    if (anterior) anterior.deleteOne();
+    cot.respostas.push(resposta);
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.status(201).json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+app.delete('/api/contracts/:id/cotacoes/:cid/respostas/:rid', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const cot = contrato.cotacoes.id(req.params.cid);
+    const resp = cot && cot.respostas.id(req.params.rid);
+    if (!resp) return res.status(404).json({ sucesso: false, erro: 'Resposta não encontrada' });
+    const usada = contrato.autorizacoesCompra.some(a => a.cotacaoId === String(cot._id) && a.fornecedorId === resp.fornecedorId && a.situacao !== 'cancelada');
+    if (usada) return res.status(400).json({ sucesso: false, erro: 'Já há autorização emitida para este fornecedor. Cancele a autorização antes.' });
+    resp.deleteOne();
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
 
 app.post('/api/contracts/:id/autorizacoes', async (req, res) => {
   try {
     const contrato = await Contract.findById(req.params.id);
     if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
     const b = req.body || {};
+    // V54: emitida a partir de uma cotação: loja e preços vêm da resposta do fornecedor escolhido
+    let cot = null, resp = null;
+    if (b.cotacaoId) {
+      cot = contrato.cotacoes.id(String(b.cotacaoId));
+      if (!cot || cot.situacao === 'cancelada') return res.status(400).json({ sucesso: false, erro: 'Cotação não encontrada ou cancelada' });
+      resp = cot.respostas.find(r => r.fornecedorId === String(b.fornecedorId || ''));
+      if (!resp) return res.status(400).json({ sucesso: false, erro: 'Este fornecedor não respondeu a cotação' });
+      if (cot.respostas.length < MIN_COTACOES && !textoLimpo(b.justificativa, 300)) {
+        return res.status(400).json({ sucesso: false, erro: `A cotação tem ${cot.respostas.length} resposta(s); o mínimo é ${MIN_COTACOES}. Informe a justificativa.` });
+      }
+      b.estabelecimento = resp.fornecedorNome;
+      b.estabelecimentoDocumento = resp.fornecedorDocumento;
+      b.valores = {};
+      resp.precos.forEach(p => { b.valores[p.materialId] = p.valorUnitario; });
+    }
     const estabelecimento = textoLimpo(b.estabelecimento, 150);
     const retiradoPor = textoLimpo(b.retiradoPor, 120);
     if (!estabelecimento) return res.status(400).json({ sucesso: false, erro: 'Informe o estabelecimento' });
@@ -2479,19 +2680,30 @@ app.post('/api/contracts/:id/autorizacoes', async (req, res) => {
     if (!mats.length) return res.status(400).json({ sucesso: false, erro: 'Escolha ao menos um material' });
     const ocupado = mats.find(m => m.autorizacaoId && (contrato.autorizacoesCompra.id(m.autorizacaoId) || {}).situacao !== 'cancelada');
     if (ocupado) return res.status(400).json({ sucesso: false, erro: `"${ocupado.descricao}" já está em outra autorização` });
+    if (cot) {
+      const fora = mats.find(m => !cot.itens.some(it => it.materialId === String(m._id)));
+      if (fora) return res.status(400).json({ sucesso: false, erro: `"${fora.descricao}" não está nesta cotação` });
+      const semPreco = mats.find(m => !(b.valores[String(m._id)] > 0));
+      if (semPreco) return res.status(400).json({ sucesso: false, erro: `${resp.fornecedorNome} não cotou "${semPreco.descricao}"` });
+    }
     // V51.2: valor cotado de cada item (por unidade); sem cotação, usa o valor estimado do material
     const valores = b.valores && typeof b.valores === 'object' ? b.valores : {};
     const cotado = m => (valores[String(m._id)] !== undefined && valores[String(m._id)] !== '' ? valorOuNada(valores[String(m._id)]) : valorOuNada(m.valorEstimado));
     const estimado = mats.reduce((s, m) => s + (cotado(m) || 0) * (Number(m.quantidade) || 1), 0);
     contrato.autorizacoesCompra.push({
-      numero: await proximoNumeroAutorizacao(),
+      numero: await proximoNumero('AC', 'autorizacoesCompra'),
       data: new Date(),
       estabelecimento,
       estabelecimentoDocumento: textoLimpo(b.estabelecimentoDocumento, 20),
       retiradoPor,
       retiradoPorDocumento: textoLimpo(b.retiradoPorDocumento, 20),
       itens: mats.map(m => ({ descricao: m.descricao, quantidade: m.quantidade, unidade: m.unidade, valorUnitario: cotado(m) })),
-      valorMaximo: valorOuNada(b.valorMaximo) || valorOuNada(estimado),
+      valorMaximo: valorOuNada(b.valorMaximo) || valorOuNada(estimado + (resp && resp.frete ? resp.frete : 0)),
+      cotacaoId: cot ? String(cot._id) : undefined,
+      cotacaoNumero: cot ? cot.numero : undefined,
+      fornecedorId: resp ? resp.fornecedorId : undefined,
+      frete: resp ? resp.frete : undefined,
+      justificativa: cot && cot.respostas.length < MIN_COTACOES ? textoLimpo(b.justificativa, 300) : undefined,
       pagamento: PAGAMENTO_COMPRA.includes(b.pagamento) ? b.pagamento : 'faturado',
       observacao: textoLimpo(b.observacao, 300),
       usuario: req.usuario ? req.usuario.nome : ''
