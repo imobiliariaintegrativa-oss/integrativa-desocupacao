@@ -251,6 +251,8 @@ const contractSchema = new mongoose.Schema({
     prazoResposta: Date,
     observacao: String,
     situacao: { type: String, enum: ['aberta', 'cancelada'], default: 'aberta' },
+    // V54.2: fornecedores escolhidos para receber o pedido (cada um recebe o pedido com o próprio nome)
+    convidados: [{ fornecedorId: String, nome: String, enviadoEm: Date, meio: String }],
     respostas: [{
       fornecedorId: String,
       fornecedorNome: String,
@@ -2557,6 +2559,17 @@ async function proximoNumero(sigla, campo) {
   return `${prefixo}${String(maior + 1).padStart(4, '0')}`;
 }
 
+// Fornecedores ativos escolhidos (lista de ids) -> convidados da cotação
+async function convidadosDe(ids) {
+  const lista = Array.isArray(ids) ? [...new Set(ids.map(String))] : [];
+  const out = [];
+  for (const id of lista) {
+    const f = await Fornecedor.findById(id).catch(() => null);
+    if (f && f.ativo !== false) out.push({ fornecedorId: String(f._id), nome: f.nome });
+  }
+  return out;
+}
+
 app.post('/api/contracts/:id/cotacoes', async (req, res) => {
   try {
     const contrato = await Contract.findById(req.params.id);
@@ -2571,6 +2584,7 @@ app.post('/api/contracts/:id/cotacoes', async (req, res) => {
       data: new Date(),
       itens: mats.map(m => ({ materialId: String(m._id), descricao: m.descricao, quantidade: m.quantidade, unidade: m.unidade })),
       prazoResposta: prazo || undefined,
+      convidados: await convidadosDe(b.fornecedores),
       observacao: textoLimpo(b.observacao, 300),
       usuario: req.usuario ? req.usuario.nome : ''
     });
@@ -2595,6 +2609,20 @@ app.put('/api/contracts/:id/cotacoes/:cid', async (req, res) => {
     }
     if (b.prazoResposta !== undefined) cot.prazoResposta = dataOuNada(b.prazoResposta) || undefined;
     if (b.observacao !== undefined) cot.observacao = textoLimpo(b.observacao, 300);
+    // V54.2: incluir / retirar fornecedor convidado e marcar o envio do pedido
+    if (b.convidar) {
+      const novos = await convidadosDe([b.convidar]);
+      novos.forEach(n => { if (!cot.convidados.some(x => x.fornecedorId === n.fornecedorId)) cot.convidados.push(n); });
+    }
+    if (b.retirar) {
+      if (cot.respostas.some(r => r.fornecedorId === String(b.retirar))) return res.status(400).json({ sucesso: false, erro: 'Este fornecedor já respondeu; exclua a resposta antes' });
+      const x = cot.convidados.find(c => c.fornecedorId === String(b.retirar));
+      if (x) x.deleteOne();
+    }
+    if (b.enviado && b.enviado.fornecedorId) {
+      const x = cot.convidados.find(c => c.fornecedorId === String(b.enviado.fornecedorId));
+      if (x) { x.enviadoEm = new Date(); x.meio = ['whatsapp', 'email', 'impresso'].includes(b.enviado.meio) ? b.enviado.meio : 'outro'; }
+    }
     contrato.dataAtualizacao = new Date();
     await contrato.save();
     res.json({ sucesso: true, contrato });
@@ -2623,6 +2651,7 @@ app.post('/api/contracts/:id/cotacoes/:cid/respostas', async (req, res) => {
       precos, frete: valorOuNada(b.frete), prazoEntrega: textoLimpo(b.prazoEntrega, 80), condicoes: textoLimpo(b.condicoes, 150),
       usuario: req.usuario ? req.usuario.nome : '', respondidoEm: new Date()
     };
+    if (!cot.convidados.some(x => x.fornecedorId === resposta.fornecedorId)) cot.convidados.push({ fornecedorId: resposta.fornecedorId, nome: forn.nome }); // V54.2
     const anterior = cot.respostas.find(r => r.fornecedorId === resposta.fornecedorId);
     if (anterior) anterior.deleteOne();
     cot.respostas.push(resposta);
