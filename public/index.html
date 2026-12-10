@@ -1205,6 +1205,7 @@
     .cot-rolagem { overflow-x: auto; }
     .cot-tabela td.melhor { background: #e8f8ef; font-weight: bold; } .cot-tabela td .sub { font-weight: normal; }
     .cot-tabela tr.cot-rodape td { background: #f7f9fb; font-size: 12px; }
+    .cot-marca { font-size: 11px; color: #555; font-weight: normal; } .resp-marca { width: 100%; min-width: 0; padding: 4px 6px; font-size: 12px; box-sizing: border-box; }
     .cot-envio { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .cot-chip { font-size: 12px; text-decoration: none; border: 1px solid #ccd3db; border-radius: 14px; padding: 3px 10px; color: #2c3e50; background: #fff; }
     .cot-chip.whats { border-color: #25d366; }
@@ -1433,7 +1434,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V54 📨 Cotações de material</div>
+    <div class="version-badge">V54.1 📨 Cotações de material</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -8900,6 +8901,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       const cot = c && (c.cotacoes || []).find(x => x._id === cotacaoAberta.cotid);
       return { c, cot };
     }
+    const marcaDe = (resp, mid) => ((resp.precos || []).find(x => x.materialId === mid) || {}).marca || '';
     const precoDe = (resp, mid) => { const p = (resp.precos || []).find(x => x.materialId === mid); return p ? Number(p.valorUnitario) || 0 : 0; };
 
     function renderizarCotacao() {
@@ -8937,7 +8939,8 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
         ${n ? `<div class="cot-rolagem"><table class="fin-tabela cot-tabela"><thead><tr><th>Material</th><th>Qtd.</th>${resps.map(r => `<th>${e(r.fornecedorNome)} ${sit === 'aberta' ? `<button type="button" class="tarefa-excluir" title="Excluir esta resposta" onclick="excluirRespostaCotacao('${r._id}')">🗑</button>` : ''}</th>`).join('')}</tr></thead><tbody>
           ${cot.itens.map(it => `<tr><td>${e(it.descricao)}</td><td>${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td>
             ${resps.map(r => { const v = precoDe(r, it.materialId); const q = Number(it.quantidade) || 1;
-              return `<td class="${v > 0 && v === menor[it.materialId] && n > 1 ? 'melhor' : ''}">${v > 0 ? `${formatarMoeda(v)}<div class="sub">total ${formatarMoeda(v * q)}</div>` : '<span class="sub">não cotou</span>'}</td>`; }).join('')}</tr>`).join('')}
+              const marca = marcaDe(r, it.materialId);
+              return `<td class="${v > 0 && v === menor[it.materialId] && n > 1 ? 'melhor' : ''}">${v > 0 ? `${formatarMoeda(v)}${marca ? `<div class="cot-marca">🏷️ ${e(marca)}</div>` : ''}<div class="sub">total ${formatarMoeda(v * q)}</div>` : '<span class="sub">não cotou</span>'}</td>`; }).join('')}</tr>`).join('')}
           <tr class="cot-rodape"><td colspan="2">Frete</td>${resps.map(r => `<td>${r.frete ? formatarMoeda(r.frete) : '-'}</td>`).join('')}</tr>
           <tr class="cot-rodape"><td colspan="2"><b>Total</b></td>${resps.map((r, i) => `<td class="${completos[i] && totais[i] === menorTotal && n > 1 ? 'melhor' : ''}"><b>${formatarMoeda(totais[i])}</b>${completos[i] ? '' : '<div class="sub">incompleta</div>'}</td>`).join('')}</tr>
           <tr class="cot-rodape"><td colspan="2">Prazo de entrega</td>${resps.map(r => `<td>${e(r.prazoEntrega || '-')}</td>`).join('')}</tr>
@@ -8953,8 +8956,8 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
           <label>🏪 Fornecedor<select id="resp-forn" onchange="preencherRespostaCotacao()"><option value="">— escolha —</option>${fornecedores.map(f => `<option value="${f._id}">${e(f.nome)}${resps.some(r => r.fornecedorId === f._id) ? ' (já respondeu)' : ''}</option>`).join('')}</select></label>
           <label>&nbsp;<button type="button" class="fin-link" onclick="abrirFornecedores()">➕ Cadastrar fornecedor</button></label>
         </div>
-        <table class="fin-tabela"><thead><tr><th>Material</th><th>Qtd.</th><th>Valor unitário (R$)</th></tr></thead><tbody>
-          ${cot.itens.map(it => `<tr><td>${e(it.descricao)}</td><td>${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td><td><input type="number" class="resp-preco" data-mid="${it.materialId}" min="0" step="0.01" placeholder="em branco = não cotou"></td></tr>`).join('')}
+        <table class="fin-tabela"><thead><tr><th>Material</th><th>Qtd.</th><th>Marca</th><th>Valor unitário (R$)</th></tr></thead><tbody>
+          ${cot.itens.map(it => `<tr><td>${e(it.descricao)}</td><td>${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td><td><input type="text" class="resp-marca" data-mid="${it.materialId}" maxlength="60" placeholder="opcional"></td><td><input type="number" class="resp-preco" data-mid="${it.materialId}" min="0" step="0.01" placeholder="em branco = não cotou"></td></tr>`).join('')}
         </tbody></table>
         <div class="exec-grade">
           <label>🚚 Frete (R$)<input type="number" id="resp-frete" min="0" step="0.01" placeholder="0,00"></label>
@@ -8973,7 +8976,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
         <table class="fin-tabela"><thead><tr><th>Material</th><th>Comprar em</th></tr></thead><tbody>
           ${pendentes.map(it => { const op = resps.filter(r => precoDe(r, it.materialId) > 0).sort((a, b) => precoDe(a, it.materialId) - precoDe(b, it.materialId));
             return `<tr><td>${e(it.descricao)} · ${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td><td><select class="aut-escolha" data-mid="${it.materialId}" onchange="resumirEscolhaCotacao()">
-              <option value="">— não comprar agora —</option>${op.map((r, i) => `<option value="${r.fornecedorId}" ${i === 0 ? 'selected' : ''}>${e(r.fornecedorNome)} · ${formatarMoeda(precoDe(r, it.materialId))}/un.</option>`).join('')}</select></td></tr>`; }).join('')}
+              <option value="">— não comprar agora —</option>${op.map((r, i) => `<option value="${r.fornecedorId}" ${i === 0 ? 'selected' : ''}>${e(r.fornecedorNome)} · ${formatarMoeda(precoDe(r, it.materialId))}/un.${marcaDe(r, it.materialId) ? ` · ${e(marcaDe(r, it.materialId))}` : ''}</option>`).join('')}</select></td></tr>`; }).join('')}
         </tbody></table>
         <div id="cot-resumo-escolha" class="cot-resumo"></div>
         <div class="exec-grade">
@@ -9032,6 +9035,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       const fid = document.getElementById('resp-forn').value;
       const r = cot && cot.respostas.find(x => x.fornecedorId === fid);
       document.querySelectorAll('.resp-preco').forEach(i => { i.value = r ? (precoDe(r, i.dataset.mid) || '') : ''; });
+      document.querySelectorAll('.resp-marca').forEach(i => { i.value = r ? marcaDe(r, i.dataset.mid) : ''; });
       document.getElementById('resp-frete').value = r && r.frete ? r.frete : '';
       document.getElementById('resp-prazo').value = r ? r.prazoEntrega || '' : '';
       document.getElementById('resp-cond').value = r ? r.condicoes || '' : '';
@@ -9052,9 +9056,11 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       const precos = {};
       document.querySelectorAll('.resp-preco').forEach(i => { if (Number(i.value) > 0) precos[i.dataset.mid] = i.value; });
       if (!Object.keys(precos).length) { mostrarToast('❌ Informe o preço de ao menos um item', true); return; }
+      const marcas = {};
+      document.querySelectorAll('.resp-marca').forEach(i => { if (i.value.trim()) marcas[i.dataset.mid] = i.value.trim(); });
       try {
         await chamarApiCotacao('POST', `/contracts/${c._id}/cotacoes/${cot._id}/respostas`, {
-          fornecedorId, precos, frete: document.getElementById('resp-frete').value,
+          fornecedorId, precos, marcas, frete: document.getElementById('resp-frete').value,
           prazoEntrega: document.getElementById('resp-prazo').value, condicoes: document.getElementById('resp-cond').value
         }, '💾 Resposta registrada');
       } catch (erro) { falhaExecucao(erro); }
@@ -9110,7 +9116,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       return `Olá, {FORNECEDOR}! ${quem ? `Aqui é ${quem}, da ` : 'Aqui é da '}Integrativa Imobiliária.\n`
         + `Poderia nos passar a cotação dos materiais abaixo? (Pedido ${cot.numero})\n\n`
         + cot.itens.map((it, i) => `${i + 1}. ${it.descricao} — ${it.quantidade || 1} ${it.unidade || ''}`.trim()).join('\n')
-        + `\n\nPor favor, informe o valor unitário de cada item, o frete, o prazo de entrega e as condições de pagamento.`
+        + `\n\nPor favor, informe a marca e o valor unitário de cada item, o frete, o prazo de entrega e as condições de pagamento.`
         + (cot.observacao ? `\nObs.: ${cot.observacao}` : '')
         + (cot.prazoResposta ? `\nSe possível, responder até ${formatarDataCompleta(isoDia(cot.prazoResposta))}.` : '')
         + `\n\nObrigado!`;
@@ -9137,7 +9143,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
   p { text-align: justify; margin: 0 0 10pt; }
   table { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; background: rgba(255,255,255,.8); }
   td, th { border: 1px solid #cfd8e3; padding: 6pt 8pt; vertical-align: top; }
-  th { background: rgba(240,244,248,.85); text-align: left; } td.n { text-align: center; width: 24pt; } td.q { width: 80pt; } td.v { width: 85pt; }
+  th { background: rgba(240,244,248,.85); text-align: left; } td.n { text-align: center; width: 24pt; } td.q { width: 70pt; } td.m { width: 90pt; } td.v { width: 75pt; }
   td.r { width: 32%; font-weight: bold; background: rgba(240,244,248,.85); }
   .barra { display: flex; gap: 8px; }
   .barra button { background: #2c5aa0; color: #fff; border: 0; border-radius: 5px; padding: 9px 16px; font-weight: bold; cursor: pointer; }
@@ -9147,9 +9153,9 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
 <h1>PEDIDO DE COTAÇÃO</h1>
 <div class="protocolo">Nº <b>${e(cot.numero)}</b> · ${e(data.toLocaleDateString('pt-BR'))}</div>
 <p>Ao fornecedor: ______________________________________________</p>
-<p>A <b>${e(EMPRESA_TERMO)}</b> solicita cotação dos materiais relacionados abaixo. Por favor, informe o valor unitário e o total de cada item, o frete, o prazo de entrega e as condições de pagamento${cot.prazoResposta ? `, até <b>${e(formatarDataCompleta(isoDia(cot.prazoResposta)))}</b>` : ''}.</p>
-<table><thead><tr><th>#</th><th>Material</th><th>Quantidade</th><th>Valor unit. (R$)</th><th>Total (R$)</th></tr></thead><tbody>
-${cot.itens.map((it, i) => `<tr><td class="n">${i + 1}</td><td>${e(it.descricao)}</td><td class="q">${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td><td class="v"></td><td class="v"></td></tr>`).join('')}
+<p>A <b>${e(EMPRESA_TERMO)}</b> solicita cotação dos materiais relacionados abaixo. Por favor, informe a marca, o valor unitário e o total de cada item, o frete, o prazo de entrega e as condições de pagamento${cot.prazoResposta ? `, até <b>${e(formatarDataCompleta(isoDia(cot.prazoResposta)))}</b>` : ''}.</p>
+<table><thead><tr><th>#</th><th>Material</th><th>Quantidade</th><th>Marca</th><th>Valor unit. (R$)</th><th>Total (R$)</th></tr></thead><tbody>
+${cot.itens.map((it, i) => `<tr><td class="n">${i + 1}</td><td>${e(it.descricao)}</td><td class="q">${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td><td class="m"></td><td class="v"></td><td class="v"></td></tr>`).join('')}
 </tbody></table>
 <table>
   <tr><td class="r">Frete (R$)</td><td></td></tr>
@@ -9399,7 +9405,7 @@ ${(() => {
   const tot = it => (Number(it.valorUnitario) || 0) * (Number(it.quantidade) || 1);
   const soma = (a.itens || []).reduce((s, it) => s + tot(it), 0);
   return `<table class="itens"><thead><tr><th>#</th><th>Material</th><th>Quantidade</th>${comValor ? '<th class="v">Valor cotado (un.)</th><th class="v">Total</th>' : ''}</tr></thead><tbody>
-${(a.itens || []).map((it, i) => `<tr><td class="n">${i + 1}</td><td>${e(it.descricao)}</td><td class="q">${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td>${comValor ? `<td class="v">${it.valorUnitario > 0 ? e(formatarMoeda(it.valorUnitario)) : '-'}</td><td class="v">${it.valorUnitario > 0 ? e(formatarMoeda(tot(it))) : '-'}</td>` : ''}</tr>`).join('')}
+${(a.itens || []).map((it, i) => `<tr><td class="n">${i + 1}</td><td>${e(it.descricao)}${it.marca ? `<br><small>Marca: ${e(it.marca)}</small>` : ''}</td><td class="q">${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td>${comValor ? `<td class="v">${it.valorUnitario > 0 ? e(formatarMoeda(it.valorUnitario)) : '-'}</td><td class="v">${it.valorUnitario > 0 ? e(formatarMoeda(tot(it))) : '-'}</td>` : ''}</tr>`).join('')}
 ${comValor && a.frete ? `<tr><td colspan="4" class="v">Frete</td><td class="v">${e(formatarMoeda(a.frete))}</td></tr>` : ''}
 ${comValor ? `<tr><td colspan="4" class="v"><b>Total cotado</b></td><td class="v"><b>${e(formatarMoeda(soma + (Number(a.frete) || 0)))}</b></td></tr>` : ''}
 </tbody></table>`;
