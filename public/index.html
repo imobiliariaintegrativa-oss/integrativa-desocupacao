@@ -1196,7 +1196,24 @@
     .exec-recibo { background: #2c5aa0; font-size: 11px; padding: 3px 8px; }
     /* V51: materiais e autorizações de compra */
     .fin-bloco { border: 1px solid #e3e8ef; border-left: 4px solid #8e44ad; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
-    .fin-bloco .sub { font-size: 12px; color: #7f8c8d; } /* V51.2: textos auxiliares dos blocos de materiais */
+    .fin-bloco .sub { font-size: 12px; color: #7f8c8d; }
+    /* V54: cotações e fornecedores */
+    .modal.modal-sobre { z-index: 3100; } .modal.modal-sobre2 { z-index: 3200; }
+    .fin-link { background: none; border: 1px solid #8e44ad; color: #8e44ad; border-radius: 5px; padding: 2px 8px; font-size: 11px; cursor: pointer; margin-left: 8px; font-weight: bold; }
+    .cot-cont { font-size: 11px; background: #fdecea; color: #c0392b; border-radius: 8px; padding: 1px 7px; margin-left: 6px; font-weight: bold; }
+    .cot-cont.ok { background: #e8f8ef; color: #1e8449; }
+    .cot-rolagem { overflow-x: auto; }
+    .cot-tabela td.melhor { background: #e8f8ef; font-weight: bold; } .cot-tabela td .sub { font-weight: normal; }
+    .cot-tabela tr.cot-rodape td { background: #f7f9fb; font-size: 12px; }
+    .cot-envio { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .cot-chip { font-size: 12px; text-decoration: none; border: 1px solid #ccd3db; border-radius: 14px; padding: 3px 10px; color: #2c3e50; background: #fff; }
+    .cot-chip.whats { border-color: #25d366; }
+    .cot-resumo { font-size: 12px; margin: 8px 0; padding: 6px 8px; background: #f4f6f8; border-radius: 5px; }
+    .cot-alerta { font-size: 12px; color: #b35a12; background: #fef5e7; border-radius: 5px; padding: 8px; margin-top: 8px; }
+    .cot-alerta textarea { width: 100%; box-sizing: border-box; margin-top: 4px; font-size: 12px; padding: 5px; border: 1px solid #e0b37a; border-radius: 4px; }
+    .resp-preco, #modalCotacao .aut-escolha { width: 100%; min-width: 0; padding: 4px 6px; font-size: 12px; box-sizing: border-box; }
+    body.dark-mode .cot-tabela tr.cot-rodape td, body.dark-mode .cot-resumo { background: #3a3a3a; } body.dark-mode .cot-tabela td.melhor { background: #24452f; }
+    body.dark-mode .cot-chip { background: #333; color: #ddd; } /* V51.2: textos auxiliares dos blocos de materiais */
     .fin-titulo { font-weight: bold; font-size: 14px; margin-bottom: 6px; }
     .fin-tabela { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 6px; }
     .fin-tabela th, .fin-tabela td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #eef1f5; }
@@ -1416,7 +1433,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V53.1 ⚖️ Andamentos pelo DataJud</div>
+    <div class="version-badge">V54 📨 Cotações de material</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -2636,6 +2653,42 @@
         <button type="button" class="btn-secondary" onclick="imprimirMaterialMaoDeObra(contratoEmExecucao)">🖨️ Material e mão de obra</button>
         <button type="button" class="btn-secondary" onclick="fecharModalReparos()">Fechar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- V54: cotação de materiais -->
+  <div id="modalCotacao" class="modal modal-sobre">
+    <div class="modal-content modal-largo">
+      <div class="modal-header" id="cotacaoTitulo">📨 Cotação</div>
+      <div id="cotacaoCorpo"></div>
+      <div class="modal-buttons">
+        <button type="button" class="btn-secondary" id="cot-cancelar" onclick="cancelarCotacao()">✘ Cancelar cotação</button>
+        <button type="button" class="btn-secondary" onclick="fecharCotacao()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- V54: cadastro de fornecedores -->
+  <div id="modalFornecedores" class="modal modal-sobre2">
+    <div class="modal-content modal-largo">
+      <div class="modal-header">🏪 Fornecedores</div>
+      <div id="listaFornecedores"></div>
+      <div class="fin-bloco" style="margin-top:10px">
+        <div class="fin-titulo">Cadastrar / editar fornecedor</div>
+        <div class="exec-grade">
+          <label>Nome da loja<input type="text" id="forn-nome" maxlength="150"></label>
+          <label>CNPJ<input type="text" id="forn-documento" maxlength="20"></label>
+          <label>WhatsApp<input type="text" id="forn-whatsapp" maxlength="25" placeholder="(17) 99999-9999"></label>
+          <label>E-mail<input type="email" id="forn-email" maxlength="120"></label>
+          <label>Contato (vendedor)<input type="text" id="forn-contato" maxlength="100"></label>
+          <label>Cidade<input type="text" id="forn-cidade" maxlength="80"></label>
+        </div>
+        <div class="exec-acoes">
+          <button type="button" class="verde" id="forn-salvar" onclick="salvarFornecedor()">➕ Cadastrar</button>
+          <button type="button" onclick="limparFormFornecedor()">Limpar</button>
+        </div>
+      </div>
+      <div class="modal-buttons"><button type="button" class="btn-secondary" onclick="fecharFornecedores()">Fechar</button></div>
     </div>
   </div>
 
@@ -8694,7 +8747,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
       const livres = mats.filter(livre);
       const prestadores = [...new Set((c.reparos || []).map(r => r.prestadorNome).filter(Boolean))];
       const docPrest = n => ((c.reparos || []).find(r => r.prestadorNome === n) || {}).prestadorDocumento || '';
-      const estabelecimentos = [...new Set(contratos.flatMap(x => (x.autorizacoesCompra || []).map(a => a.estabelecimento)).filter(Boolean))];
+      const estabelecimentos = [...new Set([...fornecedores.map(f => f.nome), ...contratos.flatMap(x => (x.autorizacoesCompra || []).map(a => a.estabelecimento))].filter(Boolean))];
       const sit = a => a.situacao === 'cancelada' ? '<span class="fin-sit cancelada">cancelada</span>'
         : a.situacao === 'utilizada' ? `<span class="fin-sit ${a.pagoEm ? 'paga' : 'apagar'}">${a.pagoEm ? `paga em ${formatarDataCompleta(isoDia(a.pagoEm))}` : 'comprada · a pagar'}</span>`
         : '<span class="fin-sit aberta">emitida · aguardando compra</span>';
@@ -8715,10 +8768,12 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
           <button type="button" onclick="adicionarMaterial()">➕ Adicionar</button>
         </div>
       </div>
+      ${htmlCotacoes(c)}
       <div class="fin-bloco">
         <div class="fin-titulo">🧾 Autorizações de compra</div>
         ${auts.length ? auts.map(a => `<div class="fin-aut ${a.situacao}">
           <div class="fin-aut-topo"><b>${e(a.numero)}</b> · ${e(a.estabelecimento)} · ${formatarDataCompleta(isoDia(a.data))} ${sit(a)}</div>
+          ${a.cotacaoNumero ? `<div class="sub">📨 Cotação ${e(a.cotacaoNumero)}${a.justificativa ? ` · ⚠️ menos de 3 cotações: ${e(a.justificativa)}` : ''}</div>` : ''}
           <div class="sub">Retira: ${e(a.retiradoPor)} · ${e(NOMES_PAGAMENTO_COMPRA_CURTO[a.pagamento] || '')} · ${(a.itens || []).length} item(ns)${a.valorMaximo ? ` · limite ${formatarMoeda(a.valorMaximo)}` : ''}${a.valorNota ? ` · <b>nota ${formatarMoeda(a.valorNota)}</b>${a.notaNumero ? ` (nº ${e(a.notaNumero)})` : ''}` : ''}</div>
           <div class="fin-aut-acoes">
             <button type="button" onclick="imprimirAutorizacaoCompra('${c._id}', '${a._id}')">🖨️ Imprimir</button>
@@ -8727,7 +8782,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
             ${a.situacao === 'utilizada' && !a.pagoEm ? `<button type="button" class="verde" onclick="registrarPagamentoCompra('${a._id}')">💳 Registrar pagamento</button>` : ''}
           </div>
         </div>`).join('') : '<div class="sub">Nenhuma autorização emitida.</div>'}
-        ${livres.length ? `<details class="fin-emitir" ${auts.length ? '' : 'open'}><summary>📝 Emitir autorização de compra</summary>
+        ${livres.length ? `<details class="fin-emitir" ${auts.length ? '' : 'open'}><summary>📝 Emitir autorização sem cotação</summary>
           <div class="fin-itens">
             <div class="fin-item-cot"><span class="cot-cab">Material</span><span class="cot-cab">Valor cotado (un.)</span><span class="cot-cab" style="text-align:right">Total</span></div>
             ${livres.map(m => `<div class="fin-item-cot" data-qtd="${Number(m.quantidade) || 1}">
@@ -8737,7 +8792,7 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
             <div class="fin-cot-soma" id="aut-cot-soma"></div>
           </div>
           <div class="exec-grade">
-            <label>🏪 Estabelecimento<input type="text" id="aut-estab" list="listaEstabelecimentos" maxlength="150" placeholder="Nome da loja"></label>
+            <label>🏪 Estabelecimento<input type="text" id="aut-estab" list="listaEstabelecimentos" maxlength="150" placeholder="Nome da loja" onchange="const f = fornecedores.find(x => x.nome === this.value); if (f && f.documento) document.getElementById('aut-estab-doc').value = f.documento;"></label>
             <datalist id="listaEstabelecimentos">${estabelecimentos.map(n => `<option value="${e(n)}">`).join('')}</datalist>
             <label>CNPJ da loja<input type="text" id="aut-estab-doc" maxlength="20" placeholder="opcional"></label>
             <label>👷 Quem retira<input type="text" id="aut-retira" list="listaPrestadoresAut" maxlength="120" value="${e(prestadores[0] || '')}" onchange="preencherDocRetirada(this.value)"></label>
@@ -8750,6 +8805,429 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
           <div class="exec-acoes"><button type="button" class="verde" onclick="emitirAutorizacao()">📝 Emitir e imprimir</button></div>
         </details>` : (mats.length ? '' : '<div class="sub">Registre os materiais acima para emitir a autorização.</div>')}
       </div>`;
+    }
+
+    // ========= V54: FORNECEDORES E COTAÇÕES DE MATERIAL =========
+    const MIN_COTACOES = 3;
+    let fornecedores = [], fornecedoresCarregados = false;
+    let cotacaoAberta = null;      // { cid, cotid }
+    let fornecedorEmEdicao = null; // _id do fornecedor no formulário
+
+    async function carregarFornecedores() {
+      try {
+        const resp = await fetch(`${API_URL}/fornecedores`);
+        const data = await resp.json().catch(() => ({}));
+        if (data.sucesso) { fornecedores = data.fornecedores || []; fornecedoresCarregados = true; }
+      } catch (e) { console.error('❌ Fornecedores:', e); }
+      return fornecedores;
+    }
+    const fornecedorPorId = id => fornecedores.find(f => f._id === id);
+    const somenteDigitos = v => String(v || '').replace(/\D/g, '');
+    function linkWhatsApp(numero, texto) {
+      let d = somenteDigitos(numero);
+      if (d.length === 10 || d.length === 11) d = '55' + d;
+      return d.length >= 12 ? `https://wa.me/${d}?text=${encodeURIComponent(texto)}` : '';
+    }
+
+    // Material ainda sem autorização ativa (pode entrar em cotação/autorização)
+    function materialLivre(c, mid) {
+      const m = (c.materiais || []).find(x => x._id === mid);
+      if (!m) return false;
+      const a = m.autorizacaoId && (c.autorizacoesCompra || []).find(x => x._id === m.autorizacaoId);
+      return !a || a.situacao === 'cancelada';
+    }
+    function situacaoCotacao(c, cot) {
+      if (cot.situacao === 'cancelada') return 'cancelada';
+      const pendentes = cot.itens.filter(it => materialLivre(c, it.materialId));
+      return pendentes.length ? 'aberta' : 'concluida';
+    }
+
+    // Bloco "Cotações" dentro da janela de execução
+    function htmlCotacoes(c) {
+      const e = escaparHTML;
+      const cots = [...(c.cotacoes || [])].sort((a, b) => String(b.data).localeCompare(String(a.data)));
+      const livres = (c.materiais || []).filter(m => materialLivre(c, m._id));
+      const prazo = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+      const rotulo = { aberta: 'aberta', concluida: 'concluída', cancelada: 'cancelada' };
+      return `<div class="fin-bloco">
+        <div class="fin-titulo">📨 Cotações <button type="button" class="fin-link" onclick="abrirFornecedores()">🏪 Fornecedores</button></div>
+        ${cots.length ? cots.map(cot => { const sit = situacaoCotacao(c, cot); const n = cot.respostas.length; return `<div class="fin-aut ${sit === 'cancelada' ? 'cancelada' : ''}">
+          <div class="fin-aut-topo"><b>${e(cot.numero)}</b> · ${formatarDataCompleta(isoDia(cot.data))} · ${cot.itens.length} item(ns)
+            <span class="cot-cont ${n >= MIN_COTACOES ? 'ok' : ''}">${n} de ${MIN_COTACOES} cotações</span>
+            <span class="fin-sit ${sit === 'concluida' ? 'paga' : sit === 'cancelada' ? 'cancelada' : 'aberta'}">${rotulo[sit]}</span></div>
+          ${cot.prazoResposta && sit === 'aberta' ? `<div class="sub">Responder até ${formatarDataCompleta(isoDia(cot.prazoResposta))}</div>` : ''}
+          <div class="fin-aut-acoes"><button type="button" onclick="abrirCotacao('${c._id}', '${cot._id}')">📊 Abrir cotação</button></div>
+        </div>`; }).join('') : '<div class="sub">Nenhuma cotação. Peça cotação aos fornecedores antes de emitir a autorização de compra.</div>'}
+        ${livres.length ? `<details class="fin-emitir"><summary>📝 Novo pedido de cotação</summary>
+          <div class="fin-itens">${livres.map(m => `<label><input type="checkbox" class="cot-mat" value="${m._id}" checked> ${e(m.descricao)} · ${e(String(m.quantidade || 1))} ${e(m.unidade || '')}</label>`).join('')}</div>
+          <div class="exec-grade">
+            <label>📅 Responder até<input type="date" id="cot-prazo" value="${prazo}"></label>
+          </div>
+          <input type="text" id="cot-obs" maxlength="300" placeholder="Observação para o fornecedor (opcional, ex.: marca preferida)" style="width:100%; margin-top:6px;">
+          <div class="exec-acoes"><button type="button" class="verde" onclick="criarCotacao()">📨 Criar pedido de cotação</button></div>
+        </details>` : ''}
+      </div>`;
+    }
+
+    async function criarCotacao() {
+      const materiais = [...document.querySelectorAll('.cot-mat:checked')].map(i => i.value);
+      if (!materiais.length) { mostrarToast('❌ Escolha ao menos um material', true); return; }
+      const prazo = document.getElementById('cot-prazo').value;
+      const cid = contratoEmExecucao;
+      try {
+        const data = await chamarApiExecucao('POST', `/contracts/${cid}/cotacoes`, {
+          materiais, prazoResposta: prazo ? `${prazo}T00:00:00.000Z` : null, observacao: document.getElementById('cot-obs').value
+        });
+        depoisDaExecucao(`📨 Pedido ${data.cotacao.numero} criado`);
+        abrirCotacao(cid, data.cotacao._id);
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    // ----- Janela da cotação -----
+    async function abrirCotacao(cid, cotid) {
+      cotacaoAberta = { cid, cotid };
+      if (!fornecedoresCarregados) await carregarFornecedores();
+      renderizarCotacao();
+      document.getElementById('modalCotacao').classList.add('show');
+    }
+    function fecharCotacao() {
+      document.getElementById('modalCotacao').classList.remove('show');
+      cotacaoAberta = null;
+    }
+    function cotacaoAtual() {
+      if (!cotacaoAberta) return {};
+      const c = contratos.find(x => x._id === cotacaoAberta.cid);
+      const cot = c && (c.cotacoes || []).find(x => x._id === cotacaoAberta.cotid);
+      return { c, cot };
+    }
+    const precoDe = (resp, mid) => { const p = (resp.precos || []).find(x => x.materialId === mid); return p ? Number(p.valorUnitario) || 0 : 0; };
+
+    function renderizarCotacao() {
+      const { c, cot } = cotacaoAtual();
+      const corpo = document.getElementById('cotacaoCorpo');
+      if (!c || !cot) { corpo.innerHTML = ''; return; }
+      const e = escaparHTML;
+      const sit = situacaoCotacao(c, cot);
+      const resps = cot.respostas || [];
+      const n = resps.length;
+      // menor preço de cada item
+      const menor = {};
+      cot.itens.forEach(it => { const vs = resps.map(r => precoDe(r, it.materialId)).filter(v => v > 0); menor[it.materialId] = vs.length ? Math.min(...vs) : 0; });
+      const subtotal = r => cot.itens.reduce((s, it) => s + precoDe(r, it.materialId) * (Number(it.quantidade) || 1), 0);
+      const totais = resps.map(r => subtotal(r) + (Number(r.frete) || 0));
+      const completos = resps.map(r => cot.itens.every(it => precoDe(r, it.materialId) > 0));
+      const menorTotal = Math.min(...totais.filter((t, i) => completos[i] && t > 0), Infinity);
+      const comWhats = fornecedores.filter(f => f.whatsapp);
+      const comEmail = fornecedores.filter(f => f.email);
+      const texto = textoPedidoCotacao(c, cot);
+
+      const envio = `<div class="fin-bloco">
+        <div class="fin-titulo">📤 Enviar o pedido aos fornecedores</div>
+        <div class="fin-aut-acoes">
+          <button type="button" onclick="imprimirPedidoCotacao('${c._id}', '${cot._id}')">🖨️ Imprimir / PDF</button>
+          <button type="button" onclick="copiarPedidoCotacao()">📋 Copiar texto</button>
+        </div>
+        ${comWhats.length || comEmail.length ? `<div class="cot-envio">${comWhats.map(f => `<a class="cot-chip whats" target="_blank" rel="noopener" href="${e(linkWhatsApp(f.whatsapp, texto.replace('{FORNECEDOR}', f.contato || f.nome)))}">🟢 ${e(f.nome)}</a>`).join('')}
+          ${comEmail.map(f => `<a class="cot-chip" href="mailto:${e(f.email)}?subject=${encodeURIComponent(`Pedido de cotação ${cot.numero}`)}&body=${encodeURIComponent(texto.replace('{FORNECEDOR}', f.contato || f.nome))}">✉️ ${e(f.nome)}</a>`).join('')}</div>`
+          : '<div class="sub">Cadastre o WhatsApp ou e-mail dos fornecedores para enviar com um clique.</div>'}
+      </div>`;
+
+      const comparativo = `<div class="fin-bloco">
+        <div class="fin-titulo">📊 Comparativo <span class="cot-cont ${n >= MIN_COTACOES ? 'ok' : ''}">${n} de ${MIN_COTACOES} cotações</span></div>
+        ${n ? `<div class="cot-rolagem"><table class="fin-tabela cot-tabela"><thead><tr><th>Material</th><th>Qtd.</th>${resps.map(r => `<th>${e(r.fornecedorNome)} ${sit === 'aberta' ? `<button type="button" class="tarefa-excluir" title="Excluir esta resposta" onclick="excluirRespostaCotacao('${r._id}')">🗑</button>` : ''}</th>`).join('')}</tr></thead><tbody>
+          ${cot.itens.map(it => `<tr><td>${e(it.descricao)}</td><td>${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td>
+            ${resps.map(r => { const v = precoDe(r, it.materialId); const q = Number(it.quantidade) || 1;
+              return `<td class="${v > 0 && v === menor[it.materialId] && n > 1 ? 'melhor' : ''}">${v > 0 ? `${formatarMoeda(v)}<div class="sub">total ${formatarMoeda(v * q)}</div>` : '<span class="sub">não cotou</span>'}</td>`; }).join('')}</tr>`).join('')}
+          <tr class="cot-rodape"><td colspan="2">Frete</td>${resps.map(r => `<td>${r.frete ? formatarMoeda(r.frete) : '-'}</td>`).join('')}</tr>
+          <tr class="cot-rodape"><td colspan="2"><b>Total</b></td>${resps.map((r, i) => `<td class="${completos[i] && totais[i] === menorTotal && n > 1 ? 'melhor' : ''}"><b>${formatarMoeda(totais[i])}</b>${completos[i] ? '' : '<div class="sub">incompleta</div>'}</td>`).join('')}</tr>
+          <tr class="cot-rodape"><td colspan="2">Prazo de entrega</td>${resps.map(r => `<td>${e(r.prazoEntrega || '-')}</td>`).join('')}</tr>
+          <tr class="cot-rodape"><td colspan="2">Pagamento</td>${resps.map(r => `<td>${e(r.condicoes || '-')}</td>`).join('')}</tr>
+        </tbody></table></div>
+        <div class="sub">🟩 Menor preço de cada item e menor total (entre as cotações completas).</div>`
+        : '<div class="sub">Nenhuma resposta registrada ainda.</div>'}
+      </div>`;
+
+      const respostaForm = sit === 'aberta' ? `<div class="fin-bloco">
+        <div class="fin-titulo">✍️ Registrar resposta de fornecedor</div>
+        <div class="exec-grade">
+          <label>🏪 Fornecedor<select id="resp-forn" onchange="preencherRespostaCotacao()"><option value="">— escolha —</option>${fornecedores.map(f => `<option value="${f._id}">${e(f.nome)}${resps.some(r => r.fornecedorId === f._id) ? ' (já respondeu)' : ''}</option>`).join('')}</select></label>
+          <label>&nbsp;<button type="button" class="fin-link" onclick="abrirFornecedores()">➕ Cadastrar fornecedor</button></label>
+        </div>
+        <table class="fin-tabela"><thead><tr><th>Material</th><th>Qtd.</th><th>Valor unitário (R$)</th></tr></thead><tbody>
+          ${cot.itens.map(it => `<tr><td>${e(it.descricao)}</td><td>${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td><td><input type="number" class="resp-preco" data-mid="${it.materialId}" min="0" step="0.01" placeholder="em branco = não cotou"></td></tr>`).join('')}
+        </tbody></table>
+        <div class="exec-grade">
+          <label>🚚 Frete (R$)<input type="number" id="resp-frete" min="0" step="0.01" placeholder="0,00"></label>
+          <label>📅 Prazo de entrega<input type="text" id="resp-prazo" maxlength="80" placeholder="ex.: imediato, 2 dias"></label>
+          <label>💳 Condições de pagamento<input type="text" id="resp-cond" maxlength="150" placeholder="ex.: à vista, faturado 28 dias"></label>
+        </div>
+        <div class="exec-acoes"><button type="button" class="verde" onclick="salvarRespostaCotacao()">💾 Salvar resposta</button></div>
+      </div>` : '';
+
+      const pendentes = cot.itens.filter(it => materialLivre(c, it.materialId));
+      const prestadores = [...new Set((c.reparos || []).map(r => r.prestadorNome).filter(Boolean))];
+      const docPrest = nome => ((c.reparos || []).find(r => r.prestadorNome === nome) || {}).prestadorDocumento || '';
+      const autorizar = sit === 'aberta' && n && pendentes.length ? `<div class="fin-bloco">
+        <div class="fin-titulo">🧾 Escolher fornecedores e emitir autorização</div>
+        <div class="sub" style="margin-bottom:6px">Escolha a loja de cada item. Itens de lojas diferentes geram uma autorização para cada loja.</div>
+        <table class="fin-tabela"><thead><tr><th>Material</th><th>Comprar em</th></tr></thead><tbody>
+          ${pendentes.map(it => { const op = resps.filter(r => precoDe(r, it.materialId) > 0).sort((a, b) => precoDe(a, it.materialId) - precoDe(b, it.materialId));
+            return `<tr><td>${e(it.descricao)} · ${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td><td><select class="aut-escolha" data-mid="${it.materialId}" onchange="resumirEscolhaCotacao()">
+              <option value="">— não comprar agora —</option>${op.map((r, i) => `<option value="${r.fornecedorId}" ${i === 0 ? 'selected' : ''}>${e(r.fornecedorNome)} · ${formatarMoeda(precoDe(r, it.materialId))}/un.</option>`).join('')}</select></td></tr>`; }).join('')}
+        </tbody></table>
+        <div id="cot-resumo-escolha" class="cot-resumo"></div>
+        <div class="exec-grade">
+          <label>👷 Quem retira<input type="text" id="cotaut-retira" list="listaPrestadoresCot" maxlength="120" value="${e(prestadores[0] || '')}" onchange="preencherDocRetiradaCot(this.value)"></label>
+          <datalist id="listaPrestadoresCot">${prestadores.map(p => `<option value="${e(p)}">`).join('')}</datalist>
+          <label>CPF de quem retira<input type="text" id="cotaut-retira-doc" maxlength="20" value="${e(docPrest(prestadores[0] || ''))}" oninput="mascararCPF(this)"></label>
+          <label>Pagamento<select id="cotaut-pag">${Object.entries(NOMES_PAGAMENTO_COMPRA).map(([v, nome]) => `<option value="${v}">${e(nome)}</option>`).join('')}</select></label>
+        </div>
+        ${n < MIN_COTACOES ? `<div class="cot-alerta">⚠️ Esta cotação tem ${n} de ${MIN_COTACOES} respostas. Para emitir mesmo assim, explique o motivo (fica registrado na autorização):
+          <textarea id="cotaut-just" maxlength="300" rows="2" placeholder="ex.: só há dois fornecedores deste material na cidade"></textarea></div>` : ''}
+        <input type="text" id="cotaut-obs" maxlength="300" placeholder="Observação na autorização (opcional)" style="width:100%; margin-top:6px;">
+        <div class="exec-acoes"><button type="button" class="verde" onclick="emitirAutorizacoesDaCotacao()">📝 Emitir autorização(ões)</button></div>
+      </div>` : '';
+
+      const auts = (c.autorizacoesCompra || []).filter(a => a.cotacaoId === cot._id);
+      const emitidas = auts.length ? `<div class="fin-bloco"><div class="fin-titulo">🧾 Autorizações desta cotação</div>
+        ${auts.map(a => `<div class="fin-aut ${a.situacao}"><div class="fin-aut-topo"><b>${e(a.numero)}</b> · ${e(a.estabelecimento)} · ${(a.itens || []).length} item(ns)${a.valorMaximo ? ` · limite ${formatarMoeda(a.valorMaximo)}` : ''} ${a.situacao === 'cancelada' ? '<span class="fin-sit cancelada">cancelada</span>' : ''}</div>
+          <div class="fin-aut-acoes"><button type="button" onclick="imprimirAutorizacaoCompra('${c._id}', '${a._id}')">🖨️ Imprimir</button></div></div>`).join('')}</div>` : '';
+
+      document.getElementById('cotacaoTitulo').textContent = `📨 Cotação ${cot.numero}`;
+      corpo.innerHTML = `<div class="rescisao-cabecalho"><div><b>${e(c.contrato)}</b> · ${e(c.endereco || '')}</div>
+          <div>Criada em ${formatarDataCompleta(isoDia(cot.data))}${cot.prazoResposta ? ` · responder até ${formatarDataCompleta(isoDia(cot.prazoResposta))}` : ''} · ${{ aberta: 'aberta', concluida: 'concluída', cancelada: 'cancelada' }[sit]}</div></div>
+        ${sit === 'aberta' ? envio : ''}${comparativo}${respostaForm}${autorizar}${emitidas}`;
+      document.getElementById('cot-cancelar').style.display = sit === 'aberta' && !auts.some(a => a.situacao !== 'cancelada') ? '' : 'none';
+      resumirEscolhaCotacao();
+    }
+
+    // Resumo da compra dividida: quanto vai para cada loja
+    function resumirEscolhaCotacao() {
+      const { cot } = cotacaoAtual();
+      const el = document.getElementById('cot-resumo-escolha');
+      if (!cot || !el) return;
+      const grupos = {};
+      document.querySelectorAll('.aut-escolha').forEach(s => {
+        if (!s.value) return;
+        const r = cot.respostas.find(x => x.fornecedorId === s.value);
+        const it = cot.itens.find(x => x.materialId === s.dataset.mid);
+        if (!r || !it) return;
+        grupos[s.value] = grupos[s.value] || { nome: r.fornecedorNome, valor: Number(r.frete) || 0, itens: 0 };
+        grupos[s.value].valor += precoDe(r, it.materialId) * (Number(it.quantidade) || 1);
+        grupos[s.value].itens++;
+      });
+      const lista = Object.values(grupos);
+      el.innerHTML = lista.length ? `${lista.length > 1 ? `Serão emitidas <b>${lista.length} autorizações</b>: ` : 'Será emitida 1 autorização: '}${lista.map(g => `${escaparHTML(g.nome)} (${g.itens} item(ns), ${formatarMoeda(g.valor)} com frete)`).join(' · ')}
+        · <b>Total ${formatarMoeda(lista.reduce((s, g) => s + g.valor, 0))}</b>` : 'Nenhum item escolhido.';
+    }
+
+    function preencherDocRetiradaCot(nome) {
+      const { c } = cotacaoAtual();
+      const r = c && (c.reparos || []).find(x => x.prestadorNome === nome && x.prestadorDocumento);
+      if (r) document.getElementById('cotaut-retira-doc').value = r.prestadorDocumento;
+    }
+
+    function preencherRespostaCotacao() {
+      const { cot } = cotacaoAtual();
+      const fid = document.getElementById('resp-forn').value;
+      const r = cot && cot.respostas.find(x => x.fornecedorId === fid);
+      document.querySelectorAll('.resp-preco').forEach(i => { i.value = r ? (precoDe(r, i.dataset.mid) || '') : ''; });
+      document.getElementById('resp-frete').value = r && r.frete ? r.frete : '';
+      document.getElementById('resp-prazo').value = r ? r.prazoEntrega || '' : '';
+      document.getElementById('resp-cond').value = r ? r.condicoes || '' : '';
+    }
+
+    async function chamarApiCotacao(metodo, url, corpo, mensagem) {
+      await chamarApiExecucao(metodo, url, corpo);
+      if (contratoEmExecucao) renderizarModalExecucao();
+      if (document.getElementById('financeiro').classList.contains('active')) renderizarFinanceiro();
+      renderizarCotacao();
+      if (mensagem) mostrarToast(mensagem);
+    }
+
+    async function salvarRespostaCotacao() {
+      const { c, cot } = cotacaoAtual();
+      const fornecedorId = document.getElementById('resp-forn').value;
+      if (!fornecedorId) { mostrarToast('❌ Escolha o fornecedor', true); return; }
+      const precos = {};
+      document.querySelectorAll('.resp-preco').forEach(i => { if (Number(i.value) > 0) precos[i.dataset.mid] = i.value; });
+      if (!Object.keys(precos).length) { mostrarToast('❌ Informe o preço de ao menos um item', true); return; }
+      try {
+        await chamarApiCotacao('POST', `/contracts/${c._id}/cotacoes/${cot._id}/respostas`, {
+          fornecedorId, precos, frete: document.getElementById('resp-frete').value,
+          prazoEntrega: document.getElementById('resp-prazo').value, condicoes: document.getElementById('resp-cond').value
+        }, '💾 Resposta registrada');
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function excluirRespostaCotacao(rid) {
+      const { c, cot } = cotacaoAtual();
+      if (!confirm('Excluir a resposta deste fornecedor?')) return;
+      try { await chamarApiCotacao('DELETE', `/contracts/${c._id}/cotacoes/${cot._id}/respostas/${rid}`, null, '🗑 Resposta excluída'); } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function cancelarCotacao() {
+      const { c, cot } = cotacaoAtual();
+      if (!c || !confirm(`Cancelar a cotação ${cot.numero}?`)) return;
+      try { await chamarApiCotacao('PUT', `/contracts/${c._id}/cotacoes/${cot._id}`, { situacao: 'cancelada' }, '✘ Cotação cancelada'); } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function emitirAutorizacoesDaCotacao() {
+      const { c, cot } = cotacaoAtual();
+      const grupos = {};
+      document.querySelectorAll('.aut-escolha').forEach(s => { if (s.value) (grupos[s.value] = grupos[s.value] || []).push(s.dataset.mid); });
+      const fids = Object.keys(grupos);
+      if (!fids.length) { mostrarToast('❌ Escolha a loja de ao menos um item', true); return; }
+      const retiradoPor = document.getElementById('cotaut-retira').value.trim();
+      if (!retiradoPor) { mostrarToast('❌ Informe quem vai retirar o material', true); return; }
+      const justEl = document.getElementById('cotaut-just');
+      const justificativa = justEl ? justEl.value.trim() : '';
+      if (justEl && !justificativa) { mostrarToast(`❌ Com menos de ${MIN_COTACOES} cotações, informe a justificativa`, true); justEl.focus(); return; }
+      const nomes = fids.map(f => (cot.respostas.find(r => r.fornecedorId === f) || {}).fornecedorNome).join(', ');
+      if (fids.length > 1 && !confirm(`Serão emitidas ${fids.length} autorizações de compra (${nomes}). Confirmar?`)) return;
+      const emitidas = [];
+      try {
+        for (const fid of fids) {
+          const data = await chamarApiExecucao('POST', `/contracts/${c._id}/autorizacoes`, {
+            cotacaoId: cot._id, fornecedorId: fid, materiais: grupos[fid], retiradoPor,
+            retiradoPorDocumento: document.getElementById('cotaut-retira-doc').value,
+            pagamento: document.getElementById('cotaut-pag').value,
+            observacao: document.getElementById('cotaut-obs').value, justificativa
+          });
+          emitidas.push(data.autorizacao);
+        }
+      } catch (erro) { falhaExecucao(erro); }
+      if (!emitidas.length) return;
+      if (contratoEmExecucao) renderizarModalExecucao();
+      renderizarCotacao();
+      mostrarToast(`🧾 ${emitidas.map(a => a.numero).join(', ')} emitida(s)`);
+      if (emitidas.length === 1) imprimirAutorizacaoCompra(c._id, emitidas[0]._id);
+    }
+
+    // Texto do pedido (WhatsApp / e-mail); {FORNECEDOR} é trocado pelo nome de quem recebe
+    function textoPedidoCotacao(c, cot) {
+      const quem = usuarioAtual ? usuarioAtual.nome.split(/\s+/)[0] : '';
+      return `Olá, {FORNECEDOR}! ${quem ? `Aqui é ${quem}, da ` : 'Aqui é da '}Integrativa Imobiliária.\n`
+        + `Poderia nos passar a cotação dos materiais abaixo? (Pedido ${cot.numero})\n\n`
+        + cot.itens.map((it, i) => `${i + 1}. ${it.descricao} — ${it.quantidade || 1} ${it.unidade || ''}`.trim()).join('\n')
+        + `\n\nPor favor, informe o valor unitário de cada item, o frete, o prazo de entrega e as condições de pagamento.`
+        + (cot.observacao ? `\nObs.: ${cot.observacao}` : '')
+        + (cot.prazoResposta ? `\nSe possível, responder até ${formatarDataCompleta(isoDia(cot.prazoResposta))}.` : '')
+        + `\n\nObrigado!`;
+    }
+    async function copiarPedidoCotacao() {
+      const { c, cot } = cotacaoAtual();
+      const texto = textoPedidoCotacao(c, cot).replace('{FORNECEDOR}', 'tudo bem');
+      try { await navigator.clipboard.writeText(texto); mostrarToast('📋 Texto copiado'); }
+      catch (e) { prompt('Copie o texto:', texto); }
+    }
+
+    function imprimirPedidoCotacao(cid, cotid) {
+      const c = contratos.find(x => x._id === cid);
+      const cot = c && (c.cotacoes || []).find(x => x._id === cotid);
+      if (!cot) return;
+      const e = escaparHTML;
+      const data = new Date(cot.data);
+      const usuario = cot.usuario || (usuarioAtual ? usuarioAtual.nome : '');
+      const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Pedido de cotação ${e(cot.numero)}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; color: #222; line-height: 1.45; }
+  h1 { font-size: 16pt; text-align: center; margin: 0 0 2pt; letter-spacing: .5px; }
+  .protocolo { text-align: center; font-size: 10pt; color: #555; margin-bottom: 12pt; }
+  p { text-align: justify; margin: 0 0 10pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; background: rgba(255,255,255,.8); }
+  td, th { border: 1px solid #cfd8e3; padding: 6pt 8pt; vertical-align: top; }
+  th { background: rgba(240,244,248,.85); text-align: left; } td.n { text-align: center; width: 24pt; } td.q { width: 80pt; } td.v { width: 85pt; }
+  td.r { width: 32%; font-weight: bold; background: rgba(240,244,248,.85); }
+  .barra { display: flex; gap: 8px; }
+  .barra button { background: #2c5aa0; color: #fff; border: 0; border-radius: 5px; padding: 9px 16px; font-weight: bold; cursor: pointer; }
+  .barra button.sec { background: #95a5a6; }
+</style></head><body>
+<div class="barra"><button onclick="window.print()">🖨️ Imprimir / Salvar PDF</button><button class="sec" onclick="window.close()">Fechar</button></div>
+<h1>PEDIDO DE COTAÇÃO</h1>
+<div class="protocolo">Nº <b>${e(cot.numero)}</b> · ${e(data.toLocaleDateString('pt-BR'))}</div>
+<p>Ao fornecedor: ______________________________________________</p>
+<p>A <b>${e(EMPRESA_TERMO)}</b> solicita cotação dos materiais relacionados abaixo. Por favor, informe o valor unitário e o total de cada item, o frete, o prazo de entrega e as condições de pagamento${cot.prazoResposta ? `, até <b>${e(formatarDataCompleta(isoDia(cot.prazoResposta)))}</b>` : ''}.</p>
+<table><thead><tr><th>#</th><th>Material</th><th>Quantidade</th><th>Valor unit. (R$)</th><th>Total (R$)</th></tr></thead><tbody>
+${cot.itens.map((it, i) => `<tr><td class="n">${i + 1}</td><td>${e(it.descricao)}</td><td class="q">${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td><td class="v"></td><td class="v"></td></tr>`).join('')}
+</tbody></table>
+<table>
+  <tr><td class="r">Frete (R$)</td><td></td></tr>
+  <tr><td class="r">Prazo de entrega</td><td></td></tr>
+  <tr><td class="r">Condições de pagamento</td><td></td></tr>
+  <tr><td class="r">Validade da proposta</td><td></td></tr>
+  ${cot.observacao ? `<tr><td class="r">Observação</td><td>${e(cot.observacao)}</td></tr>` : ''}
+</table>
+<p>A nota fiscal, se a compra for confirmada, deverá ser emitida em nome de <b>${e(EMPRESA_TERMO)}</b>. A compra só é válida com a autorização de compra numerada emitida pela imobiliária.</p>
+<p style="margin-top:12pt;">${e(CIDADE_TERMO)}, ${dataPorExtenso(data)}.</p>
+<p style="margin-top:30pt; text-align:center;">______________________________________<br><b>${e(usuario)}</b><br>p/ ${e(EMPRESA_TERMO)}</p>
+</body></html>`;
+      abrirDocumentoTimbrado(html);
+    }
+
+    // ----- Cadastro de fornecedores -----
+    async function abrirFornecedores() {
+      await carregarFornecedores();
+      fornecedorEmEdicao = null;
+      renderizarFornecedores();
+      limparFormFornecedor();
+      document.getElementById('modalFornecedores').classList.add('show');
+    }
+    function fecharFornecedores() {
+      document.getElementById('modalFornecedores').classList.remove('show');
+      if (cotacaoAberta) renderizarCotacao();
+      if (contratoEmExecucao) renderizarModalExecucao();
+    }
+    function renderizarFornecedores() {
+      const e = escaparHTML;
+      document.getElementById('listaFornecedores').innerHTML = fornecedores.length
+        ? `<table class="fin-tabela"><thead><tr><th>Fornecedor</th><th>CNPJ</th><th>WhatsApp</th><th>E-mail</th><th>Contato</th><th></th></tr></thead><tbody>
+          ${fornecedores.map(f => `<tr><td><b>${e(f.nome)}</b>${f.cidade ? `<div class="sub">${e(f.cidade)}</div>` : ''}</td><td>${e(f.documento || '-')}</td><td>${e(f.whatsapp || '-')}</td><td>${e(f.email || '-')}</td><td>${e(f.contato || '-')}</td>
+            <td style="white-space:nowrap"><button type="button" class="tarefa-excluir" title="Editar" onclick="editarFornecedor('${f._id}')">✏️</button><button type="button" class="tarefa-excluir" title="Desativar" onclick="desativarFornecedor('${f._id}')">🚫</button></td></tr>`).join('')}
+        </tbody></table>`
+        : '<div class="sub">Nenhum fornecedor cadastrado.</div>';
+    }
+    const CAMPOS_FORNECEDOR = ['nome', 'documento', 'whatsapp', 'email', 'contato', 'cidade'];
+    function limparFormFornecedor() {
+      fornecedorEmEdicao = null;
+      CAMPOS_FORNECEDOR.forEach(k => { document.getElementById(`forn-${k}`).value = ''; });
+      document.getElementById('forn-salvar').textContent = '➕ Cadastrar';
+    }
+    function editarFornecedor(id) {
+      const f = fornecedorPorId(id);
+      if (!f) return;
+      fornecedorEmEdicao = id;
+      CAMPOS_FORNECEDOR.forEach(k => { document.getElementById(`forn-${k}`).value = f[k] || ''; });
+      document.getElementById('forn-salvar').textContent = '💾 Salvar alterações';
+      document.getElementById('forn-nome').focus();
+    }
+    async function salvarFornecedor() {
+      const corpo = {};
+      CAMPOS_FORNECEDOR.forEach(k => { corpo[k] = document.getElementById(`forn-${k}`).value.trim(); });
+      if (!corpo.nome) { mostrarToast('❌ Informe o nome do fornecedor', true); return; }
+      try {
+        const resp = await fetch(`${API_URL}/fornecedores${fornecedorEmEdicao ? `/${fornecedorEmEdicao}` : ''}`, {
+          method: fornecedorEmEdicao ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!data.sucesso) throw new Error(data.erro || 'Erro ao salvar o fornecedor');
+        mostrarToast(fornecedorEmEdicao ? '💾 Fornecedor atualizado' : `🏪 ${corpo.nome} cadastrado`);
+        await carregarFornecedores();
+        renderizarFornecedores();
+        limparFormFornecedor();
+      } catch (erro) { mostrarToast('❌ ' + erro.message, true); }
+    }
+    async function desativarFornecedor(id) {
+      const f = fornecedorPorId(id);
+      if (!f || !confirm(`Desativar ${f.nome}? Ele some das listas, mas as cotações e autorizações antigas continuam.`)) return;
+      try {
+        const resp = await fetch(`${API_URL}/fornecedores/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ativo: false }) });
+        const data = await resp.json().catch(() => ({}));
+        if (!data.sucesso) throw new Error(data.erro || 'Erro');
+        await carregarFornecedores();
+        renderizarFornecedores();
+        mostrarToast('🚫 Fornecedor desativado');
+      } catch (erro) { mostrarToast('❌ ' + erro.message, true); }
     }
 
     // V51.1: abre a janela de execução já no bloco de materiais (de qualquer etapa dos reparos)
@@ -8922,12 +9400,14 @@ ${(() => {
   const soma = (a.itens || []).reduce((s, it) => s + tot(it), 0);
   return `<table class="itens"><thead><tr><th>#</th><th>Material</th><th>Quantidade</th>${comValor ? '<th class="v">Valor cotado (un.)</th><th class="v">Total</th>' : ''}</tr></thead><tbody>
 ${(a.itens || []).map((it, i) => `<tr><td class="n">${i + 1}</td><td>${e(it.descricao)}</td><td class="q">${e(String(it.quantidade || 1))} ${e(it.unidade || '')}</td>${comValor ? `<td class="v">${it.valorUnitario > 0 ? e(formatarMoeda(it.valorUnitario)) : '-'}</td><td class="v">${it.valorUnitario > 0 ? e(formatarMoeda(tot(it))) : '-'}</td>` : ''}</tr>`).join('')}
-${comValor ? `<tr><td colspan="4" class="v"><b>Total cotado</b></td><td class="v"><b>${e(formatarMoeda(soma))}</b></td></tr>` : ''}
+${comValor && a.frete ? `<tr><td colspan="4" class="v">Frete</td><td class="v">${e(formatarMoeda(a.frete))}</td></tr>` : ''}
+${comValor ? `<tr><td colspan="4" class="v"><b>Total cotado</b></td><td class="v"><b>${e(formatarMoeda(soma + (Number(a.frete) || 0)))}</b></td></tr>` : ''}
 </tbody></table>`;
 })()}
 <table class="dados">
   <tr><td class="r">Imóvel</td><td>${e(c.endereco || '-')}</td></tr>
   <tr><td class="r">Contrato de locação</td><td>${e(c.contrato)}</td></tr>
+  ${a.cotacaoNumero ? `<tr><td class="r">Cotação</td><td>${e(a.cotacaoNumero)}</td></tr>` : ''}
   <tr><td class="r">Pagamento</td><td>${e(NOMES_PAGAMENTO_COMPRA[a.pagamento] || '-')}</td></tr>
   <tr><td class="r">Nota fiscal</td><td>Emitir em nome de <b>${e(EMPRESA_TERMO)}</b>, informando o nº desta autorização (${e(a.numero)}).</td></tr>
   ${a.observacao ? `<tr><td class="r">Observação</td><td>${e(a.observacao)}</td></tr>` : ''}
@@ -9063,6 +9543,7 @@ ${comValor ? `<tr><td colspan="4" class="v"><b>Total cotado</b></td><td class="v
       contratoEmExecucao = contratoId;
       renderizarModalExecucao();
       document.getElementById('modalReparos').classList.add('show');
+      if (!fornecedoresCarregados) carregarFornecedores().then(() => { if (contratoEmExecucao === contratoId) renderizarModalExecucao(); }); // V54
     }
 
     function fecharModalReparos() {
