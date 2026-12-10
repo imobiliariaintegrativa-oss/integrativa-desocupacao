@@ -224,7 +224,7 @@ const contractSchema = new mongoose.Schema({
     estabelecimentoDocumento: String, // CNPJ
     retiradoPor: String,          // prestador autorizado a retirar o material
     retiradoPorDocumento: String, // CPF
-    itens: [{ descricao: String, quantidade: Number, unidade: String, valorUnitario: Number }], // V51.2: valor cotado (un.)
+    itens: [{ descricao: String, quantidade: Number, unidade: String, valorUnitario: Number, marca: String }], // V51.2: valor cotado (un.); V54.1: marca
     valorMaximo: Number,
     pagamento: { type: String, enum: ['faturado', 'reembolso', 'imobiliaria', null], default: 'faturado' },
     situacao: { type: String, enum: ['emitida', 'utilizada', 'cancelada'], default: 'emitida' },
@@ -255,7 +255,7 @@ const contractSchema = new mongoose.Schema({
       fornecedorId: String,
       fornecedorNome: String,
       fornecedorDocumento: String,
-      precos: [{ materialId: String, valorUnitario: Number }],
+      precos: [{ materialId: String, valorUnitario: Number, marca: String }], // V54.1: marca cotada
       frete: Number,
       prazoEntrega: String,
       condicoes: String,
@@ -2615,7 +2615,8 @@ app.post('/api/contracts/:id/cotacoes/:cid/respostas', async (req, res) => {
     const forn = b.fornecedorId ? await Fornecedor.findById(String(b.fornecedorId)) : null;
     if (!forn) return res.status(400).json({ sucesso: false, erro: 'Escolha o fornecedor (cadastre-o antes, se for novo)' });
     const valores = b.precos && typeof b.precos === 'object' ? b.precos : {};
-    const precos = cot.itens.map(it => ({ materialId: it.materialId, valorUnitario: valorOuNada(valores[it.materialId]) })).filter(p => p.valorUnitario);
+    const marcas = b.marcas && typeof b.marcas === 'object' ? b.marcas : {};
+    const precos = cot.itens.map(it => ({ materialId: it.materialId, valorUnitario: valorOuNada(valores[it.materialId]), marca: textoLimpo(marcas[it.materialId], 60) || undefined })).filter(p => p.valorUnitario);
     if (!precos.length) return res.status(400).json({ sucesso: false, erro: 'Informe o preço de ao menos um item' });
     const resposta = {
       fornecedorId: String(forn._id), fornecedorNome: forn.nome, fornecedorDocumento: forn.documento || '',
@@ -2669,7 +2670,8 @@ app.post('/api/contracts/:id/autorizacoes', async (req, res) => {
       b.estabelecimento = resp.fornecedorNome;
       b.estabelecimentoDocumento = resp.fornecedorDocumento;
       b.valores = {};
-      resp.precos.forEach(p => { b.valores[p.materialId] = p.valorUnitario; });
+      b.marcasCotadas = {};
+      resp.precos.forEach(p => { b.valores[p.materialId] = p.valorUnitario; if (p.marca) b.marcasCotadas[p.materialId] = p.marca; });
     }
     const estabelecimento = textoLimpo(b.estabelecimento, 150);
     const retiradoPor = textoLimpo(b.retiradoPor, 120);
@@ -2697,7 +2699,7 @@ app.post('/api/contracts/:id/autorizacoes', async (req, res) => {
       estabelecimentoDocumento: textoLimpo(b.estabelecimentoDocumento, 20),
       retiradoPor,
       retiradoPorDocumento: textoLimpo(b.retiradoPorDocumento, 20),
-      itens: mats.map(m => ({ descricao: m.descricao, quantidade: m.quantidade, unidade: m.unidade, valorUnitario: cotado(m) })),
+      itens: mats.map(m => ({ descricao: m.descricao, quantidade: m.quantidade, unidade: m.unidade, valorUnitario: cotado(m), marca: (b.marcasCotadas || {})[String(m._id)] })),
       valorMaximo: valorOuNada(b.valorMaximo) || valorOuNada(estimado + (resp && resp.frete ? resp.frete : 0)),
       cotacaoId: cot ? String(cot._id) : undefined,
       cotacaoNumero: cot ? cot.numero : undefined,
