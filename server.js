@@ -99,6 +99,16 @@ const contractSchema = new mongoose.Schema({
     valorServico: Number,
     // V48: execução (dataLimite = previsão de término; dataConclusao = fim) e pagamentos ao prestador
     dataInicio: Date,
+    // V55: programação do pagamento da mão de obra (parcelas com vencimento ou "na conclusão")
+    condicaoPagamento: { type: String, enum: ['conclusao', 'sinal', 'data', 'parcelas', null], default: null },
+    parcelas: [{
+      descricao: String,          // ex.: "Sinal 50%", "Restante na conclusão", "Parcela 2/3"
+      vencimento: Date,           // vazio quando é "na conclusão"
+      valor: Number,
+      naConclusao: { type: Boolean, default: false }, // só fica liberada depois do fim do serviço
+      pagamentoId: String,        // pagamento que deu baixa
+      criadaEm: { type: Date, default: Date.now }
+    }],
     pagamentos: [{
       data: Date,
       valor: Number,
@@ -232,6 +242,7 @@ const contractSchema = new mongoose.Schema({
     notaNumero: String,
     compradoEm: Date,
     pagoEm: Date,
+    vencimento: Date,             // V55: quando pagar a loja (faturado) ou reembolsar o prestador
     formaPagamento: { type: String, enum: ['pix', 'transferencia', 'boleto', 'dinheiro', 'outro', null], default: null },
     observacao: String,
     usuario: String,
@@ -268,6 +279,15 @@ const contractSchema = new mongoose.Schema({
     criadoEm: { type: Date, default: Date.now }
   }],
   laudoEnviadoEm: Date,    // V41: laudo da vistoria enviado ao locatário (prazo de 2 dias para retirar as chaves)
+  // V55: contato do locatário e envios da mensagem do laudo
+  telefoneLocatario: String,
+  emailLocatario: String,
+  laudoEnvios: [{
+    data: { type: Date, default: Date.now },
+    meio: { type: String, enum: ['whatsapp', 'email', 'copiado', 'manual'] },
+    para: String,
+    usuario: String
+  }],
   // V47: ação de despejo (processo judicial antes da desocupação)
   despejo: {
     ativo: { type: Boolean, default: false },
@@ -583,7 +603,7 @@ const PRAZOS_CHAVES = { vistoriador: 1, prestador: 2, locatario: 5 };
 const PRAZO_MONTAR_ORCAMENTOS = 5; // V49: dias para montar e enviar os 2 orçamentos à garantidora/seguradora
 const PRAZO_LAUDO_DIAS = 2;
 const PAINEL_URL = String(process.env.PAINEL_URL || 'https://integrativa-desocupacao.onrender.com').replace(/\/+$/, '');
-const ALERTAS_PADRAO = { emailsAdministrativo: [], rescisao: true, chaves: true, responsavel: true, resumo: true, tarefas: true };
+const ALERTAS_PADRAO = { emailsAdministrativo: [], emailsFinanceiro: [], rescisao: true, chaves: true, responsavel: true, resumo: true, tarefas: true, pagamentos: true };
 let ultimoErroEmail = null;
 
 function smtpConfigurado() {
@@ -1064,6 +1084,25 @@ async function enviarResumoDiario({ forcar = false } = {}) {
       if (await enviarEmail({ para, assunto: `Rescisões: ${abertas.length} em aberto${atrasadas ? `, ${atrasadas} atrasada(s)` : ''} (${dataBR(new Date()).slice(0, 5)})`, html: htmlEmail(dados), texto: textoEmail(dados) })) resultado.administrativo = para.length;
     }
   }
+
+  // V55: financeiro — pagamentos vencidos, de hoje e de amanhã (mão de obra e materiais)
+  const paraFin = (cfg.emailsFinanceiro || []).filter(emailValido);
+  resultado.financeiro = 0;
+  if (cfg.pagamentos !== false && paraFin.length) {
+    const agenda = agendaPagamentos(contratos, hoje).filter(i => i.atraso >= -1);
+    if (agenda.length) {
+      const moeda = v => `R$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const vencidos = agenda.filter(i => i.atraso > 0);
+      const total = agenda.reduce((s, i) => s + i.valor, 0);
+      const quando = i => i.atraso > 0 ? `<span style="color:#c0392b;font-weight:bold;">⚠️ venceu há ${i.atraso} dia(s)</span>` : (i.atraso === 0 ? '<span style="color:#b35a12;font-weight:bold;">vence hoje</span>' : '<span style="color:#2c5aa0;">vence amanhã</span>');
+      const dados = {
+        titulo: `Pagamentos: ${agenda.length} para pagar (${moeda(total)})${vencidos.length ? ` · ${vencidos.length} vencido(s)` : ''}`,
+        intro: 'Mão de obra dos prestadores e materiais com vencimento até amanhã. Ao pagar, lance o pagamento no painel com o comprovante.',
+        linhas: agenda.map(i => `${linhaContrato(i.c)}<br><span style="font-size:13px;">${i.tipo === 'Material' ? '🧱' : '👷'} <b>${escaparHtml(i.favorecido)}</b> · ${escaparHtml(i.descricao)} · <b>${moeda(i.valor)}</b> · ${dataBR(`${i.dia}T12:00:00Z`)} · ${quando(i)}</span>`)
+      };
+      if (await enviarEmail({ para: paraFin, assunto: `Pagamentos: ${agenda.length} até amanhã${vencidos.length ? `, ${vencidos.length} vencido(s)` : ''} (${dataBR(new Date()).slice(0, 5)})`, html: htmlEmail(dados), texto: textoEmail(dados) })) resultado.financeiro = paraFin.length;
+    }
+  }
   return resultado;
 }
 
@@ -1278,7 +1317,15 @@ app.put('/api/alertas/config', exigirAdmin, async (req, res) => {
       if (invalidos.length) return res.status(400).json({ sucesso: false, erro: `E-mail inválido: ${invalidos.join(', ')}` });
       novo.emailsAdministrativo = [...new Set(lista)].slice(0, 10);
     }
-    ['rescisao', 'chaves', 'responsavel', 'resumo', 'tarefas'].forEach(k => { if (typeof b[k] === 'boolean') novo[k] = b[k]; });
+    // V55: e-mails do financeiro (agenda de pagamentos)
+    if (b.emailsFinanceiro !== undefined) {
+      const lista = (Array.isArray(b.emailsFinanceiro) ? b.emailsFinanceiro : String(b.emailsFinanceiro).split(/[,;\s]+/))
+        .map(e => String(e).trim().toLowerCase()).filter(Boolean);
+      const invalidos = lista.filter(e => !emailValido(e));
+      if (invalidos.length) return res.status(400).json({ sucesso: false, erro: `E-mail inválido: ${invalidos.join(', ')}` });
+      novo.emailsFinanceiro = [...new Set(lista)].slice(0, 10);
+    }
+    ['rescisao', 'chaves', 'responsavel', 'resumo', 'tarefas', 'pagamentos'].forEach(k => { if (typeof b[k] === 'boolean') novo[k] = b[k]; });
     await salvarConfig('alertas', JSON.stringify(novo));
     res.json({ sucesso: true, config: novo });
   } catch (erro) {
@@ -1355,7 +1402,9 @@ app.post('/api/contracts', async (req, res) => {
       // V37: garantia vinda da importação da planilha da Superlógica
       garantiaTipo: req.body.garantiaTipo || null,
       garantiaEmpresa: req.body.garantiaEmpresa ? String(req.body.garantiaEmpresa).trim() : undefined,
-      reparos: req.body.reparos || []
+      reparos: req.body.reparos || [],
+      telefoneLocatario: textoLimpo(req.body.telefoneLocatario, 25) || undefined, // V55
+      emailLocatario: emailValido(String(req.body.emailLocatario || '')) ? String(req.body.emailLocatario).trim().toLowerCase() : undefined
     });
     await novoContrato.save();
     res.status(201).json({ sucesso: true, contrato: novoContrato });
@@ -1375,6 +1424,13 @@ app.put('/api/contracts/:id', async (req, res) => {
 
     contrato.locatario = req.body.locatario || contrato.locatario;
     contrato.endereco = req.body.endereco || contrato.endereco;
+    // V55: contato do locatário ('' limpa)
+    if (req.body.telefoneLocatario !== undefined) contrato.telefoneLocatario = textoLimpo(req.body.telefoneLocatario, 25) || undefined;
+    if (req.body.emailLocatario !== undefined) {
+      const em = String(req.body.emailLocatario || '').trim().toLowerCase();
+      if (em && !emailValido(em)) return res.status(400).json({ sucesso: false, erro: 'E-mail do locatário inválido' });
+      contrato.emailLocatario = em || undefined;
+    }
     contrato.tipoDesocupacao = req.body.tipoDesocupacao || contrato.tipoDesocupacao;
     const semComunicacaoAntes = !contrato.comunicacaoInquilino;
     contrato.comunicacaoInquilino = req.body.comunicacaoInquilino || contrato.comunicacaoInquilino;
@@ -2387,16 +2443,27 @@ app.post('/api/repairs/:contractId/:reparoId/pagamentos', async (req, res) => {
     if (!data) return res.status(400).json({ sucesso: false, erro: 'Informe a data do pagamento' });
     const link = String(b.arquivoUrl || '').trim();
     if (link && !/^https?:\/\//i.test(link)) return res.status(400).json({ sucesso: false, erro: 'O link do comprovante precisa começar com http:// ou https://' });
+    // V55: pagamento de uma parcela programada
+    let parcela = null;
+    if (b.parcelaId) {
+      parcela = reparo.parcelas.id(String(b.parcelaId));
+      if (!parcela) return res.status(404).json({ sucesso: false, erro: 'Parcela não encontrada' });
+      if (parcela.pagamentoId) return res.status(400).json({ sucesso: false, erro: 'Esta parcela já foi paga' });
+      if (parcela.naConclusao && reparo.status !== 'CONCLUIDO' && !b.antesDaConclusao) {
+        return res.status(400).json({ sucesso: false, erro: 'Esta parcela só é liberada depois que o serviço for concluído (informe a data de fim)' });
+      }
+    }
     reparo.pagamentos.push({
       data, valor: Math.round(valor * 100) / 100,
       forma: FORMAS_PAGAMENTO.includes(b.forma) ? b.forma : null,
-      observacao: String(b.observacao || '').trim().slice(0, 300),
+      observacao: String(b.observacao || (parcela ? parcela.descricao : '') || '').trim().slice(0, 300),
       arquivoUrl: link || undefined, arquivoNome: link ? 'Comprovante' : undefined,
       usuario: req.usuario ? req.usuario.nome : ''
     });
+    const pagamento = reparo.pagamentos[reparo.pagamentos.length - 1];
+    if (parcela) parcela.pagamentoId = String(pagamento._id);
     contrato.dataAtualizacao = new Date();
     await contrato.save();
-    const pagamento = reparo.pagamentos[reparo.pagamentos.length - 1];
     res.status(201).json({ sucesso: true, contrato, pagamento });
   } catch (erro) {
     res.status(500).json({ sucesso: false, erro: erro.message });
@@ -2450,6 +2517,7 @@ app.delete('/api/repairs/:contractId/:reparoId/pagamentos/:pagId', async (req, r
     const reparo = contrato.reparos.id(req.params.reparoId);
     const pag = reparo && reparo.pagamentos.id(req.params.pagId);
     if (!pag) return res.status(404).json({ sucesso: false, erro: 'Pagamento não encontrado' });
+    (reparo.parcelas || []).forEach(p => { if (p.pagamentoId === String(pag._id)) p.pagamentoId = undefined; }); // V55: a parcela volta a ficar em aberto
     pag.deleteOne(); // o arquivo no Drive é mantido
     contrato.dataAtualizacao = new Date();
     await contrato.save();
@@ -2458,6 +2526,168 @@ app.delete('/api/repairs/:contractId/:reparoId/pagamentos/:pagId', async (req, r
     res.status(500).json({ sucesso: false, erro: erro.message });
   }
 });
+
+// ===== MENSAGEM DO LAUDO AO LOCATÁRIO (V55) =====
+const MODELO_LAUDO_PADRAO = {
+  assunto: 'Laudo da vistoria de saída – {endereco}',
+  texto: [
+    'Olá, {locatario}!',
+    '',
+    'Aqui é da Integrativa Imobiliária. A vistoria de saída do imóvel {endereco} (contrato {contrato}), realizada em {data_vistoria}, apontou reparos que precisam ser feitos antes da entrega definitiva:',
+    '',
+    '{reparos}',
+    '',
+    'Segue o laudo da vistoria com os detalhes e as fotos.',
+    '',
+    'Como funciona:',
+    '• Você tem {prazo_retirada} dias para retirar as chaves na imobiliária e fazer os reparos;',
+    '• Depois de retirar as chaves, o prazo para concluir os reparos e devolvê-las é de {prazo_reparos} dias;',
+    '• Se preferir não fazer, ou se os prazos não forem cumpridos, a imobiliária fará os orçamentos e executará os reparos, e os custos serão cobrados conforme o contrato.',
+    '',
+    'Qualquer dúvida, é só responder esta mensagem.',
+    '',
+    'Atenciosamente,',
+    '{usuario}',
+    'Integrativa Imobiliária'
+  ].join('\n')
+};
+async function lerModeloLaudo() {
+  const c = await Config.findOne({ chave: 'modeloLaudo' });
+  try { return { ...MODELO_LAUDO_PADRAO, ...(c && c.valor ? JSON.parse(c.valor) : {}) }; } catch (e) { return { ...MODELO_LAUDO_PADRAO }; }
+}
+app.get('/api/config/modelo-laudo', async (req, res) => {
+  try { res.json({ sucesso: true, modelo: await lerModeloLaudo(), padrao: MODELO_LAUDO_PADRAO }); } catch (erro) { res.status(500).json({ sucesso: false, erro: erro.message }); }
+});
+app.put('/api/config/modelo-laudo', exigirAdmin, async (req, res) => {
+  try {
+    const b = req.body || {};
+    if (b.restaurar) { await salvarConfig('modeloLaudo', JSON.stringify({})); return res.json({ sucesso: true, modelo: MODELO_LAUDO_PADRAO }); }
+    const assunto = String(b.assunto || '').trim().slice(0, 200);
+    const texto = String(b.texto || '').trim().slice(0, 5000);
+    if (!assunto || !texto) return res.status(400).json({ sucesso: false, erro: 'Assunto e texto são obrigatórios' });
+    await salvarConfig('modeloLaudo', JSON.stringify({ assunto, texto }));
+    res.json({ sucesso: true, modelo: { assunto, texto } });
+  } catch (erro) { res.status(500).json({ sucesso: false, erro: erro.message }); }
+});
+
+// Marca o laudo como enviado (o prazo de 2 dias começa a contar)
+function registrarEnvioDoLaudo(contrato, meio, para, usuario) {
+  contrato.laudoEnvios.push({ data: new Date(), meio, para: String(para || '').slice(0, 200), usuario: usuario ? usuario.nome : '' });
+  if (!contrato.laudoEnviadoEm) contrato.laudoEnviadoEm = new Date(`${diaBR(new Date())}T00:00:00.000Z`);
+  contrato.dataAtualizacao = new Date();
+}
+
+// WhatsApp (o envio é feito no aparelho) ou texto copiado / outro meio
+app.post('/api/contracts/:id/laudo/envio', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    if (!['whatsapp', 'copiado', 'manual'].includes(b.meio)) return res.status(400).json({ sucesso: false, erro: 'Meio de envio inválido' });
+    registrarEnvioDoLaudo(contrato, b.meio, b.para, req.usuario);
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// E-mail pelo Gmail do sistema, com o laudo de saída (do Drive) em anexo
+app.post('/api/contracts/:id/laudo/email', async (req, res) => {
+  try {
+    if (viaEnvio() !== 'gmail') return res.status(400).json({ sucesso: false, erro: 'Envio pela API do Gmail não configurado' });
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    const para = String(b.para || '').split(/[,;\s]+/).map(e => e.trim().toLowerCase()).filter(Boolean);
+    if (!para.length || !para.every(emailValido)) return res.status(400).json({ sucesso: false, erro: 'Informe um e-mail válido do locatário' });
+    const assunto = String(b.assunto || '').trim().slice(0, 250);
+    const corpo = String(b.corpo || '').trim().slice(0, 20000);
+    if (!assunto || !corpo) return res.status(400).json({ sucesso: false, erro: 'Assunto e texto são obrigatórios' });
+    const anexos = [];
+    let total = 0;
+    for (const a of (contrato.anexosPacote || []).filter(x => x.tipo === 'laudo-saida' && x.driveId)) {
+      const arq = await driveBaixarArquivo(a.driveId);
+      total += arq.conteudo.length;
+      if (total > 24 * 1024 * 1024) break;
+      const ext = arq.tipo === 'application/pdf' ? '.pdf' : (arq.tipo === 'image/png' ? '.png' : (/jpe?g/.test(arq.tipo) ? '.jpg' : ''));
+      const nome = /\.[a-z0-9]{2,5}$/i.test(a.nome || '') ? a.nome : `Laudo de vistoria de saida - ${nomeArquivoSeguro(contrato.contrato, 30)}${ext}`;
+      anexos.push({ nome, tipo: arq.tipo, conteudo: arq.conteudo });
+    }
+    if (!anexos.length && !b.semAnexo) return res.status(400).json({ sucesso: false, erro: 'Nenhum laudo de saída anexado ao contrato (envie na janela de orçamentos, passo 3). Para mandar só o texto, confirme o envio sem anexo.' });
+    const meuEmail = req.usuario && emailValido(String(req.usuario.email || '')) ? String(req.usuario.email).toLowerCase() : null;
+    const cc = [...new Set([...(String(b.cc || '').split(/[,;\s]+/).map(e => e.trim().toLowerCase()).filter(emailValido)), ...(meuEmail ? [meuEmail] : [])])].filter(e => !para.includes(e));
+    const html = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#222">${escaparHtml(corpo).replace(/\n/g, '<br>')}</div>`;
+    const mime = montarMensagemComAnexos({ destinos: para, cc, assunto, html, texto: corpo, remetente: enderecoRemetente(), responderPara: meuEmail || undefined, anexos });
+    const resp = await fetch(`${GMAIL_UPLOAD_API}/users/me/messages/send?uploadType=media`, {
+      method: 'POST', headers: { Authorization: `Bearer ${await driveToken()}`, 'Content-Type': 'message/rfc822' }, body: mime
+    });
+    const dados = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(`Gmail recusou o envio (${(dados.error && (dados.error.message || dados.error.status)) || `HTTP ${resp.status}`})`);
+    registrarEnvioDoLaudo(contrato, 'email', para.join(', '), req.usuario);
+    if (!contrato.emailLocatario) contrato.emailLocatario = para[0];
+    await contrato.save();
+    console.log(`✉️  laudo de ${contrato.contrato} enviado → ${para.join(', ')} (${anexos.length} anexo(s))`);
+    res.json({ sucesso: true, contrato, para, cc, anexos: anexos.length });
+  } catch (erro) {
+    console.error('❌ envio do laudo:', erro.message);
+    res.status(502).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// ===== PROGRAMAÇÃO DO PAGAMENTO DA MÃO DE OBRA (V55) =====
+// Substitui as parcelas em aberto; as já pagas ficam como estão
+app.put('/api/repairs/:contractId/:reparoId/parcelas', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.contractId);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const reparo = contrato.reparos.id(req.params.reparoId);
+    if (!reparo) return res.status(404).json({ sucesso: false, erro: 'Reparo não encontrado' });
+    const b = req.body || {};
+    if (b.condicao && !['conclusao', 'sinal', 'data', 'parcelas'].includes(b.condicao)) return res.status(400).json({ sucesso: false, erro: 'Condição de pagamento inválida' });
+    const novas = Array.isArray(b.parcelas) ? b.parcelas : [];
+    if (novas.length > 24) return res.status(400).json({ sucesso: false, erro: 'No máximo 24 parcelas' });
+    const limpas = [];
+    for (const [i, p] of novas.entries()) {
+      const valor = Number(p.valor);
+      if (!(valor > 0)) return res.status(400).json({ sucesso: false, erro: `Parcela ${i + 1}: informe o valor` });
+      const naConclusao = !!p.naConclusao;
+      const vencimento = dataOuNada(p.vencimento);
+      if (!naConclusao && !vencimento) return res.status(400).json({ sucesso: false, erro: `Parcela ${i + 1}: informe o vencimento` });
+      limpas.push({ descricao: String(p.descricao || `Parcela ${i + 1}`).trim().slice(0, 80), vencimento: vencimento || undefined, valor: Math.round(valor * 100) / 100, naConclusao });
+    }
+    const pagas = (reparo.parcelas || []).filter(p => p.pagamentoId);
+    reparo.parcelas = [...pagas.map(p => p.toObject()), ...limpas];
+    reparo.condicaoPagamento = b.condicao || null;
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// Agenda de pagamentos (parcelas da mão de obra e materiais comprados) que ainda não foram pagos
+function agendaPagamentos(contratos, hoje) {
+  const itens = [];
+  for (const c of contratos) {
+    for (const r of (c.reparos || [])) {
+      for (const p of (r.parcelas || [])) {
+        if (p.pagamentoId) continue;
+        const liberada = !p.naConclusao || r.status === 'CONCLUIDO';
+        if (!liberada) continue; // aguardando a conclusão do serviço
+        const dia = p.vencimento ? diaGravado(p.vencimento) : (r.dataConclusao ? diaGravado(r.dataConclusao) : hoje);
+        itens.push({ c, tipo: 'Mão de obra', favorecido: r.prestadorNome || '-', descricao: `${r.descricao || 'Serviço'} · ${p.descricao || ''}`, valor: Number(p.valor) || 0, dia, atraso: diasEntre(dia, hoje) });
+      }
+    }
+    for (const a of (c.autorizacoesCompra || [])) {
+      if (a.situacao !== 'utilizada' || a.pagoEm || !a.vencimento) continue;
+      const dia = diaGravado(a.vencimento);
+      itens.push({ c, tipo: 'Material', favorecido: a.pagamento === 'reembolso' ? `${a.retiradoPor} (reembolso)` : a.estabelecimento, descricao: `${a.numero}${a.notaNumero ? ` · NF ${a.notaNumero}` : ''}`, valor: Number(a.valorNota) || 0, dia, atraso: diasEntre(dia, hoje) });
+    }
+  }
+  return itens.sort((x, y) => x.dia.localeCompare(y.dia));
+}
 
 // ===== MATERIAIS E AUTORIZAÇÕES DE COMPRA (V51) =====
 const PAGAMENTO_COMPRA = ['faturado', 'reembolso', 'imobiliaria'];
@@ -2768,6 +2998,7 @@ app.put('/api/contracts/:id/autorizacoes/:aid', async (req, res) => {
     if (b.notaNumero !== undefined) aut.notaNumero = textoLimpo(b.notaNumero, 40);
     if (b.compradoEm !== undefined) aut.compradoEm = dataOuNada(b.compradoEm) || undefined;
     if (b.pagoEm !== undefined) aut.pagoEm = dataOuNada(b.pagoEm) || undefined;
+    if (b.vencimento !== undefined) aut.vencimento = dataOuNada(b.vencimento) || undefined; // V55
     if (b.formaPagamento !== undefined) aut.formaPagamento = FORMAS_PAGAMENTO.includes(b.formaPagamento) ? b.formaPagamento : null;
     contrato.dataAtualizacao = new Date();
     await contrato.save();
