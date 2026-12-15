@@ -1390,6 +1390,46 @@
         grid-template-columns: repeat(2, 1fr);
       }
     }
+
+    /* V55: programação de pagamentos e mensagem do laudo */
+    .parc-lista { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 6px; }
+    .parc { display: grid; grid-template-columns: 1.4fr 100px 100px 1.6fr auto; gap: 8px; align-items: center; font-size: 12px; padding: 5px 8px; border-radius: 5px; background: #f7f9fb; border-left: 4px solid #2c5aa0; }
+    .parc.paga { border-left-color: #27ae60; opacity: .75; }
+    .parc.aguardando { border-left-color: #95a5a6; }
+    .parc.vencida { border-left-color: #c0392b; background: #fdf0ee; }
+    .parc.vencida .parc-sit { color: #c0392b; font-weight: bold; }
+    .parc.hoje { border-left-color: #e67e22; background: #fef5ec; }
+    .parc.hoje .parc-sit { color: #b35a12; font-weight: bold; }
+    .parc button { font-size: 11px; padding: 4px 8px; background: #16a085; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    .parc button.leve { background: #95a5a6; }
+    .parc-programar { margin: 4px 0 8px; font-size: 12px; }
+    .parc-programar summary { cursor: pointer; color: #2c5aa0; font-weight: bold; }
+    .parc-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+    .parc-form label { display: flex; flex-direction: column; font-size: 11px; color: #555; gap: 2px; }
+    .parc-form input, .parc-form select { padding: 5px; font-size: 12px; border: 1px solid #ccd3db; border-radius: 5px; width: 140px; }
+    .parc-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+    .parc-acoes button { font-size: 12px; padding: 5px 10px; background: #2c5aa0; color: #fff; border: none; border-radius: 5px; cursor: pointer; }
+    .parc-acoes button.leve { background: #95a5a6; }
+    .exec-novo-pag.pagando-parcela { outline: 2px solid #16a085; outline-offset: 3px; border-radius: 4px; }
+    .agenda-pag-resumo { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; margin-bottom: 8px; }
+    .agenda-pag-resumo .alerta { color: #c0392b; }
+    .agenda-pag-fav { margin-bottom: 8px; }
+    .agenda-pag-grupo { margin-top: 10px; }
+    .agenda-pag-tit { font-weight: bold; font-size: 13px; margin-bottom: 4px; }
+    .agenda-pag-grupo.vencida .agenda-pag-tit { color: #c0392b; }
+    .agenda-pag-grupo.hoje .agenda-pag-tit { color: #b35a12; }
+    .contato-locatario, .laudo-contato { display: flex; gap: 12px; flex-wrap: wrap; }
+    .contato-locatario label, .laudo-contato label { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 200px; font-size: 13px; }
+    .laudo-contato { margin: 10px 0; }
+    .laudo-contato input { padding: 8px; border: 1px solid #ccd3db; border-radius: 5px; font-size: 14px; }
+    .laudo-anexo { font-size: 12px; margin: 6px 0 10px; color: #555; }
+    .laudo-anexo .alerta { color: #c0392b; font-weight: bold; }
+    .laudo-anexo button.leve { font-size: 11px; padding: 3px 8px; background: #95a5a6; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    .laudo-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+    .laudo-botoes .laudo-whats { background: #25d366; }
+    .laudo-botoes .laudo-email { background: #2c5aa0; }
+    .laudo-historico { font-size: 12px; color: #555; margin-top: 10px; }
+    @media (max-width: 768px) { .parc { grid-template-columns: 1fr 1fr; } }
   </style>
 </head>
 <body>
@@ -1438,7 +1478,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V54.2 📨 Cotações de material</div>
+    <div class="version-badge">V55 📅 Agenda de pagamentos e laudo ao locatário</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1546,6 +1586,7 @@
         <button type="button" class="btn-secondary" onclick="exportarFinanceiroCSV()">⬇️ Exportar lançamentos (CSV)</button>
       </div>
       <div id="finCards" class="fin-cards"></div>
+      <div id="finAgenda" class="fin-painel"></div><!-- V55 -->
       <div id="finCobranca" class="fin-painel"></div>
       <div class="fin-painel"><h3>🏠 Por imóvel</h3><div id="finImoveis"></div></div>
       <div class="fin-painel"><h3>📒 Lançamentos do período</h3><div id="finLancamentos"></div></div>
@@ -1778,6 +1819,10 @@
           <label for="alertas-adm"><b>E-mails do administrativo</b> <small>(recebem os avisos de rescisão e o resumo das rescisões em aberto; separe por vírgula)</small></label>
           <input type="text" id="alertas-adm" placeholder="ex.: marisa@exemplo.com.br, simone@exemplo.com.br" autocomplete="off">
         </div>
+        <div class="alertas-grupo"><!-- V55 -->
+          <label for="alertas-fin"><b>E-mails do financeiro</b> <small>(recebem às 7h a lista de pagamentos a prestadores e lojas vencidos, de hoje e de amanhã; separe por vírgula)</small></label>
+          <input type="text" id="alertas-fin" placeholder="ex.: financeiro@exemplo.com.br" autocomplete="off">
+        </div>
 
         <div class="alertas-grupo">
           <b>Quais e-mails enviar</b>
@@ -1786,6 +1831,7 @@
           <label class="alertas-opcao"><input type="checkbox" id="alertas-responsavel"> <span><b>Novo responsável</b> — aviso a quem passou a ser o responsável por um contrato</span></label>
           <label class="alertas-opcao"><input type="checkbox" id="alertas-tarefas"> <span><b>Nova tarefa</b> — aviso a quem recebeu uma tarefa (as tarefas que vencem hoje ou estão atrasadas também entram no resumo diário)</span></label>
           <label class="alertas-opcao"><input type="checkbox" id="alertas-resumo"> <span><b>Resumo diário (7h)</b> — cada responsável recebe as pendências dos seus contratos; o administrativo recebe as rescisões em aberto</span></label>
+          <label class="alertas-opcao"><input type="checkbox" id="alertas-pagamentos"> <span><b>Agenda de pagamentos (7h)</b> — o financeiro recebe os pagamentos vencidos, de hoje e de amanhã (vai junto com o resumo diário)</span></label>
         </div>
 
         <div class="alertas-botoes">
@@ -1794,6 +1840,26 @@
           <button type="button" onclick="enviarResumoAgora()">📨 Enviar o resumo diário agora</button>
         </div>
         <div id="alertasMensagem" class="alertas-mensagem"></div>
+      </div>
+
+      <!-- V55: modelo da mensagem do laudo ao locatário - só para administradores -->
+      <div id="secaoModeloLaudo" class="usuarios-painel" style="display: none;">
+        <h3>📄 Mensagem do laudo ao locatário</h3>
+        <p class="usuarios-nota">Texto usado na janela “Comunicar o locatário” (WhatsApp e e-mail). Pode ser ajustado antes de cada envio. Campos que o sistema preenche:
+          <code>{locatario}</code> <code>{endereco}</code> <code>{contrato}</code> <code>{data_vistoria}</code> <code>{reparos}</code> <code>{prazo_retirada}</code> <code>{prazo_reparos}</code> <code>{usuario}</code></p>
+        <div class="alertas-grupo">
+          <label for="modelo-laudo-assunto"><b>Assunto do e-mail</b></label>
+          <input type="text" id="modelo-laudo-assunto" maxlength="200">
+        </div>
+        <div class="alertas-grupo">
+          <label for="modelo-laudo-texto"><b>Texto</b></label>
+          <textarea id="modelo-laudo-texto" rows="14" maxlength="5000" style="width:100%;font-family:inherit;font-size:13px;"></textarea>
+        </div>
+        <div class="alertas-botoes">
+          <button type="button" class="btn-success" onclick="salvarModeloLaudo()">💾 Salvar modelo</button>
+          <button type="button" onclick="salvarModeloLaudo(true)">↩️ Voltar ao texto padrão</button>
+        </div>
+        <div id="modeloLaudoMensagem" class="alertas-mensagem"></div>
       </div>
 
       <!-- CONFIGURAÇÕES DE LOGO -->
@@ -1916,6 +1982,11 @@
           <input type="text" id="novo-locatario" required>
         </div>
 
+        <div class="modal-form-group contato-locatario"><!-- V55 -->
+          <label>📞 WhatsApp / telefone do locatário <input type="tel" id="novo-telefoneLocatario" maxlength="25" placeholder="(17) 99999-9999"></label>
+          <label>✉️ E-mail do locatário <input type="email" id="novo-emailLocatario" maxlength="120" placeholder="opcional"></label>
+        </div>
+
         <div class="modal-form-group">
           <label>📍 Endereço:</label>
           <input type="text" id="novo-endereco" required>
@@ -2010,6 +2081,11 @@
         <div class="modal-form-group">
           <label>👤 Locatário:</label>
           <input type="text" id="edit-locatario">
+        </div>
+
+        <div class="modal-form-group contato-locatario"><!-- V55 -->
+          <label>📞 WhatsApp / telefone do locatário <input type="tel" id="edit-telefoneLocatario" maxlength="25" placeholder="(17) 99999-9999"></label>
+          <label>✉️ E-mail do locatário <input type="email" id="edit-emailLocatario" maxlength="120" placeholder="opcional"></label>
         </div>
 
         <div class="modal-form-group">
@@ -2436,6 +2512,36 @@
   </div>
 
   <!-- MODAL: CONTROLE DE CHAVES (V41) -->
+  <!-- V55: comunicar o locatário (laudo da vistoria com reparos) -->
+  <div id="modalLaudo" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">💬 Comunicar o locatário — laudo da vistoria</div>
+      <div id="laudoCabecalho" class="chaves-cabecalho"></div>
+      <div class="laudo-contato">
+        <label>📞 WhatsApp do locatário <input type="tel" id="laudo-telefone" maxlength="25" placeholder="(17) 99999-9999"></label>
+        <label>✉️ E-mail do locatário <input type="email" id="laudo-email" maxlength="120" placeholder="locatario@exemplo.com"></label>
+      </div>
+      <div class="modal-form-group">
+        <label for="laudo-assunto">Assunto (e-mail)</label>
+        <input type="text" id="laudo-assunto" maxlength="250">
+      </div>
+      <div class="modal-form-group">
+        <label for="laudo-texto">Mensagem <small>(pode ajustar antes de enviar)</small></label>
+        <textarea id="laudo-texto" rows="14" style="width:100%;font-family:inherit;font-size:13px;"></textarea>
+      </div>
+      <div id="laudoAnexo" class="laudo-anexo"></div>
+      <div class="laudo-botoes">
+        <button type="button" class="laudo-whats" onclick="enviarLaudoWhatsApp()">🟢 WhatsApp</button>
+        <button type="button" id="laudo-btn-email" class="laudo-email" onclick="enviarLaudoEmail()">✉️ Enviar e-mail</button>
+        <button type="button" class="btn-secondary" onclick="copiarTextoLaudo()">📋 Copiar texto</button>
+        <button type="button" class="btn-secondary" onclick="const id = contratoEmLaudo; fecharModalLaudo(); registrarEnvioLaudo(id)">📄 Só registrar a data</button>
+        <button type="button" class="btn-secondary" onclick="fecharModalLaudo()">Fechar</button>
+      </div>
+      <div id="laudoMensagem" class="alertas-mensagem"></div>
+      <div id="laudoHistorico" class="laudo-historico"></div>
+    </div>
+  </div>
+
   <div id="modalChaves" class="modal">
     <div class="modal-content">
       <div class="modal-header">🔑 Controle de chaves</div>
@@ -2750,6 +2856,7 @@
       document.getElementById('usuarioNome').textContent = `👤 ${u.nome}`;
       document.getElementById('secaoUsuarios').style.display = u.papel === 'admin' ? 'block' : 'none';
       document.getElementById('secaoAlertas').style.display = u.papel === 'admin' ? 'block' : 'none'; // V43
+      document.getElementById('secaoModeloLaudo').style.display = u.papel === 'admin' ? 'block' : 'none'; // V55
       if (u.papel === 'admin') { carregarUsuarios(); carregarAlertas(); }
     }
 
@@ -2874,7 +2981,10 @@
         const e = escaparHTML;
         const c = d.config;
         document.getElementById('alertas-adm').value = (c.emailsAdministrativo || []).join(', ');
+        document.getElementById('alertas-fin').value = (c.emailsFinanceiro || []).join(', '); // V55
         ['rescisao', 'chaves', 'responsavel', 'resumo', 'tarefas'].forEach(k => { document.getElementById(`alertas-${k}`).checked = !!c[k]; });
+        document.getElementById('alertas-pagamentos').checked = c.pagamentos !== false;
+        carregarModeloLaudoConfig(); // V55
         const linhas = [];
         linhas.push(d.smtpConfigurado
           ? `<div class="linha ok">✅ Envio de e-mail configurado ${d.via === 'gmail' ? 'pela <b>API do Gmail</b>' : 'por <b>SMTP</b>'}. Remetente: <b>${e(d.remetente)}</b>. Use “Enviar e-mail de teste” para confirmar.</div>`
@@ -2894,6 +3004,8 @@
       mensagemAlertas('');
       const corpo = {
         emailsAdministrativo: document.getElementById('alertas-adm').value,
+        emailsFinanceiro: document.getElementById('alertas-fin').value, // V55
+        pagamentos: document.getElementById('alertas-pagamentos').checked,
         rescisao: document.getElementById('alertas-rescisao').checked,
         chaves: document.getElementById('alertas-chaves').checked,
         responsavel: document.getElementById('alertas-responsavel').checked,
@@ -3429,6 +3541,9 @@
       { chave: 'orcamentos', nivel: 'medio', abrir: 'orcamentos', get titulo() { return `Orçamentos incompletos (menos de ${MINIMO_ORCAMENTOS})`; }, regra: c => faseReparoAtual(c) === 'orcamentos' && (c.orcamentos || []).length < MINIMO_ORCAMENTOS },
       { chave: 'rescisao', titulo: `Rescisão com prazo vencido (${PRAZO_RESCISAO_DIAS} dias para o termo)`, abrir: 'rescisao', regra: c => { const i = infoRescisao(c); return i.pendente && i.dias !== null && i.dias > PRAZO_RESCISAO_DIAS; } },
       { chave: 'tarefas', titulo: 'Tarefas com prazo vencido', abrir: 'tarefas', regra: c => tarefasDe(c).some(tarefaAtrasada) },
+      // V55: agenda de pagamentos (mão de obra e materiais)
+      { chave: 'pagvencido', titulo: 'Pagamento a prestador ou loja vencido', abrir: 'reparos', regra: c => agendaPagamentosPainel([c]).some(i => i.situacao === 'vencida') },
+      { chave: 'paghoje', nivel: 'medio', titulo: 'Pagamento que vence hoje ou amanhã', abrir: 'reparos', regra: c => agendaPagamentosPainel([c]).some(i => (i.situacao === 'hoje' || (i.situacao === 'avencer' && i.d === 1))) },
       // V47: ação de despejo
       { chave: 'despejoprazo', titulo: 'Despejo: prazo de desocupação voluntária vencido (pedir o mandado)', abrir: 'despejo', regra: c => { if (!despejoEmAndamento(c) || !['liminar', 'sentenca'].includes(c.despejo.fase)) return false; const d = diasAteDespejo(c.despejo.prazoDesocupacao); return d !== null && d < 0; } },
       { chave: 'despejoagenda', nivel: 'medio', titulo: 'Despejo agendado para hoje ou amanhã', abrir: 'despejo', regra: c => { if (!despejoEmAndamento(c)) return false; const d = diasAteDespejo(c.despejo.dataCumprimento); return d !== null && d >= 0 && d <= 1; } },
@@ -4871,7 +4986,7 @@ ${htmlTermo(t, false)}
         const d = decisaoVistoria(c);
         if (d === 'liberado') return { rotulo: '✅ Finalizar', acao: `finalizarContrato('${id}')` };
         if (d === 'reparos' || laudoVencido(c)) return { rotulo: '🛠️ Assumir', acao: `assumirReparos('${id}')` };
-        if (!c.laudoEnviadoEm) return { rotulo: '📄 Enviei o laudo', acao: `registrarEnvioLaudo('${id}')` };
+        if (!c.laudoEnviadoEm) return { rotulo: '💬 Enviar o laudo', acao: `abrirComunicarLaudo('${id}')` }; // V55
         return { rotulo: '🔑 Loc. retirou', acao: `abrirModalChaves('${id}', 'retirada-locatario')` };
       }
       if (estagio === COL.REPARO_LOCATARIO) {
@@ -7035,7 +7150,8 @@ ${htmlTermo(t, false)}
       // Ações extras da etapa "laudo"
       const extras = [];
       if (s.etapa === 'laudo') {
-        extras.push(`<button type="button" class="btn-secondary" onclick="registrarEnvioLaudo('${c._id}')">📄 ${c.laudoEnviadoEm ? 'Alterar data do envio do laudo' : 'Registrar envio do laudo'}</button>`);
+        extras.push(`<button type="button" style="background:#27ae60" onclick="abrirComunicarLaudo('${c._id}')">💬 ${c.laudoEnviadoEm ? 'Reenviar o laudo ao locatário' : 'Comunicar o locatário (WhatsApp / e-mail)'}</button>`); // V55
+        extras.push(`<button type="button" class="btn-secondary" onclick="registrarEnvioLaudo('${c._id}')">📄 ${c.laudoEnviadoEm ? 'Alterar data do envio do laudo' : 'Só registrar a data do envio'}</button>`);
         extras.push(`<button type="button" style="background:#d35400" onclick="passarParaOrcamentos('${c._id}')">💰 Locatário não retirou → orçamentos com prestador</button>`);
       }
       document.getElementById('chavesAcoesExtras').innerHTML = extras.join('');
@@ -7191,7 +7307,9 @@ ${htmlTermo(t, false)}
         fecharModalChaves();
         if (tipo === 'entrega-locatario') mostrarAlertsChavesRecebidas(c.contrato, c.locatario);
         else mostrarToast(`🔑 ${MOV_CHAVES[tipo].nome} — registrado`);
-        if (tipo === 'devolucao-prestador' && faseReparoAtual(data.contrato) === 'execucao') {
+        if (tipo === 'devolucao-vistoriador' && resultado === 'com-reparos' && data.contrato.tipoDesocupacao !== 'despejo' && !data.contrato.laudoEnviadoEm) {
+          setTimeout(() => abrirComunicarLaudo(c._id), 900); // V55: já abre a mensagem ao locatário
+        } else if (tipo === 'devolucao-prestador' && faseReparoAtual(data.contrato) === 'execucao') {
           setTimeout(() => { if (confirm('O prestador devolveu as chaves. Os reparos foram concluídos?')) concluirReparo(c._id); }, 900);
         } else if (['devolucao-vistoriador', 'devolucao-prestador', 'entrega-locatario', 'devolucao-locatario'].includes(tipo) && imovelLiberado(data.contrato)) {
           setTimeout(() => oferecerFinalizar(c._id), 1200); // V49: imóvel liberado
@@ -7348,6 +7466,8 @@ ${testemunhas.length ? `<div style="margin-top:26pt; font-size:10pt; font-weight
     function abrirModalNovoContrato() {
       document.getElementById('novo-contrato').value = '';
       document.getElementById('novo-locatario').value = '';
+      document.getElementById('novo-telefoneLocatario').value = ''; // V55
+      document.getElementById('novo-emailLocatario').value = '';
       document.getElementById('novo-endereco').value = '';
       document.getElementById('novo-comunicacao').value = '';
       document.getElementById('novo-agendamento').value = '';
@@ -7385,6 +7505,8 @@ ${testemunhas.length ? `<div style="margin-top:26pt; font-size:10pt; font-weight
       const dados = {
         contrato,
         locatario,
+        telefoneLocatario: document.getElementById('novo-telefoneLocatario').value.trim(), // V55
+        emailLocatario: document.getElementById('novo-emailLocatario').value.trim(),
         endereco,
         tipoDesocupacao: document.getElementById('novo-tipoDesocupacao').value,
         comunicacaoInquilino: document.getElementById('novo-comunicacao').value ? new Date(document.getElementById('novo-comunicacao').value + 'T00:00:00Z').toISOString() : null,
@@ -7445,6 +7567,8 @@ ${testemunhas.length ? `<div style="margin-top:26pt; font-size:10pt; font-weight
 
       document.getElementById('edit-contrato').value = c.contrato;
       document.getElementById('edit-locatario').value = c.locatario;
+      document.getElementById('edit-telefoneLocatario').value = c.telefoneLocatario || ''; // V55
+      document.getElementById('edit-emailLocatario').value = c.emailLocatario || '';
       document.getElementById('edit-endereco').value = c.endereco || '';
       document.getElementById('edit-comunicacao').value = c.comunicacaoInquilino ? c.comunicacaoInquilino.split('T')[0] : '';
       document.getElementById('edit-termoAssinado').checked = !!c.termoComunicacaoAssinado; // V50
@@ -7502,6 +7626,8 @@ ${testemunhas.length ? `<div style="margin-top:26pt; font-size:10pt; font-weight
 
       const dados = {
         locatario: document.getElementById('edit-locatario').value,
+        telefoneLocatario: document.getElementById('edit-telefoneLocatario').value.trim(), // V55
+        emailLocatario: document.getElementById('edit-emailLocatario').value.trim(),
         endereco: document.getElementById('edit-endereco').value,
         tipoDesocupacao: document.getElementById('edit-tipoDesocupacao').value,
         comunicacaoInquilino: comunicacao ? new Date(comunicacao + 'T00:00:00Z').toISOString() : null,
@@ -8784,7 +8910,8 @@ ${cfg.observacao ? `<div class="obs">${escaparHTML(cfg.observacao)}</div>` : ''}
             <button type="button" onclick="imprimirAutorizacaoCompra('${c._id}', '${a._id}')">🖨️ Imprimir</button>
             ${a.situacao === 'emitida' ? `<button type="button" class="verde" onclick="registrarCompra('${a._id}')">🛒 Registrar compra</button>
               <button type="button" class="perigo" onclick="cancelarAutorizacao('${a._id}')">✘ Cancelar</button>` : ''}
-            ${a.situacao === 'utilizada' && !a.pagoEm ? `<button type="button" class="verde" onclick="registrarPagamentoCompra('${a._id}')">💳 Registrar pagamento</button>` : ''}
+            ${a.situacao === 'utilizada' && !a.pagoEm ? `<button type="button" class="verde" onclick="registrarPagamentoCompra('${a._id}')">💳 Registrar pagamento</button>
+              <button type="button" onclick="definirVencimentoCompra('${a._id}')">📅 ${a.vencimento ? `Vence ${formatarDataCompleta(isoDia(a.vencimento))}` : 'Definir vencimento'}</button>` : ''}
           </div>
         </div>`).join('') : '<div class="sub">Nenhuma autorização emitida.</div>'}
         ${livres.length ? `<details class="fin-emitir" ${auts.length ? '' : 'open'}><summary>📝 Emitir autorização sem cotação</summary>
@@ -9385,8 +9512,11 @@ ${cot.itens.map((it, i) => `<tr><td class="n">${i + 1}</td><td>${e(it.descricao)
       const notaNumero = prompt('Número da nota fiscal / cupom (opcional):') || '';
       const compradoEm = perguntarData('Data da compra (dd/mm/aaaa):');
       if (!compradoEm) return;
+      // V55: vencimento do pagamento (boleto/fatura da loja ou reembolso ao prestador)
+      const vencimento = perguntarData(a && a.pagamento === 'reembolso' ? 'Quando reembolsar o prestador? (dd/mm/aaaa)' : 'Vencimento do pagamento à loja (dd/mm/aaaa):');
+      if (!vencimento) return;
       try {
-        await chamarApiExecucao('PUT', `/contracts/${contratoEmExecucao}/autorizacoes/${aid}`, { situacao: 'utilizada', valorNota, notaNumero, compradoEm });
+        await chamarApiExecucao('PUT', `/contracts/${contratoEmExecucao}/autorizacoes/${aid}`, { situacao: 'utilizada', valorNota, notaNumero, compradoEm, vencimento });
         depoisDaExecucao('🛒 Compra registrada');
       } catch (erro) { falhaExecucao(erro); }
     }
@@ -9529,6 +9659,8 @@ ${comValor ? `<tr><td colspan="4" class="v"><b>Total cotado</b></td><td class="v
         card('#e67e22', moeda(aPagarMO + aPagarMat), '⏳ A pagar agora', `mão de obra ${moeda(aPagarMO)} · materiais ${moeda(aPagarMat)}`) +
         card('#7f8c8d', String(autAbertas), '🧾 Autorizações em aberto', autLimite ? `limite somado ${moeda(autLimite)}` : 'emitidas, aguardando a compra');
 
+      document.getElementById('finAgenda').innerHTML = htmlAgendaPagamentos(); // V55
+
       // Quem vai pagar a conta (imóveis ainda não encerrados)
       const abertos = resumos.filter(x => x.f.total > 0 && estagioKanban(x.c) !== COL.ENCERRADO);
       const grupos = { locatario: 0, proprietario: 0, imobiliaria: 0, '': 0 };
@@ -9624,8 +9756,10 @@ ${comValor ? `<tr><td colspan="4" class="v"><b>Total cotado</b></td><td class="v
         : '';
 
       const reparos = [...(c.reparos || [])].sort((a, b) => (a.status === 'CONCLUIDO') - (b.status === 'CONCLUIDO'));
+      Object.keys(parcelaEmPagamento).forEach(k => delete parcelaEmPagamento[k]); // V55: o formulário foi redesenhado
       document.getElementById('listaReparosModal').innerHTML = reparos.length ? reparos.map(r => cartaoExecucao(c, r)).join('')
         : '<div class="orc-vazio">Nenhum reparo registrado. Clique em “➕ Novo reparo”.</div>';
+      reparos.forEach(r => atualizarFormParcelas(r._id)); // V55
       document.getElementById('execMateriais').innerHTML = htmlMateriais(c); // V51
       somarCotacao(); // V51.2
     }
@@ -9658,6 +9792,7 @@ ${comValor ? `<tr><td colspan="4" class="v"><b>Total cotado</b></td><td class="v
             : `<button type="button" class="verde" onclick="concluirUmReparo('${id}')">✅ Concluir hoje</button>`}
           <button type="button" class="perigo" onclick="deletarReparo('${c._id}', '${id}')">🗑️</button>
         </div>
+        ${htmlParcelas(c, r)}
         <div class="exec-pag-titulo">💳 Pagamentos da mão de obra${pago ? ` · total ${formatarMoeda(pago)}` : ''}${r.valorServico ? ` de ${formatarMoeda(r.valorServico)}` : ''}</div>
         <div class="exec-pagamentos">${pagos.length ? pagos.map(p => `
           <div class="exec-pag">
@@ -9768,11 +9903,25 @@ ${comValor ? `<tr><td colspan="4" class="v"><b>Total cotado</b></td><td class="v
       if (arquivo && arquivo.size > TAMANHO_MAXIMO_ARQUIVO) { mostrarToast('❌ Arquivo maior que 10 MB', true); return; }
       const linkEl = document.getElementById(`pg-link-${rid}`);
       const id = contratoEmExecucao;
+      // V55: pagamento de uma parcela programada
+      const parcelaId = parcelaEmPagamento[rid] || null;
+      let antesDaConclusao = false;
+      if (parcelaId) {
+        const c = contratos.find(x => x._id === id);
+        const rep = c && (c.reparos || []).find(x => x._id === rid);
+        const par = rep && (rep.parcelas || []).find(x => x._id === parcelaId);
+        if (par && par.naConclusao && rep.status !== 'CONCLUIDO') {
+          if (!confirm('Esta parcela é para pagar NA CONCLUSÃO, e o serviço ainda não tem data de fim.\n\nPagar mesmo assim?')) return;
+          antesDaConclusao = true;
+        }
+      }
       try {
         const r = await chamarApiExecucao('POST', `/repairs/${id}/${rid}/pagamentos`, {
           data, valor, forma: document.getElementById(`pg-forma-${rid}`).value,
-          observacao: document.getElementById(`pg-obs-${rid}`).value, arquivoUrl: linkEl ? linkEl.value.trim() : ''
+          observacao: document.getElementById(`pg-obs-${rid}`).value, arquivoUrl: linkEl ? linkEl.value.trim() : '',
+          ...(parcelaId ? { parcelaId, antesDaConclusao } : {})
         });
+        delete parcelaEmPagamento[rid];
         if (arquivo) await enviarComprovante(id, rid, r.pagamento._id, arquivo);
         depoisDaExecucao(arquivo ? '💳 Pagamento lançado e comprovante salvo no Google Drive' : '💳 Pagamento lançado');
       } catch (erro) { falhaExecucao(erro); renderizarModalExecucao(); }
@@ -10085,6 +10234,448 @@ ${cfg.observacao ? `<div class="obs">${e(cfg.observacao)}</div>` : ''}
         ],
         observacao: 'Valores conforme lançados no painel (serviços e pagamentos na janela de reparos; materiais nas autorizações de compra, pelo valor da nota).'
       });
+    }
+
+    // ========= PROGRAMAÇÃO E AGENDA DE PAGAMENTOS (V55) =========
+    const NOMES_CONDICAO = { conclusao: 'À vista na conclusão', sinal: 'Sinal + restante', data: 'Data fixa', parcelas: 'Parcelas' };
+    const parcelaEmPagamento = {}; // reparoId → parcelaId sendo paga no formulário
+    function hojeISO() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()); }
+    function somarDiasISO(iso, n) { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+    function diasAteISO(iso) { return Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${hojeISO()}T00:00:00Z`)) / 86400000); }
+
+    // Situação de uma parcela: paga, aguardando conclusão, vencida, hoje, a vencer
+    function situacaoParcela(r, p) {
+      if (p.pagamentoId) {
+        const pg = (r.pagamentos || []).find(x => x._id === p.pagamentoId);
+        return { chave: 'paga', texto: `✅ Paga${pg ? ` em ${formatarDataCompleta(isoDia(pg.data))}` : ''}` };
+      }
+      if (p.naConclusao && r.status !== 'CONCLUIDO') return { chave: 'aguardando', texto: '⏳ Liberada só na conclusão do serviço' };
+      const dia = p.vencimento ? isoDia(p.vencimento) : (r.dataConclusao ? isoDia(r.dataConclusao) : hojeISO());
+      const d = diasAteISO(dia);
+      if (d < 0) return { chave: 'vencida', texto: `⚠️ Vencida há ${-d} dia(s)`, dia, d };
+      if (d === 0) return { chave: 'hoje', texto: '📅 Vence hoje', dia, d };
+      return { chave: 'avencer', texto: `Vence em ${formatarDataCompleta(dia)}${d <= 7 ? ` (${d} dia(s))` : ''}`, dia, d };
+    }
+
+    function htmlParcelas(c, r) {
+      const e = escaparHTML;
+      const id = r._id;
+      const parcelas = r.parcelas || [];
+      const totalProg = parcelas.reduce((s, p) => s + (Number(p.valor) || 0), 0);
+      const pagoParc = parcelas.filter(p => p.pagamentoId).reduce((s, p) => s + (Number(p.valor) || 0), 0);
+      const lista = parcelas.map(p => {
+        const s = situacaoParcela(r, p);
+        return `<div class="parc ${s.chave}">
+          <span class="parc-desc">${e(p.descricao || 'Parcela')}</span>
+          <span>${p.naConclusao ? 'na conclusão' : formatarDataCompleta(isoDia(p.vencimento))}</span>
+          <b>${formatarMoeda(p.valor)}</b>
+          <span class="parc-sit">${s.texto}</span>
+          ${p.pagamentoId ? '' : `<button type="button" class="${s.chave === 'aguardando' ? 'leve' : 'verde'}" onclick="pagarParcela('${id}', '${p._id}')">💳 Pagar</button>`}
+        </div>`;
+      }).join('');
+      const diferente = r.valorServico && parcelas.length && Math.abs(totalProg - r.valorServico) > 0.009;
+      return `<div class="exec-pag-titulo">📅 Programação do pagamento${r.condicaoPagamento ? ` · ${e(NOMES_CONDICAO[r.condicaoPagamento] || '')}` : ''}${parcelas.length ? ` · ${formatarMoeda(totalProg)}` : ''}</div>
+        ${diferente ? `<div class="sub exec-atraso">⚠️ As parcelas somam ${formatarMoeda(totalProg)} e a mão de obra está em ${formatarMoeda(r.valorServico)}.</div>` : ''}
+        <div class="parc-lista">${lista || '<div class="sub">Nenhum pagamento programado. Combine a condição com o prestador e programe abaixo.</div>'}</div>
+        <details class="parc-programar" ${parcelas.length ? '' : ''}>
+          <summary>${parcelas.length ? '✏️ Reprogramar (parcelas em aberto)' : '📅 Programar pagamento'}</summary>
+          <div class="parc-form">
+            <label>Condição<select id="pp-cond-${id}" onchange="atualizarFormParcelas('${id}')">
+              ${Object.entries(NOMES_CONDICAO).map(([v, n]) => `<option value="${v}" ${v === (r.condicaoPagamento || 'sinal') ? 'selected' : ''}>${n}</option>`).join('')}
+            </select></label>
+            <label>${pagoParc ? 'Valor a programar (R$)' : 'Valor total (R$)'}<input type="number" step="0.01" min="0" id="pp-total-${id}" value="${r.valorServico ? Math.max(0, Math.round((r.valorServico - pagoParc) * 100) / 100) || '' : ''}"></label>
+            <label class="pp-sinal">Sinal (%)<input type="number" min="1" max="99" id="pp-pct-${id}" value="50"></label>
+            <label class="pp-data">Data <span class="pp-data-rot"></span><input type="date" id="pp-data-${id}" value="${hojeISO()}"></label>
+            <label class="pp-resto">Restante<select id="pp-resto-${id}"><option value="conclusao">na conclusão</option><option value="data">em data fixa</option></select></label>
+            <label class="pp-resto-data">Data do restante<input type="date" id="pp-restodata-${id}" value="${somarDiasISO(hojeISO(), 15)}"></label>
+            <label class="pp-n">Nº de parcelas<input type="number" min="2" max="24" id="pp-n-${id}" value="2"></label>
+            <label class="pp-int">A cada (dias)<input type="number" min="1" max="120" id="pp-int-${id}" value="30"></label>
+          </div>
+          <div class="parc-acoes">
+            <button type="button" onclick="salvarProgramacao('${id}')">💾 Gerar e salvar parcelas</button>
+            ${parcelas.some(p => !p.pagamentoId) ? `<button type="button" class="leve" onclick="limparProgramacao('${id}')">Apagar parcelas em aberto</button>` : ''}
+          </div>
+          <div class="sub">As parcelas já pagas não mudam. “Na conclusão” só libera o pagamento depois de informada a data de fim do serviço.</div>
+        </details>`;
+    }
+
+    // Mostra só os campos da condição escolhida
+    function atualizarFormParcelas(rid) {
+      const cond = (document.getElementById(`pp-cond-${rid}`) || {}).value;
+      const caixa = document.getElementById(`pp-cond-${rid}`) && document.getElementById(`pp-cond-${rid}`).closest('.parc-form');
+      if (!caixa) return;
+      const ver = (cls, sim) => caixa.querySelectorAll(cls).forEach(el => { el.style.display = sim ? '' : 'none'; });
+      const resto = (document.getElementById(`pp-resto-${rid}`) || {}).value;
+      ver('.pp-sinal', cond === 'sinal');
+      ver('.pp-data', cond !== 'conclusao');
+      ver('.pp-resto', cond === 'sinal');
+      ver('.pp-resto-data', cond === 'sinal' && resto === 'data');
+      ver('.pp-n', cond === 'parcelas');
+      ver('.pp-int', cond === 'parcelas');
+      const rot = caixa.querySelector('.pp-data-rot');
+      if (rot) rot.textContent = cond === 'sinal' ? 'do sinal' : (cond === 'parcelas' ? 'da 1ª parcela' : 'do pagamento');
+      const restoSel = document.getElementById(`pp-resto-${rid}`);
+      if (restoSel && !restoSel.dataset.ligado) { restoSel.dataset.ligado = '1'; restoSel.addEventListener('change', () => atualizarFormParcelas(rid)); }
+    }
+
+    // Monta as parcelas a partir da condição (centavos acertados na última)
+    function gerarParcelas(rid) {
+      const v = id => document.getElementById(`${id}-${rid}`).value;
+      const cond = v('pp-cond');
+      const total = Math.round(Number(v('pp-total')) * 100) / 100;
+      if (!(total > 0)) throw new Error('Informe o valor total da mão de obra');
+      const data = v('pp-data');
+      if (cond === 'conclusao') return [{ descricao: 'Pagamento na conclusão', naConclusao: true, valor: total }];
+      if (!data) throw new Error('Informe a data');
+      const iso = d => `${d}T00:00:00.000Z`;
+      if (cond === 'data') return [{ descricao: 'Pagamento', vencimento: iso(data), valor: total }];
+      if (cond === 'sinal') {
+        const pct = Number(v('pp-pct'));
+        if (!(pct > 0 && pct < 100)) throw new Error('O sinal deve ser entre 1% e 99%');
+        const sinal = Math.round(total * pct) / 100;
+        const resto = Math.round((total - sinal) * 100) / 100;
+        const naConclusao = v('pp-resto') === 'conclusao';
+        if (!naConclusao && !v('pp-restodata')) throw new Error('Informe a data do restante');
+        return [
+          { descricao: `Sinal ${pct}%`, vencimento: iso(data), valor: sinal },
+          { descricao: `Restante ${100 - pct}%${naConclusao ? ' na conclusão' : ''}`, naConclusao, vencimento: naConclusao ? null : iso(v('pp-restodata')), valor: resto }
+        ];
+      }
+      const n = Math.round(Number(v('pp-n')));
+      const intervalo = Math.round(Number(v('pp-int')));
+      if (!(n >= 2 && n <= 24)) throw new Error('Entre 2 e 24 parcelas');
+      if (!(intervalo >= 1)) throw new Error('Informe o intervalo em dias');
+      const base = Math.floor((total / n) * 100) / 100;
+      return Array.from({ length: n }, (_, i) => ({
+        descricao: `Parcela ${i + 1}/${n}`,
+        vencimento: iso(somarDiasISO(data, i * intervalo)),
+        valor: i === n - 1 ? Math.round((total - base * (n - 1)) * 100) / 100 : base
+      }));
+    }
+
+    async function salvarProgramacao(rid) {
+      let parcelas;
+      try { parcelas = gerarParcelas(rid); } catch (erro) { mostrarToast(`❌ ${erro.message}`, true); return; }
+      const c = contratos.find(x => x._id === contratoEmExecucao);
+      const r = c && (c.reparos || []).find(x => x._id === rid);
+      const abertas = r ? (r.parcelas || []).filter(p => !p.pagamentoId).length : 0;
+      const resumo = parcelas.map(p => `• ${p.descricao}: ${formatarMoeda(p.valor)} ${p.naConclusao ? '(na conclusão)' : `em ${formatarDataCompleta(p.vencimento.slice(0, 10))}`}`).join('\n');
+      if (!confirm(`${abertas ? `As ${abertas} parcela(s) em aberto serão substituídas.\n\n` : ''}${resumo}\n\nSalvar esta programação?`)) return;
+      // valor da mão de obra = parcelas já pagas + o que foi programado agora
+      const pagoParc = r ? (r.parcelas || []).filter(p => p.pagamentoId).reduce((s, p) => s + (Number(p.valor) || 0), 0) : 0;
+      const total = Math.round((Number(document.getElementById(`pp-total-${rid}`).value) + pagoParc) * 100) / 100;
+      try {
+        if (r && total > 0 && Math.abs(total - (Number(r.valorServico) || 0)) > 0.009) {
+          if (!confirm(`A mão de obra passa a ser ${formatarMoeda(total)} (era ${formatarMoeda(r.valorServico || 0)}). Confirmar?`)) return;
+          await chamarApiExecucao('PUT', `/repairs/${contratoEmExecucao}/${rid}`, { valorServico: total });
+        }
+        await chamarApiExecucao('PUT', `/repairs/${contratoEmExecucao}/${rid}/parcelas`, { condicao: document.getElementById(`pp-cond-${rid}`).value, parcelas });
+        depoisDaExecucao(`📅 ${parcelas.length} parcela(s) programada(s)`);
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    async function limparProgramacao(rid) {
+      if (!confirm('Apagar as parcelas em aberto deste serviço? (as já pagas continuam)')) return;
+      try {
+        await chamarApiExecucao('PUT', `/repairs/${contratoEmExecucao}/${rid}/parcelas`, { condicao: null, parcelas: [] });
+        depoisDaExecucao('🗑️ Programação apagada');
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    // "Pagar" uma parcela: preenche o formulário de pagamento do serviço com o valor e a descrição
+    function pagarParcela(rid, pid) {
+      const c = contratos.find(x => x._id === contratoEmExecucao);
+      const r = c && (c.reparos || []).find(x => x._id === rid);
+      const p = r && (r.parcelas || []).find(x => x._id === pid);
+      if (!p) return;
+      parcelaEmPagamento[rid] = pid;
+      document.getElementById(`pg-valor-${rid}`).value = p.valor;
+      document.getElementById(`pg-obs-${rid}`).value = p.descricao || '';
+      document.getElementById(`pg-data-${rid}`).value = hojeISO();
+      const form = document.getElementById(`pg-valor-${rid}`).closest('.exec-novo-pag');
+      form.classList.add('pagando-parcela');
+      form.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      mostrarToast(`💳 ${p.descricao}: confira a data, a forma e o comprovante e clique em “Lançar pagamento”`);
+    }
+
+    // Agenda (parcelas e materiais ainda não pagos), para a aba Financeiro e o "Atenção hoje"
+    function agendaPagamentosPainel(lista = contratos) {
+      const itens = [];
+      lista.forEach(c => {
+        (c.reparos || []).forEach(r => (r.parcelas || []).forEach(p => {
+          if (p.pagamentoId) return;
+          const s = situacaoParcela(r, p);
+          itens.push({ c, r, p, tipo: 'Mão de obra', favorecido: r.prestadorNome || '-', descricao: `${r.descricao || 'Serviço'} · ${p.descricao || ''}`,
+            valor: Number(p.valor) || 0, dia: s.dia || null, d: s.d ?? null, situacao: s.chave,
+            acao: `abrirPagamentoDaAgenda('${c._id}', '${r._id}', '${p._id}')` });
+        }));
+        (c.autorizacoesCompra || []).filter(a => a.situacao === 'utilizada' && !a.pagoEm).forEach(a => {
+          const dia = a.vencimento ? isoDia(a.vencimento) : null;
+          const d = dia ? diasAteISO(dia) : null;
+          itens.push({ c, a, tipo: 'Material', favorecido: a.pagamento === 'reembolso' ? `${a.retiradoPor} (reembolso)` : a.estabelecimento,
+            descricao: `${a.numero}${a.notaNumero ? ` · NF ${a.notaNumero}` : ''}`, valor: Number(a.valorNota) || 0, dia, d,
+            situacao: d === null ? 'semdata' : (d < 0 ? 'vencida' : (d === 0 ? 'hoje' : 'avencer')),
+            acao: `abrirPagamentoCompraDaAgenda('${c._id}', '${a._id}')` });
+        });
+      });
+      return itens.sort((x, y) => (x.dia || '9999').localeCompare(y.dia || '9999'));
+    }
+
+    function abrirPagamentoDaAgenda(cid, rid, pid) {
+      abrirModalReparos(cid);
+      setTimeout(() => pagarParcela(rid, pid), 300);
+    }
+    function abrirPagamentoCompraDaAgenda(cid, aid) {
+      abrirModalReparos(cid);
+      setTimeout(() => registrarPagamentoCompra(aid), 300);
+    }
+    async function definirVencimentoCompra(aid) {
+      const venc = perguntarData('Vencimento do pagamento (dd/mm/aaaa):');
+      if (!venc) return;
+      try {
+        await chamarApiExecucao('PUT', `/contracts/${contratoEmExecucao}/autorizacoes/${aid}`, { vencimento: venc });
+        depoisDaExecucao('📅 Vencimento salvo');
+      } catch (erro) { falhaExecucao(erro); }
+    }
+
+    function totaisPorFavorecido(itens) {
+      const m = new Map();
+      itens.forEach(i => m.set(i.favorecido, (m.get(i.favorecido) || 0) + i.valor));
+      return [...m.entries()].sort((a, b) => b[1] - a[1]);
+    }
+
+    // Bloco "Agenda de pagamentos" da aba Financeiro
+    function htmlAgendaPagamentos() {
+      const e = escaparHTML;
+      const moeda = formatarMoeda;
+      const itens = agendaPagamentosPainel();
+      const grupos = [
+        ['vencida', '⚠️ Vencidos', i => i.situacao === 'vencida'],
+        ['hoje', '📅 Hoje', i => i.situacao === 'hoje'],
+        ['semana', '🗓️ Próximos 7 dias', i => i.situacao === 'avencer' && i.d <= 7],
+        ['depois', '➡️ Depois', i => i.situacao === 'avencer' && i.d > 7],
+        ['semdata', '❔ Material comprado sem vencimento', i => i.situacao === 'semdata'],
+        ['aguardando', '⏳ Aguardando a conclusão do serviço', i => i.situacao === 'aguardando']
+      ];
+      const soma = arr => arr.reduce((s, i) => s + i.valor, 0);
+      const venc = itens.filter(i => i.situacao === 'vencida'), hoje = itens.filter(i => i.situacao === 'hoje'), sem = itens.filter(i => i.situacao === 'avencer' && i.d <= 7);
+      const cab = `<h3>📅 Agenda de pagamentos <button type="button" class="fin-abrir" onclick="imprimirAgendaPagamentos()">🖨️ Imprimir relação</button></h3>
+        <div class="agenda-pag-resumo">
+          <span class="${venc.length ? 'alerta' : ''}">Vencidos: <b>${venc.length}</b> · ${moeda(soma(venc))}</span>
+          <span>Hoje: <b>${hoje.length}</b> · ${moeda(soma(hoje))}</span>
+          <span>Próximos 7 dias: <b>${sem.length}</b> · ${moeda(soma(sem))}</span>
+        </div>`;
+      if (!itens.length) return cab + '<div class="sub">Nenhum pagamento programado em aberto. Programe os pagamentos na janela de reparos de cada imóvel.</div>';
+      const porFav = totaisPorFavorecido(itens.filter(i => i.situacao !== 'aguardando'));
+      return cab + (porFav.length ? `<div class="sub agenda-pag-fav">Por favorecido: ${porFav.map(([n, v]) => `<b>${e(n)}</b> ${moeda(v)}`).join(' · ')}</div>` : '') + grupos.map(([chave, titulo, f]) => {
+        const lista = itens.filter(f);
+        if (!lista.length) return '';
+        return `<div class="agenda-pag-grupo ${chave}"><div class="agenda-pag-tit">${titulo} <span class="sub">${lista.length} · ${moeda(soma(lista))}</span></div>
+          <table><thead><tr><th>Vencimento</th><th>Contrato</th><th>Tipo</th><th>Favorecido</th><th>Descrição</th><th class="v">Valor</th><th></th></tr></thead><tbody>
+          ${lista.map(i => `<tr><td>${i.dia ? formatarDataCompleta(i.dia) : (i.situacao === 'aguardando' ? 'na conclusão' : '—')}${i.situacao === 'vencida' ? `<div class="sub alerta">há ${-i.d} dia(s)</div>` : ''}</td>
+            <td><b>${e(i.c.contrato)}</b></td><td>${i.tipo === 'Material' ? '🧱' : '👷'} ${e(i.tipo)}</td><td>${e(i.favorecido)}</td><td>${e(i.descricao)}</td>
+            <td class="v"><b>${moeda(i.valor)}</b></td>
+            <td><button type="button" class="fin-abrir" onclick="${i.acao}">${i.situacao === 'semdata' ? '💳 Pagar / vencimento' : '💳 Pagar'}</button></td></tr>`).join('')}
+          </tbody></table></div>`;
+      }).join('');
+    }
+
+    function imprimirAgendaPagamentos() {
+      const itens = agendaPagamentosPainel().filter(i => i.situacao !== 'aguardando');
+      const e = escaparHTML;
+      const rot = { vencida: 'Vencido', hoje: 'Vence hoje', avencer: 'A vencer', semdata: 'Sem vencimento' };
+      abrirRelatorio({
+        titulo: 'Agenda de Pagamentos',
+        descricao: 'Mão de obra dos prestadores e materiais ainda não pagos, por vencimento',
+        cor: '#16a085',
+        paisagem: true,
+        resumo: [
+          ['Vencidos', formatarMoeda(itens.filter(i => i.situacao === 'vencida').reduce((s, i) => s + i.valor, 0))],
+          ['Hoje', formatarMoeda(itens.filter(i => i.situacao === 'hoje').reduce((s, i) => s + i.valor, 0))],
+          ['Próximos 7 dias', formatarMoeda(itens.filter(i => i.situacao === 'avencer' && i.d <= 7).reduce((s, i) => s + i.valor, 0))],
+          ['Total em aberto', formatarMoeda(itens.reduce((s, i) => s + i.valor, 0))]
+        ],
+        colunas: ['Vencimento', 'Situação', 'Contrato / imóvel', 'Tipo', 'Favorecido', 'Descrição', 'Valor', 'Pago em / visto'],
+        linhas: itens.map(i => [i.dia ? formatarDataCompleta(i.dia) : '-', `<span class="${i.situacao === 'vencida' ? 'alerta' : ''}">${rot[i.situacao] || ''}</span>`,
+          `<strong>${e(i.c.contrato)}</strong><br><span class="sub">${e(i.c.endereco || '')}</span>`, e(i.tipo), e(i.favorecido), e(i.descricao), formatarMoeda(i.valor), '____/____ ________']),
+        vazio: 'Nenhum pagamento em aberto.',
+        observacao: `Total por favorecido: ${totaisPorFavorecido(itens).map(([n, v]) => `${n}: ${formatarMoeda(v)}`).join(' · ') || '-'}`
+      });
+    }
+
+    // ========= COMUNICAR O LOCATÁRIO: LAUDO DA VISTORIA COM REPAROS (V55) =========
+    let contratoEmLaudo = null;
+    let modeloLaudoCache = null;
+    const NOMES_MEIO_LAUDO = { whatsapp: '🟢 WhatsApp', email: '✉️ E-mail', copiado: '📋 Texto copiado', manual: '📄 Registro manual' };
+
+    async function obterModeloLaudo(forcar) {
+      if (modeloLaudoCache && !forcar) return modeloLaudoCache;
+      const resp = await fetch(`${API_URL}/config/modelo-laudo`);
+      const d = await resp.json().catch(() => ({}));
+      if (!d.sucesso) throw new Error(d.erro || 'Não foi possível carregar o modelo da mensagem');
+      modeloLaudoCache = d.modelo;
+      return modeloLaudoCache;
+    }
+
+    function dataVistoriaLaudo(c) {
+      const devs = movimentosChaves(c).filter(m => m.tipo === 'devolucao-vistoriador' && m.data).sort((a, b) => new Date(a.data) - new Date(b.data));
+      if (devs.length) return new Date(devs[devs.length - 1].data).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+      return c.agendamentoVistoria ? formatarDataCompleta(c.agendamentoVistoria) : '___/___/____';
+    }
+
+    function preencherModeloLaudo(modelo, c) {
+      const reparos = (c.reparos || []).filter(r => r.status !== 'CONCLUIDO' && r.descricao).map(r => `• ${r.descricao}`);
+      const vars = {
+        locatario: String(c.locatario || '').trim() || 'locatário(a)',
+        endereco: c.endereco || '',
+        contrato: c.contrato || '',
+        data_vistoria: dataVistoriaLaudo(c),
+        reparos: reparos.length ? reparos.join('\n') : '• conforme o laudo em anexo',
+        prazo_retirada: String(PRAZO_LAUDO_DIAS),
+        prazo_reparos: '5',
+        usuario: usuarioAtual ? usuarioAtual.nome : ''
+      };
+      const trocar = t => String(t || '').replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+      return { assunto: trocar(modelo.assunto), texto: trocar(modelo.texto) };
+    }
+
+    async function abrirComunicarLaudo(id) {
+      const c = contratos.find(x => x._id === id);
+      if (!c) return;
+      contratoEmLaudo = id;
+      let modelo;
+      try { modelo = await obterModeloLaudo(); } catch (erro) { mostrarToast('❌ ' + erro.message, true); return; }
+      const e = escaparHTML;
+      const msg = preencherModeloLaudo(modelo, c);
+      const laudos = anexosDoTipo(c, 'laudo-saida');
+      document.getElementById('laudoCabecalho').innerHTML = `<div><b>${e(c.contrato)}</b> · ${e(c.locatario || '')}</div><div>${e(c.endereco || '')}</div>
+        <div class="sub">${c.laudoEnviadoEm ? `✅ Laudo enviado em ${new Date(c.laudoEnviadoEm).toLocaleDateString('pt-BR', { timeZone: 'UTC' })} — prazo de ${PRAZO_LAUDO_DIAS} dias para retirar as chaves` : `Ao enviar, começa o prazo de ${PRAZO_LAUDO_DIAS} dias para o locatário retirar as chaves.`}</div>`;
+      document.getElementById('laudo-telefone').value = c.telefoneLocatario || '';
+      document.getElementById('laudo-email').value = c.emailLocatario || '';
+      document.getElementById('laudo-assunto').value = msg.assunto;
+      document.getElementById('laudo-texto').value = msg.texto;
+      document.getElementById('laudoAnexo').innerHTML = laudos.length
+        ? `📎 O e-mail leva em anexo: ${laudos.map(a => `<b>${e(a.nome || 'laudo de saída')}</b>`).join(', ')}. No WhatsApp, anexe o PDF do laudo na conversa.`
+        : `<span class="alerta">⚠️ O laudo de saída ainda não foi anexado ao contrato.</span> <button type="button" class="leve" onclick="fecharModalLaudo(); abrirModalOrcamentos('${c._id}')">📎 Anexar o laudo</button> — sem ele, o e-mail vai só com o texto.`;
+      document.getElementById('laudoHistorico').innerHTML = (c.laudoEnvios || []).length
+        ? `<b>Envios registrados</b>${[...c.laudoEnvios].reverse().map(v => `<div>${new Date(v.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · ${NOMES_MEIO_LAUDO[v.meio] || e(v.meio)}${v.para ? ` → ${e(v.para)}` : ''}${v.usuario ? ` · ${e(v.usuario)}` : ''}</div>`).join('')}`
+        : '';
+      document.getElementById('laudoMensagem').textContent = '';
+      document.getElementById('modalLaudo').classList.add('show');
+    }
+
+    function fecharModalLaudo() {
+      document.getElementById('modalLaudo').classList.remove('show');
+      contratoEmLaudo = null;
+    }
+
+    function mensagemLaudo(texto, erro) {
+      const el = document.getElementById('laudoMensagem');
+      el.className = `alertas-mensagem ${erro ? 'erro' : 'ok'}`;
+      el.textContent = texto;
+    }
+
+    // Grava telefone/e-mail no contrato se mudaram
+    async function salvarContatoLaudo() {
+      const c = contratos.find(x => x._id === contratoEmLaudo);
+      const tel = document.getElementById('laudo-telefone').value.trim();
+      const em = document.getElementById('laudo-email').value.trim().toLowerCase();
+      if (tel === (c.telefoneLocatario || '') && em === (c.emailLocatario || '')) return c;
+      const data = await atualizarCamposContrato(c._id, { telefoneLocatario: tel, emailLocatario: em });
+      const idx = contratos.findIndex(x => x._id === c._id);
+      if (idx >= 0) contratos[idx] = data.contrato;
+      return data.contrato;
+    }
+
+    async function registrarMeioLaudo(meio, para) {
+      const resp = await fetch(`${API_URL}/contracts/${contratoEmLaudo}/laudo/envio`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meio, para })
+      });
+      const d = await resp.json().catch(() => ({}));
+      if (!d.sucesso) throw new Error(d.erro || 'Erro ao registrar o envio');
+      return d.contrato;
+    }
+
+    function depoisDoEnvioLaudo(contrato, texto) {
+      const idx = contratos.findIndex(x => x._id === contrato._id);
+      if (idx >= 0) contratos[idx] = contrato;
+      if (contratoEmChaves === contrato._id) renderizarModalChaves(contrato);
+      fecharModalLaudo();
+      mostrarToast(texto);
+      carregarDados();
+    }
+
+    async function enviarLaudoWhatsApp() {
+      const tel = document.getElementById('laudo-telefone').value.trim();
+      if (String(tel).replace(/\D/g, '').length < 10) { mensagemLaudo('❌ Informe o WhatsApp do locatário com DDD.', true); document.getElementById('laudo-telefone').focus(); return; }
+      const texto = document.getElementById('laudo-texto').value;
+      window.open(linkWhatsApp(tel, texto), '_blank'); // abre já, antes do await (evita bloqueio de pop-up)
+      try {
+        await salvarContatoLaudo();
+        if (!confirm('O WhatsApp foi aberto com a mensagem.\n\nDepois de enviar (e anexar o PDF do laudo), clique em OK para registrar o envio e começar o prazo de 2 dias.')) return;
+        depoisDoEnvioLaudo(await registrarMeioLaudo('whatsapp', tel), '🟢 Envio pelo WhatsApp registrado — prazo de 2 dias para retirar as chaves');
+      } catch (erro) { mensagemLaudo('❌ ' + erro.message, true); }
+    }
+
+    async function enviarLaudoEmail() {
+      const para = document.getElementById('laudo-email').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(para)) { mensagemLaudo('❌ Informe o e-mail do locatário.', true); document.getElementById('laudo-email').focus(); return; }
+      const c = contratos.find(x => x._id === contratoEmLaudo);
+      const semAnexo = !anexosDoTipo(c, 'laudo-saida').length;
+      if (semAnexo && !confirm('O laudo de saída não está anexado ao contrato. Enviar o e-mail só com o texto?')) return;
+      if (!confirm(`Enviar o e-mail para ${para}?\n(com cópia para você)`)) return;
+      const botao = document.getElementById('laudo-btn-email');
+      botao.disabled = true;
+      mensagemLaudo('Enviando…');
+      try {
+        await salvarContatoLaudo();
+        const resp = await fetch(`${API_URL}/contracts/${contratoEmLaudo}/laudo/email`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ para, assunto: document.getElementById('laudo-assunto').value, corpo: document.getElementById('laudo-texto').value, semAnexo })
+        });
+        const d = await resp.json().catch(() => ({}));
+        if (!d.sucesso) throw new Error(d.erro || 'Erro ao enviar o e-mail');
+        depoisDoEnvioLaudo(d.contrato, `✉️ Laudo enviado por e-mail para ${para}${d.anexos ? ` (${d.anexos} anexo(s))` : ''}`);
+      } catch (erro) {
+        mensagemLaudo('❌ ' + erro.message, true);
+      } finally {
+        botao.disabled = false;
+      }
+    }
+
+    async function copiarTextoLaudo() {
+      const texto = document.getElementById('laudo-texto').value;
+      try { await navigator.clipboard.writeText(texto); } catch (e) {
+        const t = document.getElementById('laudo-texto'); t.select(); document.execCommand('copy');
+      }
+      if (!confirm('Texto copiado.\n\nVai enviar por outro meio agora? Clique em OK para registrar o envio (começa o prazo de 2 dias).')) { mensagemLaudo('📋 Texto copiado.'); return; }
+      try {
+        await salvarContatoLaudo();
+        depoisDoEnvioLaudo(await registrarMeioLaudo('copiado', ''), '📋 Envio do laudo registrado');
+      } catch (erro) { mensagemLaudo('❌ ' + erro.message, true); }
+    }
+
+    // Configurações: modelo do texto (admin)
+    async function carregarModeloLaudoConfig() {
+      try {
+        const m = await obterModeloLaudo(true);
+        document.getElementById('modelo-laudo-assunto').value = m.assunto || '';
+        document.getElementById('modelo-laudo-texto').value = m.texto || '';
+      } catch (erro) { /* a seção mostra o erro ao salvar */ }
+    }
+    async function salvarModeloLaudo(restaurar) {
+      const el = document.getElementById('modeloLaudoMensagem');
+      if (restaurar && !confirm('Voltar ao texto padrão da mensagem do laudo?')) return;
+      try {
+        const corpo = restaurar ? { restaurar: true } : { assunto: document.getElementById('modelo-laudo-assunto').value, texto: document.getElementById('modelo-laudo-texto').value };
+        const resp = await fetch(`${API_URL}/config/modelo-laudo`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+        const d = await resp.json().catch(() => ({}));
+        if (!d.sucesso) throw new Error(d.erro || 'Erro ao salvar');
+        modeloLaudoCache = d.modelo;
+        document.getElementById('modelo-laudo-assunto').value = d.modelo.assunto;
+        document.getElementById('modelo-laudo-texto').value = d.modelo.texto;
+        el.className = 'alertas-mensagem ok'; el.textContent = restaurar ? '↩️ Texto padrão restaurado' : '✅ Modelo salvo';
+      } catch (erro) { el.className = 'alertas-mensagem erro'; el.textContent = '❌ ' + erro.message; }
     }
 
     function gerarRelatorioPDF() {
