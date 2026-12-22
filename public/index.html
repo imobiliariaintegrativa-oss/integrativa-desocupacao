@@ -868,6 +868,66 @@
     body.dark-mode .agenda-item.chaves { background: #4a3a1f; color: #ecf0f1; }
     .agenda-item.despejo { background: #f9ebea; border-left: 3px solid #7b241c; }
     body.dark-mode .agenda-item.despejo { background: #3b1d1a; color: #ecf0f1; }
+    /* V56: dashboard renovado */
+    #dashboard { background: linear-gradient(180deg, #f4f7fc 0, #fff 260px); }
+    .dash-topo { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+      background: linear-gradient(120deg, #1f4788 0%, #2c5aa0 55%, #3d7cc9 100%); color: #fff; border-radius: 14px;
+      padding: 18px 22px; margin-bottom: 8px; box-shadow: 0 6px 18px rgba(31,71,136,.22); }
+    .dash-saudacao { font-size: 22px; font-weight: 700; letter-spacing: .2px; }
+    .dash-data { font-size: 13px; opacity: .85; margin-top: 2px; }
+    .dash-topo-dir { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .dash-topo .sync-status { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+    .dash-topo .dash-filtro-botoes { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.35); }
+    .dash-topo .dash-filtro-botoes button { color: #fff; }
+    .dash-topo .dash-filtro-botoes button:hover { background: rgba(255,255,255,.18); }
+    .dash-topo .dash-filtro-botoes button.ativo { background: #fff; color: #1f4788; }
+    #dashFiltroInfo { margin: 0 4px 14px; }
+    .dash-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi { position: relative; display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid #e3e8ef; border-radius: 12px;
+      padding: 14px; cursor: pointer; overflow: hidden; transition: transform .15s, box-shadow .15s; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+    .kpi::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--cor); }
+    .kpi:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+    .kpi .ic { flex: 0 0 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px;
+      background: color-mix(in srgb, var(--cor) 14%, #fff); }
+    .kpi .n { font-size: 26px; font-weight: 800; color: var(--dark); line-height: 1; font-variant-numeric: tabular-nums; }
+    .kpi .t { font-size: 12px; font-weight: 600; color: #555; margin-top: 3px; }
+    .kpi .s { font-size: 11px; color: #95a5a6; margin-top: 2px; }
+    .kpi.alerta .n { color: #c0392b; }
+    .kpi.zero { opacity: .7; }
+    .dash-bloco { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+    .dash-bloco h2 { padding-bottom: 10px; border-bottom: 1px solid #eef1f5; }
+    .dash-bloco-alerta { border-top: 3px solid #e74c3c; }
+    .funil-etapa { border-radius: 10px; padding: 12px 8px 14px; overflow: hidden; }
+    .funil-etapa .barra { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #eef1f5; }
+    .funil-etapa .barra i { display: block; height: 100%; background: var(--cor); opacity: .55; }
+    .funil-etapa .p { font-size: 10px; color: #95a5a6; margin-top: 2px; }
+    .garantias-lista { display: flex; flex-direction: column; gap: 8px; }
+    .garantia-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
+    .garantia-linha:hover { background: #f4f7fc; }
+    .garantia-linha .nome { font-size: 13px; font-weight: 600; color: var(--dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .garantia-linha .nome small { font-weight: normal; color: #95a5a6; margin-left: 4px; }
+    .garantia-linha .qtd { font-size: 13px; font-weight: 700; color: var(--dark); font-variant-numeric: tabular-nums; }
+    .garantia-linha .trilho { grid-column: 1 / -1; height: 8px; background: #eef1f5; border-radius: 4px; overflow: hidden; }
+    .garantia-linha .trilho i { display: block; height: 100%; border-radius: 4px; background: var(--cor); }
+    .garantia-linha .det { grid-column: 1 / -1; font-size: 11px; color: #7f8c8d; }
+    .comunic-barra { background: linear-gradient(180deg, #a9c4e8, #8fb1df); border-radius: 6px 6px 0 0; }
+    .comunic-col.atual .comunic-barra { background: linear-gradient(180deg, #3d7cc9, #2c5aa0); }
+    body.dark-mode #dashboard { background: none; }
+    body.dark-mode .dash-topo { background: linear-gradient(120deg, #15305c, #1f4788); }
+    body.dark-mode .kpi { background: #383838; border-color: #4a4a4a; }
+    body.dark-mode .kpi .ic { background: color-mix(in srgb, var(--cor) 25%, #383838); }
+    body.dark-mode .kpi .n, body.dark-mode .garantia-linha .nome, body.dark-mode .garantia-linha .qtd { color: #ecf0f1; }
+    body.dark-mode .kpi .t { color: #ccc; }
+    body.dark-mode .kpi.alerta .n { color: #f1948a; }
+    body.dark-mode .dash-bloco h2 { border-bottom-color: #444; }
+    body.dark-mode .garantia-linha:hover { background: #383838; }
+    body.dark-mode .garantia-linha .trilho, body.dark-mode .funil-etapa .barra { background: #4a4a4a; }
+    /* V56: tarja da garantidora / seguradora no cartão */
+    .tarja-garantia { background: #eef0fb; color: #3f3d9e; border: 1px solid #d3d6f3; text-transform: none; letter-spacing: 0; }
+    .tarja-garantia.seguradora { background: #e8f6f8; color: #116874; border-color: #bfe3e8; }
+    body.dark-mode .tarja-garantia { background: #2a2b4d; color: #b8bcf5; border-color: #3f4178; }
+    body.dark-mode .tarja-garantia.seguradora { background: #163a3f; color: #8fd6df; border-color: #23585f; }
+    @media (max-width: 600px) { .dash-saudacao { font-size: 18px; } .dash-kpis { grid-template-columns: repeat(2, 1fr); } .kpi { padding: 10px; } .kpi .ic { display: none; } }
     .despejos-lista { display: flex; flex-direction: column; gap: 6px; }
     .despejo-linha { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; align-items: center; background: #fff; border: 1px solid #e3e8ef; border-left: 4px solid #7b241c; border-radius: 6px; padding: 8px 12px; font-size: 13px; cursor: pointer; }
     .despejo-linha:hover { background: #fdf6f5; }
@@ -1478,7 +1538,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V55 📅 Agenda de pagamentos e laudo ao locatário</div>
+    <div class="version-badge">V56 📊 Dashboard renovado e tarja da garantia</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -1500,16 +1560,25 @@
   <div class="container">
     <!-- ABA DASHBOARD -->
     <div id="dashboard" class="tab-content active">
-      <h2 class="section-title">📊 RESUMO DA DESOCUPAÇÃO <span class="sync-status synced" id="syncStatus">✅ Sincronizado</span></h2>
-
-      <!-- V42: todos os contratos ou só os do usuário logado -->
-      <div class="dash-filtro">
-        <div class="dash-filtro-botoes" role="group" aria-label="Quais contratos mostrar no dashboard">
-          <button type="button" id="dashBtnTodos" class="ativo" aria-pressed="true" onclick="definirSoMeus(false)">👥 Todos</button>
-          <button type="button" id="dashBtnMeus" aria-pressed="false" onclick="definirSoMeus(true)">👤 Só os meus</button>
+      <!-- V56: cabeçalho do dashboard -->
+      <div class="dash-topo">
+        <div>
+          <div class="dash-saudacao" id="dashSaudacao">Olá!</div>
+          <div class="dash-data" id="dashData"></div>
         </div>
-        <span class="dash-filtro-info" id="dashFiltroInfo"></span>
+        <div class="dash-topo-dir">
+          <span class="sync-status synced" id="syncStatus">✅ Sincronizado</span>
+          <!-- V42: todos os contratos ou só os do usuário logado -->
+          <div class="dash-filtro-botoes" role="group" aria-label="Quais contratos mostrar no dashboard">
+            <button type="button" id="dashBtnTodos" class="ativo" aria-pressed="true" onclick="definirSoMeus(false)">👥 Todos</button>
+            <button type="button" id="dashBtnMeus" aria-pressed="false" onclick="definirSoMeus(true)">👤 Só os meus</button>
+          </div>
+        </div>
       </div>
+      <div class="dash-filtro-info" id="dashFiltroInfo"></div>
+
+      <!-- V56: indicadores principais (clique para ver os contratos) -->
+      <div class="dash-kpis" id="dashKpis"></div>
 
       <!-- V40: funil por etapa -->
       <div class="dash-bloco">
@@ -1518,17 +1587,19 @@
         <div class="funil" id="dashFunil"></div>
       </div>
 
-      <!-- V42: atenção hoje (atrasos + chaves fora da imobiliária) -->
-      <div class="dash-bloco">
-        <h2>⚠️ Atenção hoje <small id="dashAtencaoSub"></small></h2>
-        <div class="atencao-lista" id="dashAtencao"></div>
-        <div id="dashChavesForaBloco"></div>
-      </div>
+      <div class="dash-duas">
+        <!-- V42: atenção hoje (atrasos + chaves fora da imobiliária) -->
+        <div class="dash-bloco dash-bloco-alerta">
+          <h2>⚠️ Atenção hoje <small id="dashAtencaoSub"></small></h2>
+          <div class="atencao-lista" id="dashAtencao"></div>
+          <div id="dashChavesForaBloco"></div>
+        </div>
 
-      <!-- V46: minhas tarefas -->
-      <div class="dash-bloco">
-        <h2>✅ Tarefas <small id="dashTarefasSub"></small></h2>
-        <div class="minhas-tarefas" id="dashTarefas"></div>
+        <!-- V46: minhas tarefas -->
+        <div class="dash-bloco">
+          <h2>✅ Tarefas <small id="dashTarefasSub"></small></h2>
+          <div class="minhas-tarefas" id="dashTarefas"></div>
+        </div>
       </div>
 
       <!-- V47: ações de despejo em andamento (some quando não há) -->
@@ -1557,11 +1628,19 @@
         </div>
       </div>
 
-      <!-- V40: comunicados por mês -->
-      <div class="dash-bloco">
-        <h2>📨 Comunicados por mês <small>Inquilinos comunicados nos últimos 6 meses · clique num mês para ver os contratos</small></h2>
-        <div class="comunic-grafico" id="dashComunicados"></div>
-        <div class="comunic-resumo" id="dashComunicadosResumo"></div>
+      <div class="dash-duas">
+        <!-- V56: garantias dos contratos em andamento -->
+        <div class="dash-bloco">
+          <h2>🛡️ Garantias em andamento <small>Contratos abertos por garantidora / seguradora · clique para ver</small></h2>
+          <div class="garantias-lista" id="dashGarantias"></div>
+        </div>
+
+        <!-- V40: comunicados por mês -->
+        <div class="dash-bloco">
+          <h2>📨 Comunicados por mês <small>Últimos 6 meses · clique num mês para ver</small></h2>
+          <div class="comunic-grafico" id="dashComunicados"></div>
+          <div class="comunic-resumo" id="dashComunicadosResumo"></div>
+        </div>
       </div>
 
       <div class="controls">
@@ -3622,7 +3701,42 @@
       if (grupo === 'encerrados') return { titulo: 'Encerrados', dados: base.filter(c => estagioKanban(c) === COL.ENCERRADO) };
       if (grupo === 'despejo') return { titulo: 'Despejos (Jurídico)', dados: base.filter(c => c.tipoDesocupacao === 'despejo') };
       if (grupo === 'todos') return { titulo: 'Todos os contratos', dados: base.slice() };
+      // V56: filtros dos indicadores e das garantias
+      const abertosF = base.filter(c => c.finalizado !== 'sim');
+      if (grupo === 'atencao') return { titulo: 'Precisam de atenção', dados: abertosF.filter(c => TIPOS_ATRASO.some(t => t.regra(c))) };
+      if (grupo === 'chavesfora') return { titulo: 'Chaves fora da imobiliária', dados: abertosF.filter(chavesForaDaImobiliaria) };
+      if (grupo === 'vistorias7') return { titulo: 'Vistorias nos próximos 7 dias', dados: abertosF.filter(vistoriaNos7Dias) };
+      if (grupo === 'reparos') return { titulo: 'Em reparos', dados: abertosF.filter(c => [COL.REPARO_LOCATARIO, COL.REPARO].includes(estagioKanban(c))) };
+      if (grupo === 'encerrados30') return { titulo: 'Encerrados nos últimos 30 dias', dados: base.filter(encerradoNos30Dias) };
+      if (grupo === 'garantia') {
+        const g = gruposGarantiaDash[Number(valor)];
+        return g ? { titulo: `Garantia: ${g.nome}`, dados: abertosF.filter(c => grupoGarantia(c).chave === g.chave) } : null;
+      }
       return null;
+    }
+
+    // V56: garantia do contrato agrupada por empresa (garantidora / seguradora) ou pelo tipo
+    let gruposGarantiaDash = [];
+    function grupoGarantia(c) {
+      const tipo = c.garantiaTipo || '';
+      const empresa = String(c.garantiaEmpresa || '').trim();
+      if (['seguro-fianca', 'garantidora'].includes(tipo)) {
+        if (empresa) return { chave: `${tipo}|${normalizarNome(empresa)}`, nome: empresa, tipo };
+        return { chave: tipo, nome: `${NOMES_GARANTIA[tipo]} (empresa não informada)`, tipo };
+      }
+      if (tipo) return { chave: tipo, nome: NOMES_GARANTIA[tipo] || tipo, tipo };
+      return { chave: 'nao-informada', nome: 'Garantia não informada', tipo: '' };
+    }
+    function chavesForaDaImobiliaria(c) {
+      return ['em-vistoria', 'reparo-locatario', 'com-prestador'].includes(situacaoChaves(c).etapa);
+    }
+    function vistoriaNos7Dias(c) {
+      const d = calcularDiasAte(diaISO(c.agendamentoVistoria));
+      return c.agendamentoVistoria && d !== null && d >= 0 && d < 7 && !situacaoChaves(c).vistoriaFeita;
+    }
+    function encerradoNos30Dias(c) {
+      if (c.finalizado !== 'sim' || !c.dataFinalizacao) return false;
+      return (Date.now() - new Date(c.dataFinalizacao).getTime()) <= 30 * 86400000;
     }
 
     function atualizarDashboard() {
@@ -3639,6 +3753,68 @@
         ? `Mostrando só os contratos em que ${usuarioAtual ? usuarioAtual.nome : 'você'} é o responsável (${base.filter(c => c.finalizado !== 'sim').length} em andamento)`
         : `Mostrando todos os contratos (${contratos.filter(c => c.finalizado !== 'sim').length} em andamento)`;
 
+      // V56: saudação e data
+      const agora = new Date();
+      const hora = agora.getHours();
+      const primeiroNome = usuarioAtual && usuarioAtual.nome ? String(usuarioAtual.nome).trim().split(/\s+/)[0] : '';
+      document.getElementById('dashSaudacao').textContent = `${hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite'}${primeiroNome ? ', ' + primeiroNome : ''}!`;
+      const dataTxt = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('dashData').textContent = dataTxt.charAt(0).toUpperCase() + dataTxt.slice(1);
+
+      // V56: indicadores principais
+      const abertosK = base.filter(c => c.finalizado !== 'sim');
+      const nAtencao = abertosK.filter(c => TIPOS_ATRASO.some(t => t.regra(c))).length;
+      const nFora = abertosK.filter(chavesForaDaImobiliaria);
+      const nForaAtrasadas = nFora.filter(c => situacaoChaves(c).atrasado).length;
+      const nVist = abertosK.filter(vistoriaNos7Dias);
+      const nVistHoje = nVist.filter(c => calcularDiasAte(diaISO(c.agendamentoVistoria)) === 0).length;
+      const nReparo = abertosK.filter(c => [COL.REPARO_LOCATARIO, COL.REPARO].includes(estagioKanban(c)));
+      const nAguardGar = nReparo.filter(c => estagioKanban(c) === COL.REPARO && etapaReparoImobiliaria(c) === 'garantidora').length;
+      const enc30 = base.filter(encerradoNos30Dias);
+      const duracoes = enc30.filter(c => c.comunicacaoInquilino)
+        .map(c => Math.round((new Date(c.dataFinalizacao) - new Date(c.comunicacaoInquilino)) / 86400000)).filter(d => d >= 0);
+      const mediaDias = duracoes.length ? Math.round(duracoes.reduce((a, b) => a + b, 0) / duracoes.length) : null;
+      const mesAtual = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}`;
+      const comunicMes = base.filter(c => diaISO(c.comunicacaoInquilino).slice(0, 7) === mesAtual).length;
+      const kpi = (filtro, ic, cor, n, t, sub, alerta) => `
+        <div class="kpi ${alerta && n ? 'alerta' : ''} ${n ? '' : 'zero'}" style="--cor:${cor}" onclick="filtrarPor('${filtro}')" title="Ver os contratos">
+          <div class="ic">${ic}</div>
+          <div><div class="n">${n}</div><div class="t">${e(t)}</div>${sub ? `<div class="s">${e(sub)}</div>` : ''}</div>
+        </div>`;
+      document.getElementById('dashKpis').innerHTML = [
+        kpi('andamento', '🏃', '#2c5aa0', abertosK.length, 'Em andamento', `${comunicMes} comunicado(s) este mês`),
+        kpi('atencao', '⚠️', '#e74c3c', nAtencao, 'Precisam de atenção', nAtencao ? 'com atraso ou urgência' : 'nenhum atraso', true),
+        kpi('chavesfora', '🔑', '#f39c12', nFora.length, 'Chaves fora', nForaAtrasadas ? `${nForaAtrasadas} fora do prazo` : (nFora.length ? 'todas no prazo' : '')),
+        kpi('vistorias7', '📋', '#3498db', nVist.length, 'Vistorias em 7 dias', nVistHoje ? `${nVistHoje} hoje` : ''),
+        kpi('reparos', '🛠️', '#8e44ad', nReparo.length, 'Em reparos', nAguardGar ? `${nAguardGar} aguardando garantidora` : ''),
+        kpi('encerrados30', '🏁', '#27ae60', enc30.length, 'Encerrados em 30 dias', mediaDias !== null ? `média de ${mediaDias} dias desde o comunicado` : '')
+      ].join('');
+
+      // V56: garantias dos contratos em andamento
+      const mapaG = new Map();
+      abertosK.forEach(c => {
+        const g = grupoGarantia(c);
+        if (!mapaG.has(g.chave)) mapaG.set(g.chave, { ...g, lista: [] });
+        mapaG.get(g.chave).lista.push(c);
+      });
+      const ordemTipo = { garantidora: 0, 'seguro-fianca': 1 };
+      gruposGarantiaDash = [...mapaG.values()].sort((a, b) =>
+        ((ordemTipo[a.tipo] ?? 2) - (ordemTipo[b.tipo] ?? 2)) || (b.lista.length - a.lista.length) || a.nome.localeCompare(b.nome));
+      const maiorG = Math.max(1, ...gruposGarantiaDash.map(g => g.lista.length));
+      const corG = t => t === 'garantidora' ? '#5b5bd6' : t === 'seguro-fianca' ? '#16a2b4' : t ? '#95a5a6' : '#d5dbe1';
+      document.getElementById('dashGarantias').innerHTML = gruposGarantiaDash.length ? gruposGarantiaDash.map((g, i) => {
+        const reparo = g.lista.filter(c => [COL.REPARO_LOCATARIO, COL.REPARO].includes(estagioKanban(c))).length;
+        const aguard = g.lista.filter(c => estagioKanban(c) === COL.REPARO && etapaReparoImobiliaria(c) === 'garantidora').length;
+        const det = [reparo ? `${reparo} em reparos` : '', aguard ? `${aguard} aguardando resposta` : ''].filter(Boolean).join(' · ');
+        const rotuloTipo = g.tipo === 'garantidora' ? 'garantidora' : g.tipo === 'seguro-fianca' ? 'seguradora' : '';
+        return `<div class="garantia-linha" style="--cor:${corG(g.tipo)}" onclick="filtrarPor('garantia:${i}')" title="Ver os contratos">
+          <span class="nome">${g.tipo === 'garantidora' || g.tipo === 'seguro-fianca' ? '🛡️ ' : ''}${e(g.nome)}${rotuloTipo && !/não informada/.test(g.nome) ? `<small>${rotuloTipo}</small>` : ''}</span>
+          <span class="qtd">${g.lista.length}</span>
+          <span class="trilho"><i style="width:${Math.round(g.lista.length / maiorG * 100)}%"></i></span>
+          ${det ? `<span class="det">${e(det)}</span>` : ''}
+        </div>`;
+      }).join('') : '<div class="agenda-vazio">Nenhum contrato em andamento.</div>';
+
       // Resumo e funil
       const andamento = base.filter(c => c.finalizado !== 'sim').length;
       const despejos = base.filter(c => c.tipoDesocupacao === 'despejo').length;
@@ -3653,6 +3829,8 @@
         <div class="funil-etapa ${porEtapa[i] ? '' : 'zero'}" style="--cor:${col.cor}" onclick="filtrarPor('estagio:${i}')" title="Ver contratos em: ${e(col.titulo)}">
           <div class="n">${porEtapa[i]}</div>
           <div class="t">${e(col.titulo)}</div>
+          ${andamento ? `<div class="p">${Math.round(porEtapa[i] / andamento * 100)}%</div>` : ''}
+          <div class="barra"><i style="width:${andamento ? Math.round(porEtapa[i] / andamento * 100) : 0}%"></i></div>
         </div>`).join('');
 
       // V42: Atenção hoje — só o que existe, em ordem de gravidade
@@ -5101,6 +5279,12 @@ ${htmlTermo(t, false)}
     // V44: tarjas de situação no cartão (vistoria realizada; chaves já entregues antes da vistoria)
     function tarjasCartao(c, finalizado) {
       const t = [];
+      // V56: garantidora / seguradora do contrato
+      if (['garantidora', 'seguro-fianca'].includes(c.garantiaTipo)) {
+        const seg = c.garantiaTipo === 'seguro-fianca';
+        const emp = String(c.garantiaEmpresa || '').trim();
+        t.push(`<span class="tarja tarja-garantia ${seg ? 'seguradora' : ''}" title="${seg ? 'Seguro-fiança' : 'Garantidora'}${emp ? ': ' + escaparHTML(emp) : ' (empresa não informada)'}">🛡️ ${emp ? escaparHTML(emp) : (seg ? 'Seguro-fiança' : 'Garantidora')}</span>`);
+      }
       // V46: tarefas pendentes
       const pend = tarefasPendentes(c);
       if (pend.length) {
