@@ -172,7 +172,7 @@
 <div class="timbrado-impresso"><img src="/timbrado-cabecalho.png" alt="Integrativa Imobiliária"></div>
 <header class="capa">
   <div class="capa-dentro">
-    <span class="selo">Versão do painel: V56</span>
+    <span class="selo">Versão do painel: V57</span>
     <h1>Manual do Operador · Integrativa Desocupação</h1>
     <p>Como acompanhar cada desocupação, do aviso do locatário à rescisão no administrativo: o que registrar, quais documentos emitir e quais prazos controlar.</p>
     <div class="acoes">
@@ -200,6 +200,7 @@
       <li><a href="#relatorios">11. Relatórios</a></li>
       <li><a href="#duvidas">12. Dúvidas e problemas</a></li>
       <li><a href="#financeiro">13. Financeiro</a></li>
+      <li><a href="#proprietario">14. Comunicação com o proprietário</a></li>
     </ol>
   </nav>
 
@@ -510,6 +511,8 @@
           <tr><td>Despejo: prazo de desocupação voluntária</td><td class="n">o do juiz</td><td>Liminar ou sentença (vencido: pedir o mandado)</td></tr>
           <tr><td>Despejo: processo sem andamento (alerta)</td><td class="n">30 dias</td><td>Último andamento registrado (manual ou vindo do DataJud)</td></tr>
           <tr><td>Reparo em execução terminar</td><td class="n">a previsão</td><td>Previsão de término de cada serviço</td></tr>
+          <tr><td>Avisar o proprietário do comunicado</td><td class="n">2 dias</td><td>Data da comunicação (não vale para despejo)</td></tr>
+          <tr><td>Dar notícia ao proprietário (alerta)</td><td class="n">15 dias</td><td>Último contato registrado</td></tr>
           <tr><td>Desocupação inteira (alerta)</td><td class="n">45 dias</td><td>Data da comunicação</td></tr>
         </tbody>
       </table></div>
@@ -596,7 +599,21 @@
       </ul>
     </section>
 
-      <p class="rodape">Integrativa Negócios Imobiliários · Manual referente à versão V56 do painel</p>
+    <!-- 14 -->
+    <section id="proprietario">
+      <h2><span class="num">14</span>Comunicação com o proprietário</h2>
+      <p class="intro">Assim que o locatário comunica a saída, o proprietário deve saber por nós, e saber que já estamos trabalhando na nova locação. O botão <span class="botao">👤</span> do cartão (ou da tabela) abre a janela do proprietário.</p>
+      <ul>
+        <li><strong>📇 Dados do proprietário:</strong> nome, WhatsApp, e-mail, como prefere ser contatado e uma observação. A importação da planilha da Superlógica completa esses dados quando a célula do contrato traz a linha “Proprietário …” (só preenche o que estiver vazio).</li>
+        <li><strong>💬 Mensagem:</strong> o painel já escolhe a mensagem da etapa atual (marcada com ⭐) e mostra ✓ nas que já foram enviadas. As mensagens: aviso do comunicado e nova locação (pergunta se mantém o valor e se autoriza divulgar), resultado da vistoria de saída, andamento dos reparos, imóvel pronto para locação, desocupação concluída e uma atualização em texto livre. O texto pode ser ajustado antes de enviar.</li>
+        <li><span class="botao">🟢 WhatsApp</span> abre o WhatsApp de quem está usando o painel com o texto pronto; depois de enviar, clique em OK para registrar. <span class="botao">✉️ Enviar e-mail</span> envia pelo e-mail do sistema, com cópia para você. <span class="botao">📋 Copiar texto</span> serve para outro aplicativo.</li>
+        <li><strong>🏠 Nova locação:</strong> anote a resposta do proprietário: aluguel atual, se mantém ou quer ajustar, valor do anúncio e se autorizou a divulgação.</li>
+        <li><strong>🗂️ Histórico:</strong> cada envio fica registrado com data, meio e quem enviou. Ligações e conversas fora do sistema são registradas em <span class="botao">➕ Registrar</span>.</li>
+      </ul>
+      <div class="nota dica"><b class="tag">Alertas</b><p>Se o proprietário não for avisado em até 2 dias do comunicado, ou ficar mais de 15 dias sem notícia, o cartão ganha a tarja <strong>📞 Avisar proprietário</strong> (ou “Proprietário sem notícia”), o contrato aparece em <strong>Atenção hoje</strong> e no resumo diário por e-mail. Para contratos em que o proprietário já foi avisado fora do sistema, registre o contato no histórico para tirar o alerta.</p></div>
+    </section>
+
+      <p class="rodape">Integrativa Negócios Imobiliários · Manual referente à versão V57 do painel</p>
     </section>
   </main>
 </div>
