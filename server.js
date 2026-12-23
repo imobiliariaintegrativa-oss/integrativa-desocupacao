@@ -288,6 +288,31 @@ const contractSchema = new mongoose.Schema({
     para: String,
     usuario: String
   }],
+  // V57: proprietário, comunicação com ele e nova locação
+  proprietario: {
+    nome: String,
+    whatsapp: String,
+    email: String,
+    preferencia: { type: String, enum: ['whatsapp', 'email', 'telefone', null], default: null },
+    observacao: String
+  },
+  relocacao: {
+    valorAnterior: Number,         // aluguel atual
+    valorAnuncio: Number,          // valor combinado para o novo anúncio
+    manterValor: { type: String, enum: ['manter', 'ajustar', null], default: null },
+    autorizaDivulgacao: { type: String, enum: ['sim', 'nao', null], default: null },
+    observacao: String,
+    respondidoEm: Date,
+    usuario: String
+  },
+  contatosProprietario: [{
+    data: { type: Date, default: Date.now },
+    modelo: String,                // comunicado, vistoria, reparos, pronto, encerramento, livre, ligacao
+    meio: { type: String, enum: ['whatsapp', 'email', 'telefone', 'copiado', 'manual'] },
+    para: String,
+    resumo: String,
+    usuario: String
+  }],
   // V47: ação de despejo (processo judicial antes da desocupação)
   despejo: {
     ativo: { type: Boolean, default: false },
@@ -1003,7 +1028,23 @@ function pendenciasDoContrato(c, hoje) {
     itens.push({ grave: true, texto: `Orçamentos para ${enc.empresa || 'a garantidora/seguradora'} em montagem há ${diasEntre(diaBR(desde), hoje)} dias (prazo ${PRAZO_MONTAR_ORCAMENTOS})${enc.situacao === 'negado' ? ' — foi negado, rever e reenviar' : ''}` });
   }
   if (fase === 'orcamentos' && enc.situacao === 'aguardando' && enc.enviadoEm && diasEntre(diaBR(enc.enviadoEm), hoje) >= 7) itens.push({ grave: false, texto: `${enc.empresa || 'Seguradora/garantidora'} sem resposta há ${diasEntre(diaBR(enc.enviadoEm), hoje)} dias` });
+  // V57: comunicação com o proprietário
+  const avisoProp = situacaoAvisoProprietario(c, hoje);
+  if (avisoProp) itens.push({ grave: false, texto: avisoProp });
   return itens;
+}
+
+// V57: o proprietário deve saber do comunicado em até 2 dias e não ficar mais de 15 dias sem notícia
+const PRAZO_AVISO_PROPRIETARIO = 2;
+const PRAZO_SILENCIO_PROPRIETARIO = 15;
+function situacaoAvisoProprietario(c, hoje) {
+  if (c.finalizado === 'sim' || !c.comunicacaoInquilino || c.tipoDesocupacao === 'despejo') return '';
+  const contatos = c.contatosProprietario || [];
+  const desdeComunicado = diasEntre(diaGravado(c.comunicacaoInquilino), hoje);
+  if (!contatos.length) return desdeComunicado >= PRAZO_AVISO_PROPRIETARIO ? `Proprietário ainda não avisado do comunicado (há ${desdeComunicado} dias)` : '';
+  const ultimo = contatos.reduce((a, b) => (new Date(b.data) > new Date(a.data) ? b : a));
+  const dias = diasEntre(diaBR(ultimo.data), hoje);
+  return dias > PRAZO_SILENCIO_PROPRIETARIO ? `Proprietário sem notícia há ${dias} dias` : '';
 }
 
 async function enviarResumoDiario({ forcar = false } = {}) {
@@ -1402,6 +1443,8 @@ app.post('/api/contracts', async (req, res) => {
       // V37: garantia vinda da importação da planilha da Superlógica
       garantiaTipo: req.body.garantiaTipo || null,
       garantiaEmpresa: req.body.garantiaEmpresa ? String(req.body.garantiaEmpresa).trim() : undefined,
+      // V57: proprietário vindo da importação da planilha
+      proprietario: dadosProprietario(req.body.proprietario),
       reparos: req.body.reparos || [],
       telefoneLocatario: textoLimpo(req.body.telefoneLocatario, 25) || undefined, // V55
       emailLocatario: emailValido(String(req.body.emailLocatario || '')) ? String(req.body.emailLocatario).trim().toLowerCase() : undefined
@@ -1468,6 +1511,11 @@ app.put('/api/contracts/:id', async (req, res) => {
     // V36: garantia e fase dos reparos ('' limpa o campo)
     if (req.body.garantiaTipo !== undefined) contrato.garantiaTipo = req.body.garantiaTipo || null;
     if (req.body.garantiaEmpresa !== undefined) contrato.garantiaEmpresa = String(req.body.garantiaEmpresa || '').trim();
+    // V57: importação completa só os dados do proprietário que estiverem vazios
+    if (req.body.proprietarioImportado) {
+      const novo = dadosProprietario(req.body.proprietarioImportado) || {};
+      for (const k of ['nome', 'whatsapp', 'email']) if (novo[k] && !contrato.get(`proprietario.${k}`)) contrato.set(`proprietario.${k}`, novo[k]);
+    }
     // V48: de quem o custo do reparo será cobrado
     if (req.body.custoReparo !== undefined) contrato.custoReparo = ['locatario', 'proprietario', 'imobiliaria'].includes(req.body.custoReparo) ? req.body.custoReparo : null;
     if (req.body.faseReparo !== undefined) {
@@ -2631,6 +2679,127 @@ app.post('/api/contracts/:id/laudo/email', async (req, res) => {
     res.json({ sucesso: true, contrato, para, cc, anexos: anexos.length });
   } catch (erro) {
     console.error('❌ envio do laudo:', erro.message);
+    res.status(502).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// ===== PROPRIETÁRIO: DADOS, CONTATOS E NOVA LOCAÇÃO (V57) =====
+const MODELOS_PROPRIETARIO = ['comunicado', 'vistoria', 'reparos', 'pronto', 'encerramento', 'livre', 'ligacao'];
+function dadosProprietario(p) {
+  if (!p || typeof p !== 'object') return undefined;
+  const nome = String(p.nome || '').trim().slice(0, 150);
+  const whatsapp = String(p.whatsapp || '').trim().slice(0, 25);
+  const email = String(p.email || '').trim().toLowerCase().slice(0, 150);
+  const r = {};
+  if (nome) r.nome = nome;
+  if (whatsapp) r.whatsapp = whatsapp;
+  if (email && emailValido(email)) r.email = email;
+  return Object.keys(r).length ? r : undefined;
+}
+function registrarContatoProprietario(contrato, { modelo, meio, para, resumo }, usuario) {
+  contrato.contatosProprietario.push({
+    data: new Date(), modelo: MODELOS_PROPRIETARIO.includes(modelo) ? modelo : 'livre', meio,
+    para: String(para || '').slice(0, 200), resumo: String(resumo || '').trim().slice(0, 500), usuario: usuario ? usuario.nome : ''
+  });
+  contrato.dataAtualizacao = new Date();
+}
+
+// Dados do proprietário e resposta sobre valor / divulgação
+app.put('/api/contracts/:id/proprietario', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    if (b.proprietario) {
+      const p = b.proprietario;
+      const email = String(p.email || '').trim().toLowerCase();
+      if (email && !emailValido(email)) return res.status(400).json({ sucesso: false, erro: 'E-mail do proprietário inválido' });
+      if (p.preferencia && !['whatsapp', 'email', 'telefone'].includes(p.preferencia)) return res.status(400).json({ sucesso: false, erro: 'Preferência de contato inválida' });
+      contrato.set('proprietario', {
+        nome: textoLimpo(p.nome, 150) || undefined, whatsapp: textoLimpo(p.whatsapp, 25) || undefined, email: email || undefined,
+        preferencia: p.preferencia || null, observacao: textoLimpo(p.observacao, 500) || undefined
+      });
+    }
+    if (b.relocacao) {
+      const r = b.relocacao;
+      if (r.manterValor && !['manter', 'ajustar'].includes(r.manterValor)) return res.status(400).json({ sucesso: false, erro: 'Resposta sobre o valor inválida' });
+      if (r.autorizaDivulgacao && !['sim', 'nao'].includes(r.autorizaDivulgacao)) return res.status(400).json({ sucesso: false, erro: 'Resposta sobre a divulgação inválida' });
+      const antes = contrato.relocacao || {};
+      const respondeuAgora = (r.manterValor || r.autorizaDivulgacao) && (r.manterValor !== antes.manterValor || r.autorizaDivulgacao !== antes.autorizaDivulgacao);
+      contrato.set('relocacao', {
+        valorAnterior: valorOuNada(r.valorAnterior), valorAnuncio: valorOuNada(r.valorAnuncio),
+        manterValor: r.manterValor || null, autorizaDivulgacao: r.autorizaDivulgacao || null,
+        observacao: textoLimpo(r.observacao, 500) || undefined,
+        respondidoEm: respondeuAgora ? new Date() : (r.manterValor || r.autorizaDivulgacao ? antes.respondidoEm : undefined),
+        usuario: respondeuAgora ? req.usuario.nome : (r.manterValor || r.autorizaDivulgacao ? antes.usuario : undefined)
+      });
+    }
+    contrato.dataAtualizacao = new Date();
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// Contato feito pelo WhatsApp (no aparelho), ligação, texto copiado ou registro manual
+app.post('/api/contracts/:id/proprietario/contato', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    if (!['whatsapp', 'telefone', 'copiado', 'manual'].includes(b.meio)) return res.status(400).json({ sucesso: false, erro: 'Meio de contato inválido' });
+    if (b.meio === 'manual' && !String(b.resumo || '').trim()) return res.status(400).json({ sucesso: false, erro: 'Descreva o contato feito' });
+    registrarContatoProprietario(contrato, b, req.usuario);
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+app.delete('/api/contracts/:id/proprietario/contato/:cid', async (req, res) => {
+  try {
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const ct = contrato.contatosProprietario.id(req.params.cid);
+    if (!ct) return res.status(404).json({ sucesso: false, erro: 'Contato não encontrado' });
+    ct.deleteOne();
+    await contrato.save();
+    res.json({ sucesso: true, contrato });
+  } catch (erro) {
+    res.status(500).json({ sucesso: false, erro: erro.message });
+  }
+});
+
+// E-mail ao proprietário pelo Gmail do sistema (com cópia para quem envia)
+app.post('/api/contracts/:id/proprietario/email', async (req, res) => {
+  try {
+    if (viaEnvio() !== 'gmail') return res.status(400).json({ sucesso: false, erro: 'Envio pela API do Gmail não configurado. Use o WhatsApp ou copie o texto.' });
+    const contrato = await Contract.findById(req.params.id);
+    if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    const para = String(b.para || '').split(/[,;\s]+/).map(e => e.trim().toLowerCase()).filter(Boolean);
+    if (!para.length || !para.every(emailValido)) return res.status(400).json({ sucesso: false, erro: 'Informe um e-mail válido do proprietário' });
+    const assunto = String(b.assunto || '').trim().slice(0, 250);
+    const corpo = String(b.corpo || '').trim().slice(0, 20000);
+    if (!assunto || !corpo) return res.status(400).json({ sucesso: false, erro: 'Assunto e texto são obrigatórios' });
+    const meuEmail = req.usuario && emailValido(String(req.usuario.email || '')) ? String(req.usuario.email).toLowerCase() : null;
+    const cc = meuEmail && !para.includes(meuEmail) ? [meuEmail] : [];
+    const html = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#222">${escaparHtml(corpo).replace(/\n/g, '<br>')}</div>`;
+    const mime = montarMensagemComAnexos({ destinos: para, cc, assunto, html, texto: corpo, remetente: enderecoRemetente(), responderPara: meuEmail || undefined });
+    const resp = await fetch(`${GMAIL_UPLOAD_API}/users/me/messages/send?uploadType=media`, {
+      method: 'POST', headers: { Authorization: `Bearer ${await driveToken()}`, 'Content-Type': 'message/rfc822' }, body: mime
+    });
+    const dados = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(`Gmail recusou o envio (${(dados.error && (dados.error.message || dados.error.status)) || `HTTP ${resp.status}`})`);
+    registrarContatoProprietario(contrato, { modelo: b.modelo, meio: 'email', para: para.join(', '), resumo: assunto }, req.usuario);
+    if (!contrato.get('proprietario.email')) contrato.set('proprietario.email', para[0]);
+    await contrato.save();
+    console.log(`✉️  mensagem ao proprietário de ${contrato.contrato} → ${para.join(', ')}`);
+    res.json({ sucesso: true, contrato, para, cc });
+  } catch (erro) {
+    console.error('❌ e-mail ao proprietário:', erro.message);
     res.status(502).json({ sucesso: false, erro: erro.message });
   }
 });

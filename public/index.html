@@ -922,6 +922,26 @@
     body.dark-mode .dash-bloco h2 { border-bottom-color: #444; }
     body.dark-mode .garantia-linha:hover { background: #383838; }
     body.dark-mode .garantia-linha .trilho, body.dark-mode .funil-etapa .barra { background: #4a4a4a; }
+    /* V57: proprietário */
+    .prop-secao { border: 1px solid #e3e8ef; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
+    .prop-secao summary { font-weight: bold; cursor: pointer; font-size: 14px; color: var(--dark); padding: 2px 0; }
+    .prop-secao[open] summary { margin-bottom: 8px; }
+    .prop-secao select, .prop-secao input { padding: 8px; border: 1px solid #ccd3db; border-radius: 5px; font-size: 14px; }
+    .prop-alerta { margin-top: 6px; color: #c0392b; font-weight: bold; }
+    .prop-resposta { margin-top: 6px; color: #1e7b45; }
+    .prop-avulso { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .prop-avulso select { min-width: 0; flex: 0 0 auto; }
+    .prop-avulso input { flex: 1; min-width: 180px; }
+    .prop-historico { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow: auto; }
+    .prop-hist-item { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; border-left: 3px solid #a9c4e8; padding: 4px 8px; background: #f8fafd; border-radius: 4px; }
+    .prop-hist-item .quando { color: #7f8c8d; white-space: nowrap; min-width: 92px; }
+    .prop-hist-item .txt { flex: 1; }
+    .prop-hist-item small { display: block; color: #95a5a6; }
+    .tarja-proprietario { background: #fdf2e9; color: #a04000; border: 1px solid #f5cba7; }
+    body.dark-mode .tarja-proprietario { background: #3a2a18; color: #f3b071; border-color: #6b4a22; }
+    body.dark-mode .prop-secao { border-color: #4a4a4a; }
+    body.dark-mode .prop-secao summary { color: #ecf0f1; }
+    body.dark-mode .prop-hist-item { background: #383838; }
     /* V56: tarja da garantidora / seguradora no cartão */
     .tarja-garantia { background: #eef0fb; color: #3f3d9e; border: 1px solid #d3d6f3; text-transform: none; letter-spacing: 0; }
     .tarja-garantia.seguradora { background: #e8f6f8; color: #116874; border-color: #bfe3e8; }
@@ -1538,7 +1558,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V56 📊 Dashboard renovado e tarja da garantia</div>
+    <div class="version-badge">V57 👤 Comunicação com o proprietário</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -2621,6 +2641,77 @@
     </div>
   </div>
 
+  <!-- V57: proprietário — dados, mensagens, histórico e nova locação -->
+  <div id="modalProprietario" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">👤 Proprietário — comunicação e nova locação</div>
+      <div id="propCabecalho" class="chaves-cabecalho"></div>
+
+      <details class="prop-secao" open>
+        <summary>📇 Dados do proprietário</summary>
+        <div class="laudo-contato">
+          <label>Nome <input type="text" id="prop-nome" maxlength="150" onchange="atualizarSaudacaoProprietario()"></label>
+          <label>📞 WhatsApp <input type="tel" id="prop-whatsapp" maxlength="25" placeholder="(17) 99999-9999"></label>
+          <label>✉️ E-mail <input type="email" id="prop-email" maxlength="150" placeholder="proprietario@exemplo.com"></label>
+          <label>Prefere ser contatado por
+            <select id="prop-preferencia"><option value="">—</option><option value="whatsapp">WhatsApp</option><option value="email">E-mail</option><option value="telefone">Ligação</option></select></label>
+        </div>
+        <div class="laudo-contato"><label>Observação <input type="text" id="prop-obs" maxlength="500" placeholder="Ex.: falar com a filha; não ligar antes das 9h"></label></div>
+        <button type="button" class="btn-secondary" onclick="salvarDadosProprietarioBotao()">💾 Salvar dados</button>
+      </details>
+
+      <details class="prop-secao" open>
+        <summary>💬 Mensagem ao proprietário</summary>
+        <div class="modal-form-group">
+          <label for="prop-modelo">Mensagem</label>
+          <select id="prop-modelo" onchange="aplicarModeloProprietario()"></select>
+        </div>
+        <div class="modal-form-group">
+          <label for="prop-assunto">Assunto (e-mail)</label>
+          <input type="text" id="prop-assunto" maxlength="250">
+        </div>
+        <div class="modal-form-group">
+          <label for="prop-texto">Texto <small>(pode ajustar antes de enviar)</small></label>
+          <textarea id="prop-texto" rows="13" style="width:100%;font-family:inherit;font-size:13px;"></textarea>
+        </div>
+        <div class="laudo-botoes">
+          <button type="button" class="laudo-whats" onclick="enviarProprietarioWhatsApp()">🟢 WhatsApp</button>
+          <button type="button" id="prop-btn-email" class="laudo-email" onclick="enviarProprietarioEmail()">✉️ Enviar e-mail</button>
+          <button type="button" class="btn-secondary" onclick="copiarTextoProprietario()">📋 Copiar texto</button>
+        </div>
+      </details>
+
+      <details class="prop-secao" open>
+        <summary>🏠 Nova locação — resposta do proprietário</summary>
+        <div class="laudo-contato">
+          <label>Aluguel atual (R$) <input type="number" id="reloc-valor-atual" min="0" step="0.01"></label>
+          <label>Valor
+            <select id="reloc-manter"><option value="">Aguardando resposta</option><option value="manter">Mantém o valor</option><option value="ajustar">Quer ajustar</option></select></label>
+          <label>Valor do anúncio (R$) <input type="number" id="reloc-valor-anuncio" min="0" step="0.01"></label>
+          <label>Divulgação
+            <select id="reloc-divulgacao"><option value="">Aguardando resposta</option><option value="sim">Autorizou divulgar</option><option value="nao">Não autorizou ainda</option></select></label>
+        </div>
+        <div class="laudo-contato"><label>Observação <input type="text" id="reloc-obs" maxlength="500" placeholder="Ex.: quer pintar antes de anunciar"></label></div>
+        <button type="button" class="btn-secondary" onclick="salvarRelocacao()">💾 Salvar resposta</button>
+      </details>
+
+      <details class="prop-secao" open>
+        <summary>🗂️ Histórico de contatos</summary>
+        <div class="prop-avulso">
+          <select id="prop-avulso-meio"><option value="telefone">📞 Ligação</option><option value="manual">📝 Outro contato</option></select>
+          <input type="text" id="prop-avulso-texto" maxlength="500" placeholder="Resumo do que foi conversado">
+          <button type="button" class="btn-secondary" onclick="registrarContatoAvulso()">➕ Registrar</button>
+        </div>
+        <div id="propHistorico" class="prop-historico"></div>
+      </details>
+
+      <div id="propMensagem" class="alertas-mensagem"></div>
+      <div class="laudo-botoes" style="justify-content:flex-end; margin-top:10px">
+        <button type="button" class="btn-secondary" onclick="fecharModalProprietario()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modalChaves" class="modal">
     <div class="modal-content">
       <div class="modal-header">🔑 Controle de chaves</div>
@@ -3600,6 +3691,9 @@
     const PRAZO_RESCISAO_DIAS = 2; // V43: prazo para o administrativo emitir o termo de rescisão
     // V42: em ordem de gravidade (aparece nessa ordem em "Atenção hoje"); nivel 'medio' = laranja
     // abrir: o que abre ao clicar num contrato do item
+    // V57: prazos da comunicação com o proprietário
+    const PRAZO_AVISO_PROPRIETARIO = 2;   // dias para avisar o proprietário depois do comunicado
+    const PRAZO_SILENCIO_PROPRIETARIO = 15; // dias sem notícia ao proprietário
     const TIPOS_ATRASO = [
       { chave: 'urgentes', titulo: 'Com reparo urgente em aberto', abrir: 'reparos', regra: c => c.finalizado !== 'sim' && reparosPendentes(c).some(r => r.urgencia === 'URGENTE') },
       // V48: serviço iniciado com a previsão de término vencida
@@ -3627,6 +3721,9 @@
       { chave: 'despejoprazo', titulo: 'Despejo: prazo de desocupação voluntária vencido (pedir o mandado)', abrir: 'despejo', regra: c => { if (!despejoEmAndamento(c) || !['liminar', 'sentenca'].includes(c.despejo.fase)) return false; const d = diasAteDespejo(c.despejo.prazoDesocupacao); return d !== null && d < 0; } },
       { chave: 'despejoagenda', nivel: 'medio', titulo: 'Despejo agendado para hoje ou amanhã', abrir: 'despejo', regra: c => { if (!despejoEmAndamento(c)) return false; const d = diasAteDespejo(c.despejo.dataCumprimento); return d !== null && d >= 0 && d <= 1; } },
       { chave: 'despejoparado', nivel: 'medio', titulo: 'Ação de despejo sem andamento há mais de 30 dias', abrir: 'despejo', regra: c => { if (!despejoEmAndamento(c)) return false; const a = c.despejo.andamentos || []; const ult = a.length ? a[a.length - 1].data : c.despejo.dataDistribuicao; return !!ult && calcularDiasDesde(dataISOBR(ult)) > 30; } },
+      // V57: comunicação com o proprietário
+      { chave: 'proprietario', nivel: 'medio', titulo: `Proprietário ainda não avisado do comunicado (${PRAZO_AVISO_PROPRIETARIO}+ dias)`, abrir: 'proprietario', regra: c => (situacaoProprietario(c) || {}).tipo === 'aviso' },
+      { chave: 'propsilencio', nivel: 'medio', titulo: `Proprietário sem notícia há mais de ${PRAZO_SILENCIO_PROPRIETARIO} dias`, abrir: 'proprietario', regra: c => (situacaoProprietario(c) || {}).tipo === 'silencio' },
       { chave: 'longas', nivel: 'medio', titulo: 'Desocupações há mais de 45 dias', abrir: 'editar', regra: c => c.finalizado !== 'sim' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > 45 }
     ];
 
@@ -3664,6 +3761,7 @@
       if (tipo === 'reparos') return abrirModalReparos(id);
       if (tipo === 'tarefas') return abrirModalTarefas(id);
       if (tipo === 'despejo') return abrirModalDespejo(id);
+      if (tipo === 'proprietario') return abrirModalProprietario(id); // V57
       return abrirModalEditar(id);
     }
     const NOMES_MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -4082,6 +4180,7 @@
           <td>
             <button onclick="abrirModalReparo('${c._id}')" style="font-size: 10px; padding: 3px 6px;">➕</button>
             <button onclick="abrirModalEditar('${c._id}')" style="font-size: 10px; padding: 3px 6px; background-color: #3498db;">✏️</button>
+            <button onclick="abrirModalProprietario('${c._id}')" title="Proprietário: mensagens e nova locação" style="font-size: 10px; padding: 3px 6px; background-color: #8e44ad;">👤</button>
             <button onclick="confirmarDelete('${c._id}', '${c.contrato}')" style="font-size: 10px; padding: 3px 6px; background-color: #e74c3c; color: white;">🗑️</button>
           </td>
         </tr>
@@ -4885,6 +4984,12 @@ ${htmlTermo(t, false)}
           .replace(/\s+-\s+(CPF|CNPJ|E-?mail|Telefone)\b.*$/i, '')
           .replace(/\s+(CPF|CNPJ)\s*:.*$/i, '')
           .trim();
+        // V57: linha do proprietário ("Proprietário Nome - CPF ... - Telefone ... - E-mail ...")
+        const linhaProp = partes.find(p => /^propriet[aá]ri[oa]\b/i.test(p)) || '';
+        const propNome = linhaProp.replace(/^propriet[aá]ri[oa]s?\s*:?\s*/i, '').replace(/\s+-\s+(CPF|CNPJ|E-?mail|Telefone|Celular|Fone)\b.*$/i, '').replace(/\s+(CPF|CNPJ)\s*:.*$/i, '').trim();
+        const propEmail = (linhaProp.match(/[^\s@:;,]+@[^\s@;,]+\.[^\s@;,]+/) || [''])[0].toLowerCase();
+        const propFone = ((linhaProp.match(/(?:Telefone|Celular|Fone|WhatsApp)\s*:?\s*([()\d\s.-]{10,20})/i) || [])[1] || '').replace(/[\s.-]+$/, '').trim();
+        const proprietario = propNome || propEmail || propFone ? { nome: propNome, email: propEmail, whatsapp: propFone } : null;
         const numero = m[1].replace(/\s+/g, '').toUpperCase();
         const descricao = m[2].trim();
         const virgula = descricao.indexOf(', ');
@@ -4907,8 +5012,10 @@ ${htmlTermo(t, false)}
           locatario,
           mudaGarantia,
           preencheLocatario,
+          proprietario,
+          completaProprietario: !!(existente && proprietario && ['nome', 'whatsapp', 'email'].some(k => proprietario[k] && !(existente.proprietario || {})[k])),
           existente: existente ? existente._id : null,
-          acao: !existente ? 'novo' : (mudaGarantia || preencheLocatario ? 'atualiza' : 'igual'),
+          acao: !existente ? 'novo' : (mudaGarantia || preencheLocatario || (existente && proprietario && ['nome', 'whatsapp', 'email'].some(k => proprietario[k] && !(existente.proprietario || {})[k])) ? 'atualiza' : 'igual'),
           marcado: false
         });
       }
@@ -4964,7 +5071,7 @@ ${htmlTermo(t, false)}
 
     function renderizarImportacao() {
       const visiveis = linhasVisiveisImportacao();
-      const rotuloAtualiza = l => `<span class="imp-atualiza">Já cadastrado · completa ${[l.preencheLocatario ? 'locatário' : '', l.mudaGarantia ? 'garantia' : ''].filter(Boolean).join(' e ')}</span>`;
+      const rotuloAtualiza = l => `<span class="imp-atualiza">Já cadastrado · completa ${[l.preencheLocatario ? 'locatário' : '', l.mudaGarantia ? 'garantia' : '', l.completaProprietario ? 'proprietário' : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' e $1')}</span>`;
       document.getElementById('impLinhas').innerHTML = visiveis.map(l => {
         const i = linhasImportacao.indexOf(l);
         const situacao = l.acao === 'novo' ? '<span class="imp-novo">Novo</span>'
@@ -5006,7 +5113,7 @@ ${htmlTermo(t, false)}
       const sel = linhasImportacao.filter(l => l.marcado && l.acao !== 'igual');
       if (!sel.length) { mostrarToast('Selecione ao menos um contrato', true); return; }
       const novos = sel.filter(l => l.acao === 'novo').length;
-      if (!confirm(`Importar ${sel.length} contrato(s)?\n\n${novos} serão cadastrados e ${sel.length - novos} já cadastrado(s) serão completados (locatário e/ou garantia).`)) return;
+      if (!confirm(`Importar ${sel.length} contrato(s)?\n\n${novos} serão cadastrados e ${sel.length - novos} já cadastrado(s) serão completados (locatário, garantia e/ou proprietário).`)) return;
 
       const botao = document.getElementById('btnImportar');
       const progresso = document.getElementById('impProgresso');
@@ -5017,8 +5124,10 @@ ${htmlTermo(t, false)}
         try {
           const corpo = l.acao === 'novo'
             ? { contrato: l.numero, locatario: l.locatario.trim() || 'A preencher', endereco: l.endereco,
-                tipoDesocupacao: 'comum', statusChaves: 'pendente', garantiaTipo: l.garantia.tipo || null, garantiaEmpresa: l.garantia.empresa }
+                tipoDesocupacao: 'comum', statusChaves: 'pendente', garantiaTipo: l.garantia.tipo || null, garantiaEmpresa: l.garantia.empresa,
+                ...(l.proprietario ? { proprietario: l.proprietario } : {}) }
             : {
+                ...(l.completaProprietario ? { proprietarioImportado: l.proprietario } : {}),
                 ...(l.mudaGarantia ? { garantiaTipo: l.garantia.tipo, garantiaEmpresa: l.garantia.empresa } : {}),
                 ...(l.preencheLocatario ? { locatario: l.locatario } : {})
               };
@@ -5298,6 +5407,9 @@ ${htmlTermo(t, false)}
         const dica = `${textoDespejo(c)}${d.processo ? ` · Proc. ${d.processo}` : ''}`;
         t.push(`<span class="tarja tarja-despejo" title="${escaparHTML(dica)}">⚖️ ${escaparHTML(txt)}</span>`);
       }
+      // V57: proprietário a avisar / sem notícia
+      const sp = situacaoProprietario(c);
+      if (sp) t.push(`<span class="tarja tarja-proprietario" title="Clique em 👤 para enviar a mensagem" onclick="event.stopPropagation(); abrirModalProprietario('${c._id}')" style="cursor:pointer">📞 ${escaparHTML(sp.texto)}</span>`);
       if (finalizado) return t.length ? `<div class="cartao-tarjas">${t.join('')}</div>` : '';
       // V50: termo de comunicação ainda não assinado (só enquanto aguarda as chaves)
       if (estagioKanban(c) === COL.COMUNICADO && c.comunicacaoInquilino && !c.termoComunicacaoAssinado && c.tipoDesocupacao !== 'despejo') {
@@ -5373,6 +5485,7 @@ ${htmlTermo(t, false)}
                 ${COLUNAS_QUADRO.map((col, i) => i === estagio ? '' : `<option value="${i}">${col.titulo}</option>`).join('')}
               </select>
               <button class="cartao-acao cartao-acao-leve" title="Tarefas deste contrato" onclick="event.stopPropagation(); abrirModalTarefas('${c._id}')">📝</button>
+              <button class="cartao-acao cartao-acao-leve" title="Proprietário: mensagens e nova locação" onclick="event.stopPropagation(); abrirModalProprietario('${c._id}')">👤</button>
               <button class="cartao-acao cartao-acao-leve" title="Chaves: histórico e movimentação (recibos)" onclick="event.stopPropagation(); abrirModalChaves('${c._id}')">🔑</button>
               ${estagio === COL.REPARO ? `<button class="cartao-acao cartao-acao-leve" title="Materiais e autorizações de compra" onclick="event.stopPropagation(); abrirMateriais('${c._id}')">🧱</button>` : ''}
               ${!finalizado ? `<button class="cartao-acao cartao-acao-leve" title="Registrar reparo" onclick="event.stopPropagation(); abrirModalReparo('${c._id}')">➕🔧</button>` : ''}
@@ -10825,6 +10938,285 @@ ${cfg.observacao ? `<div class="obs">${e(cfg.observacao)}</div>` : ''}
       } finally {
         botao.disabled = false;
       }
+    }
+
+    // ===== V57: PROPRIETÁRIO — DADOS, MENSAGENS PRONTAS, HISTÓRICO E NOVA LOCAÇÃO =====
+    const MODELOS_PROP = {
+      comunicado: '📨 Aviso do comunicado e nova locação',
+      vistoria: '📋 Resultado da vistoria de saída',
+      reparos: '🛠️ Andamento dos reparos',
+      pronto: '🏠 Imóvel pronto para locação',
+      encerramento: '🏁 Desocupação concluída',
+      livre: '✏️ Atualização (texto livre)'
+    };
+    const NOMES_MEIO_PROP = { whatsapp: '🟢 WhatsApp', email: '✉️ E-mail', telefone: '📞 Ligação', copiado: '📋 Texto copiado', manual: '📝 Registro manual' };
+    let contratoEmProprietario = null;
+    let proprietarioAlterado = false;
+
+    function ultimoContatoProprietario(c) {
+      const l = c.contatosProprietario || [];
+      return l.length ? l.reduce((a, b) => (new Date(b.data) > new Date(a.data) ? b : a)) : null;
+    }
+    // '' quando está em dia; senão { tipo: 'aviso' | 'silencio', dias, texto }
+    function situacaoProprietario(c) {
+      if (c.finalizado === 'sim' || !c.comunicacaoInquilino || c.tipoDesocupacao === 'despejo') return null;
+      const ultimo = ultimoContatoProprietario(c);
+      if (!ultimo) {
+        const d = calcularDiasDesde(c.comunicacaoInquilino);
+        return d !== null && d >= PRAZO_AVISO_PROPRIETARIO ? { tipo: 'aviso', dias: d, texto: `Avisar proprietário · ${d}d` } : null;
+      }
+      const d = calcularDiasDesde(diaISO(new Date(ultimo.data).toISOString()));
+      return d !== null && d > PRAZO_SILENCIO_PROPRIETARIO ? { tipo: 'silencio', dias: d, texto: `Proprietário sem notícia · ${d}d` } : null;
+    }
+    function modelosEnviados(c) {
+      return new Set((c.contatosProprietario || []).map(x => x.modelo));
+    }
+    // Mensagem sugerida para a etapa atual do contrato
+    function modeloSugerido(c) {
+      const enviados = modelosEnviados(c);
+      const est = estagioKanban(c);
+      if (est === COL.DESPEJO) return 'livre';
+      if (est >= COL.RESCISAO) return enviados.has('encerramento') ? 'livre' : 'encerramento';
+      if (c.statusImovel === 'pronto-para-aluguel' && !enviados.has('pronto')) return 'pronto';
+      if (!enviados.has('comunicado')) return 'comunicado';
+      if ([COL.VISTORIA_REALIZADA, COL.REPARO_LOCATARIO, COL.REPARO].includes(est) && !enviados.has('vistoria')) return 'vistoria';
+      if ([COL.REPARO_LOCATARIO, COL.REPARO].includes(est)) return 'reparos';
+      return 'livre';
+    }
+    function primeiroNome(nome) {
+      return String(nome || '').trim().split(/\s+/)[0] || '';
+    }
+    function dataCurta(v) {
+      return v ? formatarDataCompleta(diaISO(v)) : '';
+    }
+    function textoModeloProprietario(c, modelo, nomeProprietario) {
+      const p = { ...(c.proprietario || {}), ...(nomeProprietario !== undefined ? { nome: nomeProprietario } : {}) };
+      const r = c.relocacao || {};
+      const eu = usuarioAtual && usuarioAtual.nome ? usuarioAtual.nome : 'Equipe de desocupação';
+      const end = c.endereco || `contrato ${c.contrato}`;
+      const ola = `Olá${p.nome ? ', ' + primeiroNome(p.nome) : ''}! Tudo bem?`;
+      const fim = ['', 'Qualquer dúvida, estou à disposição.', '', 'Atenciosamente,', eu, 'Integrativa Imobiliária'];
+      let corpo = [];
+      let assunto = '';
+      if (modelo === 'comunicado') {
+        assunto = `Desocupação do seu imóvel – ${end}`;
+        const valor = r.valorAnterior ? ` (${formatarMoeda(r.valorAnterior)})` : '';
+        corpo = [`Aqui é ${eu}, da Integrativa Imobiliária. Passando para avisar que o locatário do seu imóvel na ${end} comunicou a desocupação${c.entregaChaves ? `, com entrega das chaves prevista para ${dataCurta(c.entregaChaves)}` : ''}.`,
+          '', 'Pode ficar tranquilo(a): nossa equipe já está trabalhando na nova locação. Vamos acompanhar a vistoria de saída e os eventuais reparos, e manter você informado(a) de cada etapa.',
+          '', 'Para começarmos a divulgação o quanto antes, pode nos confirmar:',
+          `1. Mantemos o valor atual do aluguel${valor} ou prefere ajustar?`,
+          '2. Autoriza começarmos a divulgar o imóvel desde já?'];
+      } else if (modelo === 'vistoria') {
+        assunto = `Vistoria de saída – ${end}`;
+        const dev = [...movimentosChaves(c)].reverse().find(m => m.tipo === 'devolucao-vistoriador');
+        const quando = dev && dev.data ? ` em ${dataCurta(dev.data)}` : (c.agendamentoVistoria ? ` em ${dataCurta(c.agendamentoVistoria)}` : '');
+        const comReparos = (dev && dev.resultado === 'com-reparos') || (c.reparos || []).length > 0;
+        const garantia = ['garantidora', 'seguro-fianca'].includes(c.garantiaTipo) && c.garantiaEmpresa ? ` Se necessário, acionaremos a garantia do contrato (${c.garantiaEmpresa}).` : '';
+        corpo = [`A vistoria de saída do seu imóvel na ${end} foi realizada${quando}.`, '',
+          comReparos
+            ? `A vistoria apontou alguns reparos, que são de responsabilidade do locatário. Já estamos cuidando para que sejam feitos o quanto antes.${garantia}`
+            : 'O imóvel foi entregue em boas condições, sem reparos apontados.',
+          '', 'Seguimos com a divulgação para a nova locação e aviso você das novidades.'];
+      } else if (modelo === 'reparos') {
+        assunto = `Andamento dos reparos – ${end}`;
+        const pend = (c.reparos || []).filter(x => x.status !== 'CONCLUIDO');
+        const feitos = (c.reparos || []).filter(x => x.status === 'CONCLUIDO');
+        const prev = pend.map(x => x.dataLimite).filter(Boolean).sort().pop();
+        corpo = [`Uma atualização sobre os reparos do seu imóvel na ${end}:`, '',
+          ...(feitos.length ? ['Concluídos:', ...feitos.map(x => `✓ ${x.descricao}`), ''] : []),
+          ...(pend.length ? ['Em andamento:', ...pend.map(x => `• ${x.descricao}`), ''] : []),
+          prev ? `A previsão de conclusão é ${dataCurta(prev)}.` : 'Assim que tivermos a previsão de conclusão, aviso você.',
+          '', 'Enquanto isso, seguimos com a divulgação para a nova locação.'];
+      } else if (modelo === 'pronto') {
+        assunto = `Imóvel pronto para locação – ${end}`;
+        corpo = [`Boa notícia: o seu imóvel na ${end} está pronto para a nova locação e liberado para visitas.`,
+          ...(r.valorAnuncio ? ['', `O anúncio segue com o valor de ${formatarMoeda(r.valorAnuncio)}.`] : []),
+          '', 'Assim que tivermos interessados, aviso você.'];
+      } else if (modelo === 'encerramento') {
+        assunto = `Desocupação concluída – ${end}`;
+        const ent = [...movimentosChaves(c)].find(m => m.tipo === 'entrega-locatario');
+        corpo = [`Concluímos a desocupação do seu imóvel na ${end}: chaves recebidas${ent && ent.data ? ` em ${dataCurta(ent.data)}` : ''}, vistoria de saída realizada e rescisão do contrato encaminhada ao nosso administrativo.`,
+          '', 'Seguimos com a divulgação para a nova locação e avisaremos assim que houver novidades.'];
+      } else {
+        assunto = `Atualização sobre o seu imóvel – ${end}`;
+        corpo = [`Aqui é ${eu}, da Integrativa Imobiliária, com uma atualização sobre o seu imóvel na ${end}:`, '', ''];
+      }
+      const abertura = [ola, ''];
+      return { assunto, texto: [...abertura, ...corpo, ...fim].join('\n') };
+    }
+
+    function abrirModalProprietario(id) {
+      const c = contratos.find(x => x._id === id);
+      if (!c) return;
+      contratoEmProprietario = id;
+      proprietarioAlterado = false;
+      const p = c.proprietario || {};
+      const r = c.relocacao || {};
+      document.getElementById('prop-nome').value = p.nome || '';
+      document.getElementById('prop-whatsapp').value = p.whatsapp || '';
+      document.getElementById('prop-email').value = p.email || '';
+      document.getElementById('prop-preferencia').value = p.preferencia || '';
+      document.getElementById('prop-obs').value = p.observacao || '';
+      document.getElementById('reloc-valor-atual').value = r.valorAnterior || '';
+      document.getElementById('reloc-manter').value = r.manterValor || '';
+      document.getElementById('reloc-valor-anuncio').value = r.valorAnuncio || '';
+      document.getElementById('reloc-divulgacao').value = r.autorizaDivulgacao || '';
+      document.getElementById('reloc-obs').value = r.observacao || '';
+      const sug = modeloSugerido(c);
+      document.getElementById('prop-modelo').value = sug;
+      aplicarModeloProprietario();
+      renderizarModalProprietario();
+      mensagemProprietario('');
+      document.getElementById('modalProprietario').classList.add('show');
+    }
+    function renderizarModalProprietario() {
+      const c = contratos.find(x => x._id === contratoEmProprietario);
+      if (!c) return;
+      const e = escaparHTML;
+      const s = situacaoProprietario(c);
+      const ult = ultimoContatoProprietario(c);
+      const r = c.relocacao || {};
+      document.getElementById('propCabecalho').innerHTML = `<b>${e(c.contrato)}</b> · ${e(c.endereco || '')}<br>
+        Locatário: ${e(c.locatario || '-')}${c.comunicacaoInquilino ? ` · comunicou em ${dataCurta(c.comunicacaoInquilino)}` : ''}<br>
+        ${ult ? `Último contato com o proprietário: <b>${new Date(ult.data).toLocaleDateString('pt-BR')}</b> (${e(NOMES_MEIO_PROP[ult.meio] || ult.meio)})` : 'Nenhum contato com o proprietário registrado ainda.'}
+        ${s ? `<div class="prop-alerta">⚠️ ${e(s.tipo === 'aviso' ? `O locatário comunicou há ${s.dias} dias e o proprietário ainda não foi avisado.` : `O proprietário está há ${s.dias} dias sem notícia.`)}</div>` : ''}
+        ${r.respondidoEm ? `<div class="prop-resposta">🏠 Resposta: ${r.manterValor === 'manter' ? 'mantém o valor' : r.manterValor === 'ajustar' ? 'quer ajustar o valor' : ''}${r.manterValor && r.autorizaDivulgacao ? ' · ' : ''}${r.autorizaDivulgacao === 'sim' ? 'autoriza a divulgação' : r.autorizaDivulgacao === 'nao' ? 'não autorizou divulgar ainda' : ''}${r.valorAnuncio ? ` · anúncio: ${formatarMoeda(r.valorAnuncio)}` : ''}</div>` : ''}`;
+      const enviados = modelosEnviados(c);
+      const sug = modeloSugerido(c);
+      const sel = document.getElementById('prop-modelo');
+      const atual = sel.value;
+      sel.innerHTML = Object.entries(MODELOS_PROP).map(([k, v]) => `<option value="${k}">${v}${k === sug ? ' ⭐ sugerida' : ''}${enviados.has(k) && k !== 'livre' ? ' ✓ já enviada' : ''}</option>`).join('');
+      sel.value = atual || sug;
+      const lista = [...(c.contatosProprietario || [])].sort((a, b) => new Date(b.data) - new Date(a.data));
+      document.getElementById('propHistorico').innerHTML = lista.length ? lista.map(x => `
+        <div class="prop-hist-item">
+          <span class="quando">${new Date(x.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
+          <span class="txt">${e(NOMES_MEIO_PROP[x.meio] || x.meio)} · ${['telefone', 'manual'].includes(x.meio) ? '' : `<b>${e((MODELOS_PROP[x.modelo] || '').replace(/^\S+\s/, ''))}</b>`}${x.resumo && x.resumo !== (MODELOS_PROP[x.modelo] || '').replace(/^\S+\s/, '') ? `${['telefone', 'manual'].includes(x.meio) ? '' : ' — '}${e(x.resumo)}` : ''}
+            <small>${x.para ? e(x.para) + ' · ' : ''}${e(x.usuario || '')}</small></span>
+          <button type="button" class="tarefa-excluir" title="Excluir este registro" onclick="excluirContatoProprietario('${x._id}')">✕</button>
+        </div>`).join('') : '<div class="agenda-vazio" style="text-align:left">Nenhum contato registrado.</div>';
+    }
+    function aplicarModeloProprietario() {
+      const c = contratos.find(x => x._id === contratoEmProprietario);
+      if (!c) return;
+      const m = textoModeloProprietario(c, document.getElementById('prop-modelo').value, document.getElementById('prop-nome').value.trim());
+      document.getElementById('prop-assunto').value = m.assunto;
+      document.getElementById('prop-texto').value = m.texto;
+    }
+    // Troca só a primeira linha ("Olá, Nome!") quando o nome é preenchido depois
+    function atualizarSaudacaoProprietario() {
+      const ta = document.getElementById('prop-texto');
+      const nome = primeiroNome(document.getElementById('prop-nome').value);
+      ta.value = ta.value.replace(/^Olá[^!\n]*! Tudo bem\?/, `Olá${nome ? ', ' + nome : ''}! Tudo bem?`);
+    }
+    function fecharModalProprietario() {
+      document.getElementById('modalProprietario').classList.remove('show');
+      contratoEmProprietario = null;
+      if (proprietarioAlterado) { carregarDados(); proprietarioAlterado = false; }
+    }
+    function mensagemProprietario(texto, erro) {
+      const el = document.getElementById('propMensagem');
+      el.className = `alertas-mensagem ${texto ? (erro ? 'erro' : 'ok') : ''}`;
+      el.textContent = texto;
+    }
+    async function apiProprietario(metodo, url, corpo) {
+      const resp = await fetch(`${API_URL}${url}`, { method: metodo, headers: { 'Content-Type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined });
+      const d = await resp.json().catch(() => ({}));
+      if (!d.sucesso) throw new Error(d.erro || 'Erro ao salvar');
+      atualizarContratoLocal(d.contrato);
+      proprietarioAlterado = true;
+      renderizarModalProprietario();
+      atualizarDashboard();
+      return d;
+    }
+    function dadosFormProprietario() {
+      return {
+        nome: document.getElementById('prop-nome').value.trim(),
+        whatsapp: document.getElementById('prop-whatsapp').value.trim(),
+        email: document.getElementById('prop-email').value.trim().toLowerCase(),
+        preferencia: document.getElementById('prop-preferencia').value,
+        observacao: document.getElementById('prop-obs').value.trim()
+      };
+    }
+    // Grava os dados do proprietário se mudaram (antes de enviar uma mensagem)
+    async function salvarDadosProprietario(silencioso) {
+      const c = contratos.find(x => x._id === contratoEmProprietario);
+      const novo = dadosFormProprietario();
+      const p = c.proprietario || {};
+      if (['nome', 'whatsapp', 'email', 'preferencia', 'observacao'].every(k => (p[k] || '') === novo[k])) {
+        if (!silencioso) mensagemProprietario('Nada mudou nos dados do proprietário.');
+        return;
+      }
+      await apiProprietario('PUT', `/contracts/${c._id}/proprietario`, { proprietario: novo });
+      if (!silencioso) mensagemProprietario('💾 Dados do proprietário salvos.');
+    }
+    async function salvarDadosProprietarioBotao() {
+      try { await salvarDadosProprietario(false); } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
+    }
+    async function salvarRelocacao() {
+      const num = id => { const v = document.getElementById(id).value; return v === '' ? '' : Number(v); };
+      try {
+        await apiProprietario('PUT', `/contracts/${contratoEmProprietario}/proprietario`, { relocacao: {
+          valorAnterior: num('reloc-valor-atual'), valorAnuncio: num('reloc-valor-anuncio'),
+          manterValor: document.getElementById('reloc-manter').value, autorizaDivulgacao: document.getElementById('reloc-divulgacao').value,
+          observacao: document.getElementById('reloc-obs').value.trim()
+        } });
+        mensagemProprietario('🏠 Resposta sobre a nova locação salva.');
+      } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
+    }
+    function resumoMensagemProp() {
+      return (MODELOS_PROP[document.getElementById('prop-modelo').value] || '').replace(/^\S+\s/, '');
+    }
+    async function enviarProprietarioWhatsApp() {
+      const tel = document.getElementById('prop-whatsapp').value.trim();
+      if (tel.replace(/\D/g, '').length < 10) { mensagemProprietario('❌ Informe o WhatsApp do proprietário com DDD.', true); document.getElementById('prop-whatsapp').focus(); return; }
+      window.open(linkWhatsApp(tel, document.getElementById('prop-texto').value), '_blank'); // abre já (evita bloqueio de pop-up)
+      try {
+        await salvarDadosProprietario(true);
+        if (!confirm('O WhatsApp foi aberto com a mensagem.\n\nDepois de enviar, clique em OK para registrar o contato no histórico.')) return;
+        await apiProprietario('POST', `/contracts/${contratoEmProprietario}/proprietario/contato`, { meio: 'whatsapp', modelo: document.getElementById('prop-modelo').value, para: tel, resumo: resumoMensagemProp() });
+        mensagemProprietario('🟢 Contato pelo WhatsApp registrado.');
+      } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
+    }
+    async function enviarProprietarioEmail() {
+      const para = document.getElementById('prop-email').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(para)) { mensagemProprietario('❌ Informe o e-mail do proprietário.', true); document.getElementById('prop-email').focus(); return; }
+      if (!confirm(`Enviar o e-mail para ${para}?\n(com cópia para você)`)) return;
+      const botao = document.getElementById('prop-btn-email');
+      botao.disabled = true;
+      mensagemProprietario('Enviando…');
+      try {
+        await salvarDadosProprietario(true);
+        await apiProprietario('POST', `/contracts/${contratoEmProprietario}/proprietario/email`, {
+          para, assunto: document.getElementById('prop-assunto').value, corpo: document.getElementById('prop-texto').value, modelo: document.getElementById('prop-modelo').value });
+        mensagemProprietario(`✉️ E-mail enviado para ${para} e registrado no histórico.`);
+      } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); } finally { botao.disabled = false; }
+    }
+    async function copiarTextoProprietario() {
+      try { await navigator.clipboard.writeText(document.getElementById('prop-texto').value); } catch (e) { /* sem permissão */ }
+      if (!confirm('Texto copiado.\n\nClique em OK para registrar no histórico que a mensagem foi enviada (cole no aplicativo que preferir).')) return;
+      try {
+        await salvarDadosProprietario(true);
+        await apiProprietario('POST', `/contracts/${contratoEmProprietario}/proprietario/contato`, { meio: 'copiado', modelo: document.getElementById('prop-modelo').value, resumo: resumoMensagemProp() });
+        mensagemProprietario('📋 Envio registrado no histórico.');
+      } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
+    }
+    async function registrarContatoAvulso() {
+      const meio = document.getElementById('prop-avulso-meio').value;
+      const resumo = document.getElementById('prop-avulso-texto').value.trim();
+      if (!resumo) { mensagemProprietario('❌ Descreva o que foi conversado.', true); document.getElementById('prop-avulso-texto').focus(); return; }
+      try {
+        await apiProprietario('POST', `/contracts/${contratoEmProprietario}/proprietario/contato`, { meio, modelo: meio === 'telefone' ? 'ligacao' : 'livre', resumo });
+        document.getElementById('prop-avulso-texto').value = '';
+        mensagemProprietario('📝 Contato registrado no histórico.');
+      } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
+    }
+    async function excluirContatoProprietario(cid) {
+      if (!confirm('Excluir este registro do histórico?')) return;
+      try {
+        await apiProprietario('DELETE', `/contracts/${contratoEmProprietario}/proprietario/contato/${cid}`);
+        mensagemProprietario('Registro excluído.');
+      } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
     }
 
     async function copiarTextoLaudo() {
