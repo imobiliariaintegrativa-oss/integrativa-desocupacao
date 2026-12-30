@@ -942,6 +942,43 @@
     body.dark-mode .prop-secao { border-color: #4a4a4a; }
     body.dark-mode .prop-secao summary { color: #ecf0f1; }
     body.dark-mode .prop-hist-item { background: #383838; }
+    /* V58: comunicado pela API */
+    .prop-api { border-color: #b7e2c7; background: #fbfefc; }
+    .marco-status { font-size: 13px; margin-bottom: 8px; line-height: 1.5; }
+    .api-status { display: inline-block; font-weight: bold; border-radius: 10px; padding: 1px 9px; background: #eef1f5; color: #555; }
+    .api-status.enviado { background: #eaf2fb; color: #2c5aa0; }
+    .api-status.autorizado, .api-status.respondido { background: #e6f5ec; color: #1e7b45; }
+    .api-status.quer_ajustar_valor { background: #fff1e3; color: #b35a12; }
+    .api-status.falar_com_equipe { background: #f3eefb; color: #6c3483; }
+    .api-status.atrasado, .api-alerta { color: #c0392b; }
+    .link-leve { background: none; border: 0; color: #2c5aa0; padding: 0 4px; font-size: 12px; cursor: pointer; text-decoration: underline; }
+    .api-titulo-previa { font-size: 12px; font-weight: bold; text-transform: uppercase; color: #7f8c8d; margin: 10px 0 6px; }
+    .api-bolha { background: #dcf8c6; border-radius: 10px 10px 10px 2px; padding: 10px 12px; font-size: 13px; line-height: 1.5; max-width: 520px; color: #222; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+    .api-bolha .falta, .api-para .falta { color: #c0392b; font-weight: bold; background: #fdecea; border-radius: 3px; padding: 0 3px; }
+    .api-botoes { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; border-top: 1px solid #b9dfa0; padding-top: 6px; }
+    .api-botoes span { text-align: center; color: #1f7ab8; font-weight: 600; }
+    .api-para { font-size: 11px; color: #7f8c8d; margin: 6px 0; }
+    .api-faltando { color: #c0392b; font-weight: bold; font-size: 13px; margin-bottom: 8px; }
+    .api-ok { color: #1e7b45; font-weight: bold; font-size: 13px; margin-bottom: 8px; }
+    .campo-faltando { border-color: #e74c3c !important; background: #fff6f5 !important; box-shadow: 0 0 0 1px #e74c3c inset; }
+    #api-btn-disparo:disabled { background: #b2bec3; cursor: not-allowed; }
+    .marco-acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+    .marco-acoes input { flex: 1; min-width: 180px; }
+    .marco-acoes select { min-width: 0; flex: 0 0 auto; }
+    .api-resp { font-size: 13px; padding: 6px 10px; }
+    .api-resp.autorizado { background: #27ae60; } .api-resp.ajustar { background: #e67e22; } .api-resp.equipe { background: #8e44ad; }
+    .marco-linha { border-top: 1px dashed #e3e8ef; padding-top: 8px; margin-top: 8px; }
+    .marco-linha:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+    .marco-titulo { font-weight: bold; font-size: 13px; margin-bottom: 4px; }
+    .api-modelo-admin { margin-top: 10px; font-size: 13px; }
+    .api-modelo-admin summary { cursor: pointer; color: #7f8c8d; }
+    .tarja-comunic { background: #eaf2fb; color: #2c5aa0; border: 1px solid #c9daf1; }
+    .tarja-comunic.autorizado { background: #e6f5ec; color: #1e7b45; border-color: #b7e2c7; }
+    .tarja-comunic.quer_ajustar_valor { background: #fff1e3; color: #b35a12; border-color: #f5cfa6; }
+    .tarja-comunic.falar_com_equipe { background: #f3eefb; color: #6c3483; border-color: #ddd0ef; }
+    .tarja-comunic.atrasado { background: #fdecea; color: #c0392b; border-color: #f5c6c0; }
+    body.dark-mode .prop-api { background: #2f3a33; border-color: #3d5a45; }
+    body.dark-mode .api-bolha { background: #1f3a2a; color: #ecf0f1; }
     /* V56: tarja da garantidora / seguradora no cartão */
     .tarja-garantia { background: #eef0fb; color: #3f3d9e; border: 1px solid #d3d6f3; text-transform: none; letter-spacing: 0; }
     .tarja-garantia.seguradora { background: #e8f6f8; color: #116874; border-color: #bfe3e8; }
@@ -1558,7 +1595,7 @@
 
   <div class="header">
     <h1>🏢 Integrativa Desocupação</h1>
-    <div class="version-badge">V57 👤 Comunicação com o proprietário</div>
+    <div class="version-badge">V58 📲 Comunicado ao proprietário pela API (Isa)</div>
     <div class="header-controls">
       <div class="nav-tabs">
         <button class="tab-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">📊 Dashboard</button>
@@ -2650,8 +2687,8 @@
       <details class="prop-secao" open>
         <summary>📇 Dados do proprietário</summary>
         <div class="laudo-contato">
-          <label>Nome <input type="text" id="prop-nome" maxlength="150" onchange="atualizarSaudacaoProprietario()"></label>
-          <label>📞 WhatsApp <input type="tel" id="prop-whatsapp" maxlength="25" placeholder="(17) 99999-9999"></label>
+          <label>Nome <input type="text" id="prop-nome" maxlength="150" onchange="atualizarSaudacaoProprietario()" oninput="atualizarPreviaApi()"></label>
+          <label>📞 WhatsApp <input type="tel" id="prop-whatsapp" maxlength="25" placeholder="(17) 99999-9999" oninput="atualizarPreviaApi()"></label>
           <label>✉️ E-mail <input type="email" id="prop-email" maxlength="150" placeholder="proprietario@exemplo.com"></label>
           <label>Prefere ser contatado por
             <select id="prop-preferencia"><option value="">—</option><option value="whatsapp">WhatsApp</option><option value="email">E-mail</option><option value="telefone">Ligação</option></select></label>
@@ -2660,7 +2697,95 @@
         <button type="button" class="btn-secondary" onclick="salvarDadosProprietarioBotao()">💾 Salvar dados</button>
       </details>
 
+      <!-- V58: comunicado pela API do WhatsApp (Isa) -->
+      <details class="prop-secao prop-api" open>
+        <summary>📲 Comunicado de desocupação pela API (Isa)</summary>
+        <div id="apiStatusComunicado" class="marco-status"></div>
+        <div class="laudo-contato">
+          <label>Código do imóvel <input type="text" id="api-codigo" maxlength="40" oninput="atualizarPreviaApi()" placeholder="CA1470/3 ou código Kenlo"></label>
+          <label>Bairro <input type="text" id="api-bairro" maxlength="80" oninput="atualizarPreviaApi()"></label>
+          <label>Cidade <input type="text" id="api-cidade" maxlength="80" oninput="atualizarPreviaApi()"></label>
+          <label>Entrega das chaves prevista <input type="date" id="api-entrega" oninput="atualizarPreviaApi()"></label>
+        </div>
+        <div class="laudo-contato">
+          <label>Último aluguel (R$) <input type="number" id="reloc-valor-atual" min="0" step="0.01" oninput="sincronizarSugeridoApi(); atualizarPreviaApi()"></label>
+          <label>IPTU (R$/mês) <input type="number" id="api-iptu" min="0" step="0.01" oninput="atualizarPreviaApi()" placeholder="vazio = não tem"></label>
+          <label>Condomínio (R$/mês) <input type="number" id="api-condominio" min="0" step="0.01" oninput="atualizarPreviaApi()" placeholder="vazio = não tem"></label>
+          <label>Novo aluguel sugerido (R$) <input type="number" id="api-sugerido" min="0" step="0.01" oninput="this.dataset.auto = this.value ? '0' : '1'; atualizarPreviaApi()" placeholder="o último boleto"></label>
+        </div>
+        <div class="api-titulo-previa">Prévia do comunicado</div>
+        <div id="apiPrevia"></div>
+        <div class="laudo-botoes">
+          <button type="button" class="btn-secondary" onclick="salvarCamposApiBotao()">💾 Salvar campos</button>
+          <button type="button" id="api-btn-disparo" class="laudo-whats" onclick="registrarDisparoApi()">💬 Registrar disparo pela API</button>
+          <button type="button" class="btn-secondary" onclick="copiarParametrosApi()">📋 Copiar parâmetros</button>
+        </div>
+        <div class="api-titulo-previa">Resposta do proprietário</div>
+        <div class="marco-acoes">
+          <button type="button" class="api-resp autorizado" onclick="registrarRespostaMarco('comunicado', 'Autorizo anunciar')">✅ Autorizo anunciar</button>
+          <button type="button" class="api-resp ajustar" onclick="registrarRespostaMarco('comunicado', 'Quero ajustar o valor')">✏️ Quero ajustar o valor</button>
+          <button type="button" class="api-resp equipe" onclick="registrarRespostaMarco('comunicado', 'Falar com a equipe')">💬 Falar com a equipe</button>
+        </div>
+        <div class="marco-acoes">
+          <input type="text" id="api-resposta-texto" maxlength="1000" placeholder="Ou cole a resposta em texto livre">
+          <button type="button" class="btn-secondary" onclick="registrarRespostaMarco('comunicado')">📝 Registrar resposta</button>
+        </div>
+        <details id="apiModeloAdmin" class="api-modelo-admin">
+          <summary>✏️ Texto do modelo aprovado na Meta (só para a prévia · administradores)</summary>
+          <p class="sub">Cole aqui o texto exato do template, com {{1}} a {{7}} no lugar dos parâmetros.</p>
+          <textarea id="api-modelo-texto" rows="9" style="width:100%;font-family:inherit;font-size:13px;" oninput="modeloApiProprietario = { ...(modeloApiProprietario || {}), texto: this.value }; atualizarPreviaApi()"></textarea>
+          <div class="laudo-botoes">
+            <button type="button" class="btn-secondary" onclick="salvarModeloApi(false)">💾 Salvar texto</button>
+            <button type="button" class="btn-secondary" onclick="salvarModeloApi(true)">↺ Restaurar padrão</button>
+          </div>
+        </details>
+      </details>
+
       <details class="prop-secao" open>
+        <summary>🏁 Próximos marcos (informe o proprietário só nestes momentos)</summary>
+        <div class="marco-linha">
+          <div class="marco-titulo">🔑 Chaves recebidas / resultado da vistoria</div>
+          <div id="marco-vistoria-status" class="marco-status"></div>
+          <div class="marco-acoes">
+            <select id="marco-vistoria-canal"><option value="whatsapp-api">💬 WhatsApp API (Isa)</option><option value="whatsapp">🟢 WhatsApp</option><option value="email">✉️ E-mail</option><option value="telefone">📞 Ligação</option><option value="manual">📝 Outro meio</option></select>
+            <input type="text" id="marco-vistoria-detalhe" maxlength="300" placeholder="Detalhe (opcional), ex.: sem reparos">
+            <button type="button" class="btn-secondary" onclick="registrarEnvioMarco('vistoria')">📨 Registrar envio</button>
+          </div>
+          <div class="marco-acoes">
+            <input type="text" id="marco-vistoria-resposta" maxlength="1000" placeholder="Resposta do proprietário">
+            <button type="button" class="btn-secondary" onclick="registrarRespostaMarco('vistoria')">📝 Registrar resposta</button>
+          </div>
+        </div>
+        <div class="marco-linha">
+          <div class="marco-titulo">📣 Anúncio ativado para nova locação</div>
+          <div id="marco-anuncio-status" class="marco-status"></div>
+          <div class="marco-acoes"><input type="url" id="anuncio-link" maxlength="500" placeholder="Link do anúncio (https://…)"><small class="sub">Valor: o “Valor do anúncio” da seção Nova locação</small></div>
+          <div class="marco-acoes">
+            <select id="marco-anuncio-canal"><option value="whatsapp-api">💬 WhatsApp API (Isa)</option><option value="whatsapp">🟢 WhatsApp</option><option value="email">✉️ E-mail</option><option value="telefone">📞 Ligação</option><option value="manual">📝 Outro meio</option></select>
+            <input type="text" id="marco-anuncio-detalhe" maxlength="300" placeholder="Detalhe (opcional)">
+            <button type="button" class="btn-secondary" onclick="registrarEnvioMarco('anuncio')">📨 Registrar envio</button>
+          </div>
+          <div class="marco-acoes">
+            <input type="text" id="marco-anuncio-resposta" maxlength="1000" placeholder="Resposta do proprietário">
+            <button type="button" class="btn-secondary" onclick="registrarRespostaMarco('anuncio')">📝 Registrar resposta</button>
+          </div>
+        </div>
+        <div class="marco-linha">
+          <div class="marco-titulo">👀 Visita realizada / proposta recebida</div>
+          <div id="marco-visita-status" class="marco-status"></div>
+          <div class="marco-acoes">
+            <select id="marco-visita-canal"><option value="whatsapp-api">💬 WhatsApp API (Isa)</option><option value="whatsapp">🟢 WhatsApp</option><option value="email">✉️ E-mail</option><option value="telefone">📞 Ligação</option><option value="manual">📝 Outro meio</option></select>
+            <input type="text" id="marco-visita-detalhe" maxlength="300" placeholder="Ex.: visita em 05/01; proposta de R$ 1.800,00">
+            <button type="button" class="btn-secondary" onclick="registrarEnvioMarco('visita')">📨 Registrar envio</button>
+          </div>
+          <div class="marco-acoes">
+            <input type="text" id="marco-visita-resposta" maxlength="1000" placeholder="Resposta do proprietário">
+            <button type="button" class="btn-secondary" onclick="registrarRespostaMarco('visita')">📝 Registrar resposta</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="prop-secao">
         <summary>💬 Mensagem ao proprietário</summary>
         <div class="modal-form-group">
           <label for="prop-modelo">Mensagem</label>
@@ -2684,7 +2809,6 @@
       <details class="prop-secao" open>
         <summary>🏠 Nova locação — resposta do proprietário</summary>
         <div class="laudo-contato">
-          <label>Aluguel atual (R$) <input type="number" id="reloc-valor-atual" min="0" step="0.01"></label>
           <label>Valor
             <select id="reloc-manter"><option value="">Aguardando resposta</option><option value="manter">Mantém o valor</option><option value="ajustar">Quer ajustar</option></select></label>
           <label>Valor do anúncio (R$) <input type="number" id="reloc-valor-anuncio" min="0" step="0.01"></label>
@@ -2698,7 +2822,7 @@
       <details class="prop-secao" open>
         <summary>🗂️ Histórico de contatos</summary>
         <div class="prop-avulso">
-          <select id="prop-avulso-meio"><option value="telefone">📞 Ligação</option><option value="manual">📝 Outro contato</option></select>
+          <select id="prop-avulso-meio"><option value="telefone">📞 Ligação</option><option value="whatsapp-api">💬 WhatsApp API</option><option value="manual">📝 Outro contato</option></select>
           <input type="text" id="prop-avulso-texto" maxlength="500" placeholder="Resumo do que foi conversado">
           <button type="button" class="btn-secondary" onclick="registrarContatoAvulso()">➕ Registrar</button>
         </div>
@@ -3724,6 +3848,8 @@
       // V57: comunicação com o proprietário
       { chave: 'proprietario', nivel: 'medio', titulo: `Proprietário ainda não avisado do comunicado (${PRAZO_AVISO_PROPRIETARIO}+ dias)`, abrir: 'proprietario', regra: c => (situacaoProprietario(c) || {}).tipo === 'aviso' },
       { chave: 'propsilencio', nivel: 'medio', titulo: `Proprietário sem notícia há mais de ${PRAZO_SILENCIO_PROPRIETARIO} dias`, abrir: 'proprietario', regra: c => (situacaoProprietario(c) || {}).tipo === 'silencio' },
+      // V58: comunicado enviado e sem resposta em 2 dias úteis (remarketing)
+      { chave: 'propsemresposta', nivel: 'medio', titulo: 'Proprietário sem resposta ao comunicado há mais de 2 dias úteis', abrir: 'proprietario', regra: c => comunicadoSemResposta(c) },
       { chave: 'longas', nivel: 'medio', titulo: 'Desocupações há mais de 45 dias', abrir: 'editar', regra: c => c.finalizado !== 'sim' && c.comunicacaoInquilino && calcularDiasDesde(c.comunicacaoInquilino) > 45 }
     ];
 
@@ -3805,6 +3931,7 @@
       if (grupo === 'chavesfora') return { titulo: 'Chaves fora da imobiliária', dados: abertosF.filter(chavesForaDaImobiliaria) };
       if (grupo === 'vistorias7') return { titulo: 'Vistorias nos próximos 7 dias', dados: abertosF.filter(vistoriaNos7Dias) };
       if (grupo === 'reparos') return { titulo: 'Em reparos', dados: abertosF.filter(c => [COL.REPARO_LOCATARIO, COL.REPARO].includes(estagioKanban(c))) };
+      if (grupo === 'semcomunicadoprop') return { titulo: 'Comunicadas sem comunicado ao proprietário', dados: abertosF.filter(semComunicadoProprietario) }; // V58
       if (grupo === 'encerrados30') return { titulo: 'Encerrados nos últimos 30 dias', dados: base.filter(encerradoNos30Dias) };
       if (grupo === 'garantia') {
         const g = gruposGarantiaDash[Number(valor)];
@@ -3922,7 +4049,8 @@
         <span class="dash-chip" onclick="filtrarPor('andamento')">🏃 Em andamento <b>${andamento}</b></span>
         <span class="dash-chip" onclick="filtrarPor('despejo')">⚖️ Despejos <b>${despejos}</b></span>
         <span class="dash-chip" onclick="filtrarPor('encerrados')">🏁 Encerrados <b>${porEtapa[COL.ENCERRADO]}</b></span>
-        <span class="dash-chip" onclick="filtrarPor('todos')">📋 Total <b>${base.length}</b></span>`;
+        <span class="dash-chip" onclick="filtrarPor('todos')">📋 Total <b>${base.length}</b></span>
+        <span class="dash-chip" onclick="filtrarPor('semcomunicadoprop')" title="Desocupações comunicadas cujo proprietário ainda não recebeu o comunicado">📨 Sem comunicado ao proprietário <b>${base.filter(semComunicadoProprietario).length}</b></span>`;
       document.getElementById('dashFunil').innerHTML = COLUNAS_QUADRO.slice(0, COL.ENCERRADO).map((col, i) => col.ocultarVazia && !porEtapa[i] ? '' : `
         <div class="funil-etapa ${porEtapa[i] ? '' : 'zero'}" style="--cor:${col.cor}" onclick="filtrarPor('estagio:${i}')" title="Ver contratos em: ${e(col.titulo)}">
           <div class="n">${porEtapa[i]}</div>
@@ -5409,6 +5537,8 @@ ${htmlTermo(t, false)}
       }
       // V57: proprietário a avisar / sem notícia
       const sp = situacaoProprietario(c);
+      const selo = seloComunicacaoProprietario(c); // V58
+      if (selo) t.push(selo);
       if (sp) t.push(`<span class="tarja tarja-proprietario" title="Clique em 👤 para enviar a mensagem" onclick="event.stopPropagation(); abrirModalProprietario('${c._id}')" style="cursor:pointer">📞 ${escaparHTML(sp.texto)}</span>`);
       if (finalizado) return t.length ? `<div class="cartao-tarjas">${t.join('')}</div>` : '';
       // V50: termo de comunicação ainda não assinado (só enquanto aguarda as chaves)
@@ -10949,7 +11079,7 @@ ${cfg.observacao ? `<div class="obs">${e(cfg.observacao)}</div>` : ''}
       encerramento: '🏁 Desocupação concluída',
       livre: '✏️ Atualização (texto livre)'
     };
-    const NOMES_MEIO_PROP = { whatsapp: '🟢 WhatsApp', email: '✉️ E-mail', telefone: '📞 Ligação', copiado: '📋 Texto copiado', manual: '📝 Registro manual' };
+    const NOMES_MEIO_PROP = { 'whatsapp-api': '💬 WhatsApp API', whatsapp: '🟢 WhatsApp', email: '✉️ E-mail', telefone: '📞 Ligação', copiado: '📋 Texto copiado', manual: '📝 Registro manual' };
     let contratoEmProprietario = null;
     let proprietarioAlterado = false;
 
@@ -10980,8 +11110,7 @@ ${cfg.observacao ? `<div class="obs">${e(cfg.observacao)}</div>` : ''}
       if (c.statusImovel === 'pronto-para-aluguel' && !enviados.has('pronto')) return 'pronto';
       if (!enviados.has('comunicado')) return 'comunicado';
       if ([COL.VISTORIA_REALIZADA, COL.REPARO_LOCATARIO, COL.REPARO].includes(est) && !enviados.has('vistoria')) return 'vistoria';
-      if ([COL.REPARO_LOCATARIO, COL.REPARO].includes(est)) return 'reparos';
-      return 'livre';
+      return 'livre'; // V58: reparos são passo interno; o proprietário é informado nos marcos
     }
     function primeiroNome(nome) {
       return String(nome || '').trim().split(/\s+/)[0] || '';
@@ -11065,6 +11194,7 @@ ${cfg.observacao ? `<div class="obs">${e(cfg.observacao)}</div>` : ''}
       const sug = modeloSugerido(c);
       document.getElementById('prop-modelo').value = sug;
       aplicarModeloProprietario();
+      prepararComunicacaoApi(c); // V58
       renderizarModalProprietario();
       mensagemProprietario('');
       document.getElementById('modalProprietario').classList.add('show');
@@ -11091,10 +11221,11 @@ ${cfg.observacao ? `<div class="obs">${e(cfg.observacao)}</div>` : ''}
       document.getElementById('propHistorico').innerHTML = lista.length ? lista.map(x => `
         <div class="prop-hist-item">
           <span class="quando">${new Date(x.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
-          <span class="txt">${e(NOMES_MEIO_PROP[x.meio] || x.meio)} · ${['telefone', 'manual'].includes(x.meio) ? '' : `<b>${e((MODELOS_PROP[x.modelo] || '').replace(/^\S+\s/, ''))}</b>`}${x.resumo && x.resumo !== (MODELOS_PROP[x.modelo] || '').replace(/^\S+\s/, '') ? `${['telefone', 'manual'].includes(x.meio) ? '' : ' — '}${e(x.resumo)}` : ''}
+          <span class="txt">${e(NOMES_MEIO_PROP[x.meio] || x.meio)} · ${['telefone', 'manual'].includes(x.meio) ? '' : `<b>${e(MODELOS_PROP[x.modelo] ? MODELOS_PROP[x.modelo].replace(/^\S+\s/, '') : (MARCOS_PROP[x.modelo] || ''))}</b>`}${x.resumo && x.resumo !== (MODELOS_PROP[x.modelo] || '').replace(/^\S+\s/, '') ? `${['telefone', 'manual'].includes(x.meio) ? '' : ' — '}${e(x.resumo)}` : ''}
             <small>${x.para ? e(x.para) + ' · ' : ''}${e(x.usuario || '')}</small></span>
           <button type="button" class="tarefa-excluir" title="Excluir este registro" onclick="excluirContatoProprietario('${x._id}')">✕</button>
         </div>`).join('') : '<div class="agenda-vazio" style="text-align:left">Nenhum contato registrado.</div>';
+      renderizarMarcosApi(); // V58
     }
     function aplicarModeloProprietario() {
       const c = contratos.find(x => x._id === contratoEmProprietario);
@@ -11216,6 +11347,225 @@ ${cfg.observacao ? `<div class="obs">${e(cfg.observacao)}</div>` : ''}
       try {
         await apiProprietario('DELETE', `/contracts/${contratoEmProprietario}/proprietario/contato/${cid}`);
         mensagemProprietario('Registro excluído.');
+      } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
+    }
+
+    // ===== V58: COMUNICADO PELA API DO WHATSAPP (ISA) E MARCOS DO PROPRIETÁRIO =====
+    // Quem dispara é a Isa, fora do painel. Aqui: campos, prévia do template, status e histórico.
+    const PRAZO_RESPOSTA_PROPRIETARIO = 2; // dias úteis
+    const MARCOS_PROP = {
+      comunicado: 'Comunicado de desocupação',
+      vistoria: 'Chaves recebidas / resultado da vistoria',
+      anuncio: 'Anúncio ativado para nova locação',
+      visita: 'Visita realizada / proposta recebida'
+    };
+    const STATUS_MARCO_PROP = {
+      nao_enviado: '⚪ Não enviado', enviado: '📨 Aguardando proprietário', autorizado: '✅ Autorizou anunciar',
+      quer_ajustar_valor: '✏️ Quer ajustar o valor', falar_com_equipe: '💬 Quer falar com a equipe', respondido: '✅ Respondido'
+    };
+    const BOTOES_TEMPLATE = ['Autorizo anunciar', 'Quero ajustar o valor', 'Falar com a equipe'];
+    let modeloApiProprietario = null; // { texto, padrao, numero, template }
+
+    function marcoProp(c, m) {
+      return (c.marcosProprietario && c.marcosProprietario[m]) || { status: 'nao_enviado' };
+    }
+    function whatsappApiCliente(v) {
+      let d = String(v || '').replace(/\D/g, '');
+      if (d.length === 10 || d.length === 11) d = '55' + d;
+      return /^55\d{10,11}$/.test(d) ? d : '';
+    }
+    function diasUteisDesde(data) {
+      if (!data) return null;
+      const d = new Date(data); d.setHours(12, 0, 0, 0);
+      const hoje = new Date(); hoje.setHours(12, 0, 0, 0);
+      let n = 0;
+      for (d.setDate(d.getDate() + 1); d <= hoje; d.setDate(d.getDate() + 1)) if (d.getDay() !== 0 && d.getDay() !== 6) n++;
+      return n;
+    }
+    function comunicadoSemResposta(c) {
+      const m = marcoProp(c, 'comunicado');
+      return c.finalizado !== 'sim' && m.status === 'enviado' && (diasUteisDesde(m.enviadoEm) ?? 0) > PRAZO_RESPOSTA_PROPRIETARIO;
+    }
+    function semComunicadoProprietario(c) {
+      return c.finalizado !== 'sim' && !!c.comunicacaoInquilino && c.tipoDesocupacao !== 'despejo' && marcoProp(c, 'comunicado').status === 'nao_enviado';
+    }
+    // Selo do cartão com a situação do comunicado
+    function seloComunicacaoProprietario(c) {
+      if (c.finalizado === 'sim') return '';
+      const m = marcoProp(c, 'comunicado');
+      const nomes = { enviado: '📨 Aguardando proprietário', autorizado: '✅ Autorizado anunciar', quer_ajustar_valor: '✏️ Quer ajustar valor', falar_com_equipe: '💬 Falar com a equipe' };
+      if (!nomes[m.status]) return '';
+      const atrasado = comunicadoSemResposta(c);
+      const dica = m.status === 'enviado' ? `Comunicado enviado em ${new Date(m.enviadoEm).toLocaleDateString('pt-BR')}${atrasado ? ' · sem resposta há mais de 2 dias úteis' : ''}` : `Resposta: ${m.respostaTexto || ''}`;
+      return `<span class="tarja tarja-comunic ${m.status} ${atrasado ? 'atrasado' : ''}" title="${escaparHTML(dica)}" onclick="event.stopPropagation(); abrirModalProprietario('${c._id}')" style="cursor:pointer">${nomes[m.status]}</span>`;
+    }
+
+    async function carregarModeloApiProprietario() {
+      if (modeloApiProprietario) return modeloApiProprietario;
+      try {
+        const r = await fetch(`${API_URL}/config/modelo-api-proprietario`);
+        const d = await r.json();
+        if (d.sucesso) modeloApiProprietario = d;
+      } catch (e) { /* usa o padrão abaixo */ }
+      return modeloApiProprietario || { texto: '', numero: '(17) 3281-4600' };
+    }
+    // Os 7 parâmetros a partir do que está digitado na janela (mesma regra do servidor)
+    function parametrosApiDoFormulario() {
+      const v = id => document.getElementById(id).value.trim();
+      const num = id => Number(document.getElementById(id).value) || 0;
+      const moeda = n => n > 0 ? formatarMoeda(n) : '';
+      const iptu = num('api-iptu'), cond = num('api-condominio');
+      const enc = [iptu > 0 ? `IPTU ${formatarMoeda(iptu)}` : '', cond > 0 ? `condomínio ${formatarMoeda(cond)}` : ''].filter(Boolean).join('; ') || 'sem IPTU/condomínio';
+      const data = v('api-entrega');
+      const campos = [
+        { n: 1, rotulo: 'Nome do proprietário', valor: v('prop-nome'), ids: ['prop-nome'] },
+        { n: 2, rotulo: 'Código do imóvel', valor: v('api-codigo'), ids: ['api-codigo'] },
+        { n: 3, rotulo: 'Bairro • Cidade', valor: v('api-bairro') && v('api-cidade') ? `${v('api-bairro')} • ${v('api-cidade')}` : '', ids: [v('api-bairro') ? '' : 'api-bairro', v('api-cidade') ? '' : 'api-cidade'].filter(Boolean) },
+        { n: 4, rotulo: 'Data prevista de entrega das chaves', valor: data ? data.split('-').reverse().join('/') : '', ids: ['api-entrega'] },
+        { n: 5, rotulo: 'Último aluguel', valor: moeda(num('reloc-valor-atual')), ids: ['reloc-valor-atual'] },
+        { n: 6, rotulo: 'Encargos', valor: enc, opcional: true, ids: [] },
+        { n: 7, rotulo: 'Novo aluguel sugerido', valor: moeda(num('api-sugerido') || num('reloc-valor-atual')), ids: ['api-sugerido'] }
+      ];
+      const zap = whatsappApiCliente(v('prop-whatsapp'));
+      const faltando = campos.filter(x => !x.opcional && !x.valor);
+      if (!zap) faltando.unshift({ rotulo: 'WhatsApp do proprietário (com DDD)', ids: ['prop-whatsapp'] });
+      return { campos, zap, faltando };
+    }
+    // Novo aluguel sugerido acompanha o último aluguel até alguém digitar outro valor (regra da casa)
+    function sincronizarSugeridoApi() {
+      const sug = document.getElementById('api-sugerido');
+      if (sug.dataset.auto !== '0') sug.value = document.getElementById('reloc-valor-atual').value;
+    }
+    function atualizarPreviaApi() {
+      if (!contratoEmProprietario) return;
+      const e = escaparHTML;
+      const { campos, zap, faltando } = parametrosApiDoFormulario();
+      ['prop-nome', 'prop-whatsapp', 'api-codigo', 'api-bairro', 'api-cidade', 'api-entrega', 'reloc-valor-atual', 'api-sugerido']
+        .forEach(id => document.getElementById(id).classList.toggle('campo-faltando', faltando.some(f => f.ids.includes(id))));
+      const modelo = (modeloApiProprietario && modeloApiProprietario.texto) || '';
+      const corpo = e(modelo).replace(/\{\{(\d)\}\}/g, (_, n) => {
+        const cp = campos[Number(n) - 1];
+        return cp && cp.valor ? `<b>${e(cp.valor)}</b>` : `<span class="falta">[falta: ${e(cp ? cp.rotulo : n)}]</span>`;
+      }).replace(/\n/g, '<br>');
+      document.getElementById('apiPrevia').innerHTML = `
+        <div class="api-bolha">${corpo || '<i>Carregando o modelo…</i>'}
+          <div class="api-botoes">${BOTOES_TEMPLATE.map(b => `<span>↩ ${e(b)}</span>`).join('')}</div></div>
+        <div class="api-para">Para: ${zap ? `+${zap}` : '<span class="falta">WhatsApp do proprietário</span>'} · modelo <code>aviso_desocupacao_proprietario</code> (pt_BR) pelo fixo ${e((modeloApiProprietario && modeloApiProprietario.numero) || '')}</div>
+        ${faltando.length ? `<div class="api-faltando">⛔ Para disparar, preencha: ${faltando.map(f => e(f.rotulo)).join(', ')}</div>` : '<div class="api-ok">✅ Tudo preenchido: pronto para a Isa disparar.</div>'}`;
+      document.getElementById('api-btn-disparo').disabled = !!faltando.length;
+    }
+    async function prepararComunicacaoApi(c) {
+      const r = c.relocacao || {};
+      document.getElementById('api-codigo').value = c.imovelCodigo || c.contrato || '';
+      document.getElementById('api-bairro').value = c.bairro || '';
+      document.getElementById('api-cidade').value = c.cidade || 'Olímpia';
+      document.getElementById('api-entrega').value = diaISO(c.entregaChaves);
+      document.getElementById('api-iptu').value = r.iptu || '';
+      document.getElementById('api-condominio').value = r.condominio || '';
+      document.getElementById('api-sugerido').value = r.valorSugerido || r.valorAnterior || '';
+      document.getElementById('api-sugerido').dataset.auto = r.valorSugerido ? '0' : '1';
+      document.getElementById('anuncio-link').value = r.linkAnuncio || '';
+      ['api-resposta-texto', 'marco-vistoria-detalhe', 'marco-anuncio-detalhe', 'marco-visita-detalhe', 'marco-vistoria-resposta', 'marco-anuncio-resposta', 'marco-visita-resposta'].forEach(id => { document.getElementById(id).value = ''; });
+      const admin = usuarioAtual && usuarioAtual.papel === 'admin';
+      document.getElementById('apiModeloAdmin').style.display = admin ? '' : 'none';
+      atualizarPreviaApi();
+      await carregarModeloApiProprietario();
+      document.getElementById('api-modelo-texto').value = (modeloApiProprietario && modeloApiProprietario.texto) || '';
+      atualizarPreviaApi();
+    }
+    function renderizarMarcosApi() {
+      const c = contratos.find(x => x._id === contratoEmProprietario);
+      if (!c) return;
+      const e = escaparHTML;
+      const quando = d => d ? new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+      const linha = m => {
+        const x = marcoProp(c, m);
+        const atras = m === 'comunicado' && comunicadoSemResposta(c);
+        return `<span class="api-status ${x.status} ${atras ? 'atrasado' : ''}">${STATUS_MARCO_PROP[x.status] || x.status}</span>
+          ${x.enviadoEm ? ` · enviado em ${quando(x.enviadoEm)}${x.canal ? ` (${e(NOMES_MEIO_PROP[x.canal] || x.canal)})` : ''}${x.enviadoPor ? ` por ${e(x.enviadoPor)}` : ''}` : ''}
+          ${x.respostaEm ? `<br>Resposta em ${quando(x.respostaEm)}: <b>“${e(x.respostaTexto || '')}”</b>${x.respostaPor ? ` · registrada por ${e(x.respostaPor)}` : ''}` : ''}
+          ${atras ? `<br><b class="api-alerta">⏰ Sem resposta há ${diasUteisDesde(x.enviadoEm)} dias úteis: fazer o remarketing.</b>` : ''}
+          ${x.status !== 'nao_enviado' ? ` <button type="button" class="link-leve" onclick="desfazerMarcoProprietario('${m}')">↺ desfazer</button>` : ''}`;
+      };
+      document.getElementById('apiStatusComunicado').innerHTML = linha('comunicado');
+      ['vistoria', 'anuncio', 'visita'].forEach(m => { document.getElementById(`marco-${m}-status`).innerHTML = linha(m); });
+    }
+    function camposApiParaSalvar() {
+      const v = id => document.getElementById(id).value.trim();
+      const num = id => { const x = document.getElementById(id).value; return x === '' ? '' : Number(x); };
+      return {
+        proprietario: { nome: v('prop-nome'), whatsapp: v('prop-whatsapp') },
+        imovel: { codigo: v('api-codigo'), bairro: v('api-bairro'), cidade: v('api-cidade'), entregaChaves: v('api-entrega') },
+        relocacao: { valorAnterior: num('reloc-valor-atual'), iptu: num('api-iptu'), condominio: num('api-condominio'), valorSugerido: num('api-sugerido') }
+      };
+    }
+    async function salvarCamposApi(silencioso) {
+      await apiProprietario('PUT', `/contracts/${contratoEmProprietario}/proprietario`, camposApiParaSalvar());
+      const c = contratos.find(x => x._id === contratoEmProprietario);
+      document.getElementById('prop-whatsapp').value = (c.proprietario || {}).whatsapp || ''; // volta formatado
+      atualizarPreviaApi();
+      if (!silencioso) mensagemProprietario('💾 Campos do comunicado salvos.');
+    }
+    async function salvarCamposApiBotao() {
+      try { await salvarCamposApi(false); } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
+    }
+    async function registrarDisparoApi() {
+      const { faltando } = parametrosApiDoFormulario();
+      if (faltando.length) { mensagemProprietario('❌ Preencha os campos em vermelho antes do disparo.', true); return; }
+      if (!confirm('Registrar que a Isa disparou o comunicado de desocupação pela API do WhatsApp agora?')) return;
+      try {
+        await salvarCamposApi(true);
+        await apiProprietario('POST', `/contracts/${contratoEmProprietario}/proprietario/marcos/comunicado/envio`, { canal: 'whatsapp-api' });
+        mensagemProprietario('💬 Disparo registrado no histórico. Status: aguardando o proprietário.');
+      } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
+    }
+    async function copiarParametrosApi() {
+      const { campos, zap } = parametrosApiDoFormulario();
+      const txt = [`Para: ${zap ? '+' + zap : '(falta o WhatsApp)'}`, 'Modelo: aviso_desocupacao_proprietario (pt_BR)', ...campos.map(x => `{{${x.n}}} ${x.rotulo}: ${x.valor || '(falta)'}`)].join('\n');
+      try { await navigator.clipboard.writeText(txt); mensagemProprietario('📋 Parâmetros copiados.'); } catch (e) { mensagemProprietario('Não foi possível copiar: ' + e.message, true); }
+    }
+    async function registrarRespostaMarco(marco, texto) {
+      const resposta = texto || document.getElementById(marco === 'comunicado' ? 'api-resposta-texto' : `marco-${marco}-resposta`).value.trim();
+      if (!resposta) { mensagemProprietario('❌ Escreva a resposta do proprietário.', true); return; }
+      try {
+        const d = await apiProprietario('POST', `/contracts/${contratoEmProprietario}/proprietario/marcos/${marco}/resposta`, { resposta, canal: 'whatsapp-api' });
+        document.getElementById(marco === 'comunicado' ? 'api-resposta-texto' : `marco-${marco}-resposta`).value = '';
+        const c = contratos.find(x => x._id === contratoEmProprietario);
+        const r = c.relocacao || {};
+        document.getElementById('reloc-manter').value = r.manterValor || '';
+        document.getElementById('reloc-divulgacao').value = r.autorizaDivulgacao || '';
+        mensagemProprietario(`📝 Resposta registrada: ${STATUS_MARCO_PROP[d.status] || d.status}.`);
+      } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
+    }
+    async function registrarEnvioMarco(marco) {
+      const canal = document.getElementById(`marco-${marco}-canal`).value;
+      const detalhe = document.getElementById(`marco-${marco}-detalhe`).value.trim();
+      try {
+        if (marco === 'anuncio') {
+          await apiProprietario('PUT', `/contracts/${contratoEmProprietario}/proprietario`, { relocacao: {
+            linkAnuncio: document.getElementById('anuncio-link').value.trim(),
+            valorAnuncio: document.getElementById('reloc-valor-anuncio').value === '' ? '' : Number(document.getElementById('reloc-valor-anuncio').value) } });
+        }
+        await apiProprietario('POST', `/contracts/${contratoEmProprietario}/proprietario/marcos/${marco}/envio`, { canal, detalhe });
+        document.getElementById(`marco-${marco}-detalhe`).value = '';
+        mensagemProprietario(`📨 “${MARCOS_PROP[marco]}” registrado no histórico.`);
+      } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
+    }
+    async function desfazerMarcoProprietario(marco) {
+      if (!confirm(`Reabrir o marco “${MARCOS_PROP[marco]}”? O histórico é mantido.`)) return;
+      try { await apiProprietario('POST', `/contracts/${contratoEmProprietario}/proprietario/marcos/${marco}/desfazer`); mensagemProprietario('↺ Marco reaberto.'); }
+      catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
+    }
+    async function salvarModeloApi(restaurar) {
+      try {
+        const r = await fetch(`${API_URL}/config/modelo-api-proprietario`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(restaurar ? { restaurar: true } : { texto: document.getElementById('api-modelo-texto').value }) });
+        const d = await r.json();
+        if (!d.sucesso) throw new Error(d.erro || 'Erro ao salvar');
+        modeloApiProprietario = { ...(modeloApiProprietario || {}), texto: d.texto };
+        document.getElementById('api-modelo-texto').value = d.texto;
+        atualizarPreviaApi();
+        mensagemProprietario(restaurar ? 'Texto padrão restaurado.' : '💾 Texto do modelo salvo.');
       } catch (erro) { mensagemProprietario('❌ ' + erro.message, true); }
     }
 

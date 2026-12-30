@@ -172,7 +172,7 @@
 <div class="timbrado-impresso"><img src="/timbrado-cabecalho.png" alt="Integrativa Imobiliária"></div>
 <header class="capa">
   <div class="capa-dentro">
-    <span class="selo">Versão do painel: V57</span>
+    <span class="selo">Versão do painel: V58</span>
     <h1>Manual do Operador · Integrativa Desocupação</h1>
     <p>Como acompanhar cada desocupação, do aviso do locatário à rescisão no administrativo: o que registrar, quais documentos emitir e quais prazos controlar.</p>
     <div class="acoes">
@@ -512,6 +512,7 @@
           <tr><td>Despejo: processo sem andamento (alerta)</td><td class="n">30 dias</td><td>Último andamento registrado (manual ou vindo do DataJud)</td></tr>
           <tr><td>Reparo em execução terminar</td><td class="n">a previsão</td><td>Previsão de término de cada serviço</td></tr>
           <tr><td>Avisar o proprietário do comunicado</td><td class="n">2 dias</td><td>Data da comunicação (não vale para despejo)</td></tr>
+          <tr><td>Proprietário responder ao comunicado (alerta)</td><td class="n">2 dias úteis</td><td>Envio do comunicado</td></tr>
           <tr><td>Dar notícia ao proprietário (alerta)</td><td class="n">15 dias</td><td>Último contato registrado</td></tr>
           <tr><td>Desocupação inteira (alerta)</td><td class="n">45 dias</td><td>Data da comunicação</td></tr>
         </tbody>
@@ -610,10 +611,22 @@
         <li><strong>🏠 Nova locação:</strong> anote a resposta do proprietário: aluguel atual, se mantém ou quer ajustar, valor do anúncio e se autorizou a divulgação.</li>
         <li><strong>🗂️ Histórico:</strong> cada envio fica registrado com data, meio e quem enviou. Ligações e conversas fora do sistema são registradas em <span class="botao">➕ Registrar</span>.</li>
       </ul>
+      <h3>📲 Comunicado pela API (Isa)</h3>
+      <p>A Isa envia o comunicado de desocupação pelo WhatsApp oficial do fixo (17) 3281-4600, com o modelo aprovado na Meta e três botões de resposta. O painel guarda os dados, mostra a prévia e registra o envio e a resposta.</p>
+      <ul>
+        <li><strong>Campos:</strong> nome e WhatsApp do proprietário (seção Dados), código do imóvel (padrão: número do contrato), bairro, cidade, entrega das chaves prevista, último aluguel, IPTU, condomínio e novo aluguel sugerido. O novo aluguel acompanha o último aluguel até alguém digitar outro valor. IPTU e condomínio vazios saem como “sem IPTU/condomínio”.</li>
+        <li><strong>Prévia:</strong> mostra a mensagem montada como vai chegar. Campo obrigatório vazio fica em vermelho, e <span class="botao">💬 Registrar disparo pela API</span> só libera com tudo preenchido. <span class="botao">📋 Copiar parâmetros</span> copia os 7 valores.</li>
+        <li><strong>Disparo:</strong> ao registrar, o status passa a “📨 Aguardando proprietário” e o histórico ganha o resumo com data, hora, valores e data das chaves. Se a Isa estiver integrada, ela mesma faz esse registro.</li>
+        <li><strong>Resposta:</strong> clique no botão que o proprietário tocou (✅ Autorizo anunciar, ✏️ Quero ajustar o valor, 💬 Falar com a equipe) ou cole a resposta em texto livre. A resposta também vai para o histórico e para a seção Nova locação.</li>
+        <li><strong>🏁 Próximos marcos:</strong> chaves recebidas / resultado da vistoria, anúncio ativado (com link e valor) e visita realizada / proposta recebida. Cada um tem o próprio envio e a própria resposta. Informe o proprietário só nesses momentos, não a cada passo interno.</li>
+        <li><span class="botao">↺ desfazer</span> reabre um marco registrado por engano, sem apagar o histórico.</li>
+        <li>No quadro, o cartão mostra o selo do comunicado: 📨 Aguardando proprietário, ✅ Autorizado anunciar, ✏️ Quer ajustar valor ou 💬 Falar com a equipe (vermelho quando passa de 2 dias úteis sem resposta). No dashboard, o contador <strong>📨 Sem comunicado ao proprietário</strong> lista as desocupações comunicadas sem comunicado enviado.</li>
+        <li>Administradores podem colar o texto exato do modelo aprovado em “✏️ Texto do modelo aprovado na Meta”, para a prévia ficar idêntica à mensagem real.</li>
+      </ul>
       <div class="nota dica"><b class="tag">Alertas</b><p>Se o proprietário não for avisado em até 2 dias do comunicado, ou ficar mais de 15 dias sem notícia, o cartão ganha a tarja <strong>📞 Avisar proprietário</strong> (ou “Proprietário sem notícia”), o contrato aparece em <strong>Atenção hoje</strong> e no resumo diário por e-mail. Para contratos em que o proprietário já foi avisado fora do sistema, registre o contato no histórico para tirar o alerta.</p></div>
     </section>
 
-      <p class="rodape">Integrativa Negócios Imobiliários · Manual referente à versão V57 do painel</p>
+      <p class="rodape">Integrativa Negócios Imobiliários · Manual referente à versão V58 do painel</p>
     </section>
   </main>
 </div>
