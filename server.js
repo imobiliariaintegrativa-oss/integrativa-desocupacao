@@ -58,6 +58,21 @@ const HASH_FICTICIO = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10
 // Servir arquivos estáticos
 app.use(express.static(path.join(__dirname, 'public')));
 
+// V58: um marco da comunicação com o proprietário
+const STATUS_MARCO = ['nao_enviado', 'enviado', 'autorizado', 'quer_ajustar_valor', 'falar_com_equipe', 'respondido'];
+const marcoProprietarioSchema = new mongoose.Schema({
+  status: { type: String, enum: STATUS_MARCO, default: 'nao_enviado' },
+  canal: String,            // whatsapp-api, whatsapp, email, telefone, manual
+  enviadoEm: Date,
+  enviadoPor: String,
+  detalhe: String,          // ex.: visita ou proposta recebida
+  respostaEm: Date,
+  respostaTexto: String,    // botão tocado ou texto livre
+  respostaPor: String,      // quem registrou a resposta
+  atualizadoEm: Date,
+  atualizadoPor: String
+}, { _id: false });
+
 // SCHEMA COM TIPO DESOCUPACAO
 const contractSchema = new mongoose.Schema({
   contrato: String,
@@ -296,7 +311,15 @@ const contractSchema = new mongoose.Schema({
     preferencia: { type: String, enum: ['whatsapp', 'email', 'telefone', null], default: null },
     observacao: String
   },
+  // V58: dados do imóvel usados no comunicado pela API do WhatsApp (Isa)
+  imovelCodigo: String,            // código do imóvel (contrato ou código Kenlo)
+  bairro: String,
+  cidade: String,
   relocacao: {
+    iptu: Number,                  // V58: encargos mensais (vazio/zero = não tem)
+    condominio: Number,
+    valorSugerido: Number,         // V58: novo aluguel sugerido no comunicado (regra da casa: o último boleto)
+    linkAnuncio: String,           // V58: link do anúncio ativado
     valorAnterior: Number,         // aluguel atual
     valorAnuncio: Number,          // valor combinado para o novo anúncio
     manterValor: { type: String, enum: ['manter', 'ajustar', null], default: null },
@@ -307,12 +330,19 @@ const contractSchema = new mongoose.Schema({
   },
   contatosProprietario: [{
     data: { type: Date, default: Date.now },
-    modelo: String,                // comunicado, vistoria, reparos, pronto, encerramento, livre, ligacao
-    meio: { type: String, enum: ['whatsapp', 'email', 'telefone', 'copiado', 'manual'] },
+    modelo: String,                // comunicado, vistoria, reparos, pronto, encerramento, livre, ligacao, anuncio, visita
+    meio: { type: String, enum: ['whatsapp', 'whatsapp-api', 'email', 'telefone', 'copiado', 'manual'] },
     para: String,
     resumo: String,
     usuario: String
   }],
+  // V58: marcos informados ao proprietário (cada um com o próprio envio e resposta)
+  marcosProprietario: {
+    comunicado: marcoProprietarioSchema,  // aviso de desocupação (template aviso_desocupacao_proprietario)
+    vistoria: marcoProprietarioSchema,    // chaves recebidas / resultado da vistoria
+    anuncio: marcoProprietarioSchema,     // anúncio ativado para nova locação (link e valor)
+    visita: marcoProprietarioSchema       // visita realizada / proposta recebida
+  },
   // V47: ação de despejo (processo judicial antes da desocupação)
   despejo: {
     ativo: { type: Boolean, default: false },
@@ -1031,12 +1061,29 @@ function pendenciasDoContrato(c, hoje) {
   // V57: comunicação com o proprietário
   const avisoProp = situacaoAvisoProprietario(c, hoje);
   if (avisoProp) itens.push({ grave: false, texto: avisoProp });
+  // V58: comunicado enviado e o proprietário não respondeu em 2 dias úteis (remarketing)
+  const mc = c.marcosProprietario && c.marcosProprietario.comunicado;
+  if (mc && mc.status === 'enviado' && mc.enviadoEm && diasUteisEntre(diaBR(mc.enviadoEm), hoje) > PRAZO_RESPOSTA_PROPRIETARIO) {
+    itens.push({ grave: false, texto: `Proprietário sem resposta ao comunicado há ${diasUteisEntre(diaBR(mc.enviadoEm), hoje)} dias úteis` });
+  }
   return itens;
 }
 
 // V57: o proprietário deve saber do comunicado em até 2 dias e não ficar mais de 15 dias sem notícia
 const PRAZO_AVISO_PROPRIETARIO = 2;
 const PRAZO_SILENCIO_PROPRIETARIO = 15;
+const PRAZO_RESPOSTA_PROPRIETARIO = 2; // V58: dias úteis para responder ao comunicado
+// Dias úteis (seg a sex) depois de diaA até diaB, inclusive
+function diasUteisEntre(diaA, diaB) {
+  let n = 0;
+  const d = new Date(`${diaA}T12:00:00Z`);
+  const fim = Date.parse(`${diaB}T12:00:00Z`);
+  for (d.setUTCDate(d.getUTCDate() + 1); d.getTime() <= fim; d.setUTCDate(d.getUTCDate() + 1)) {
+    const w = d.getUTCDay();
+    if (w !== 0 && w !== 6) n++;
+  }
+  return n;
+}
 function situacaoAvisoProprietario(c, hoje) {
   if (c.finalizado === 'sim' || !c.comunicacaoInquilino || c.tipoDesocupacao === 'despejo') return '';
   const contatos = c.contatosProprietario || [];
@@ -2684,7 +2731,7 @@ app.post('/api/contracts/:id/laudo/email', async (req, res) => {
 });
 
 // ===== PROPRIETÁRIO: DADOS, CONTATOS E NOVA LOCAÇÃO (V57) =====
-const MODELOS_PROPRIETARIO = ['comunicado', 'vistoria', 'reparos', 'pronto', 'encerramento', 'livre', 'ligacao'];
+const MODELOS_PROPRIETARIO = ['comunicado', 'vistoria', 'reparos', 'pronto', 'encerramento', 'livre', 'ligacao', 'anuncio', 'visita'];
 function dadosProprietario(p) {
   if (!p || typeof p !== 'object') return undefined;
   const nome = String(p.nome || '').trim().slice(0, 150);
@@ -2710,29 +2757,56 @@ app.put('/api/contracts/:id/proprietario', async (req, res) => {
     const contrato = await Contract.findById(req.params.id);
     if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
     const b = req.body || {};
+    const tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
     if (b.proprietario) {
       const p = b.proprietario;
-      const email = String(p.email || '').trim().toLowerCase();
-      if (email && !emailValido(email)) return res.status(400).json({ sucesso: false, erro: 'E-mail do proprietário inválido' });
-      if (p.preferencia && !['whatsapp', 'email', 'telefone'].includes(p.preferencia)) return res.status(400).json({ sucesso: false, erro: 'Preferência de contato inválida' });
-      contrato.set('proprietario', {
-        nome: textoLimpo(p.nome, 150) || undefined, whatsapp: textoLimpo(p.whatsapp, 25) || undefined, email: email || undefined,
-        preferencia: p.preferencia || null, observacao: textoLimpo(p.observacao, 500) || undefined
-      });
+      if (tem(p, 'email')) {
+        const email = String(p.email || '').trim().toLowerCase();
+        if (email && !emailValido(email)) return res.status(400).json({ sucesso: false, erro: 'E-mail do proprietário inválido' });
+        contrato.set('proprietario.email', email || undefined);
+      }
+      if (tem(p, 'preferencia')) {
+        if (p.preferencia && !['whatsapp', 'email', 'telefone'].includes(p.preferencia)) return res.status(400).json({ sucesso: false, erro: 'Preferência de contato inválida' });
+        contrato.set('proprietario.preferencia', p.preferencia || null);
+      }
+      if (tem(p, 'whatsapp')) {
+        const w = textoLimpo(p.whatsapp, 25);
+        if (w && !whatsappApi(w)) return res.status(400).json({ sucesso: false, erro: 'WhatsApp do proprietário inválido: informe DDD e número (ex.: 17 99999-9999)' });
+        contrato.set('proprietario.whatsapp', w ? formatarWhatsapp(w) : undefined);
+      }
+      if (tem(p, 'nome')) contrato.set('proprietario.nome', textoLimpo(p.nome, 150) || undefined);
+      if (tem(p, 'observacao')) contrato.set('proprietario.observacao', textoLimpo(p.observacao, 500) || undefined);
+    }
+    // V58: dados do imóvel para o comunicado
+    if (b.imovel) {
+      const i = b.imovel;
+      if (tem(i, 'codigo')) contrato.imovelCodigo = textoLimpo(i.codigo, 40) || undefined;
+      if (tem(i, 'bairro')) contrato.bairro = textoLimpo(i.bairro, 80) || undefined;
+      if (tem(i, 'cidade')) contrato.cidade = textoLimpo(i.cidade, 80) || undefined;
+      if (tem(i, 'entregaChaves')) {
+        const d = i.entregaChaves ? new Date(`${String(i.entregaChaves).slice(0, 10)}T00:00:00.000Z`) : null;
+        if (d && isNaN(d)) return res.status(400).json({ sucesso: false, erro: 'Data de entrega das chaves inválida' });
+        contrato.entregaChaves = d || undefined;
+      }
     }
     if (b.relocacao) {
       const r = b.relocacao;
       if (r.manterValor && !['manter', 'ajustar'].includes(r.manterValor)) return res.status(400).json({ sucesso: false, erro: 'Resposta sobre o valor inválida' });
       if (r.autorizaDivulgacao && !['sim', 'nao'].includes(r.autorizaDivulgacao)) return res.status(400).json({ sucesso: false, erro: 'Resposta sobre a divulgação inválida' });
       const antes = contrato.relocacao || {};
-      const respondeuAgora = (r.manterValor || r.autorizaDivulgacao) && (r.manterValor !== antes.manterValor || r.autorizaDivulgacao !== antes.autorizaDivulgacao);
-      contrato.set('relocacao', {
-        valorAnterior: valorOuNada(r.valorAnterior), valorAnuncio: valorOuNada(r.valorAnuncio),
-        manterValor: r.manterValor || null, autorizaDivulgacao: r.autorizaDivulgacao || null,
-        observacao: textoLimpo(r.observacao, 500) || undefined,
-        respondidoEm: respondeuAgora ? new Date() : (r.manterValor || r.autorizaDivulgacao ? antes.respondidoEm : undefined),
-        usuario: respondeuAgora ? req.usuario.nome : (r.manterValor || r.autorizaDivulgacao ? antes.usuario : undefined)
-      });
+      const respondeuAgora = (r.manterValor || r.autorizaDivulgacao)
+        && ((r.manterValor || null) !== (antes.manterValor || null) || (r.autorizaDivulgacao || null) !== (antes.autorizaDivulgacao || null));
+      for (const k of ['valorAnterior', 'valorAnuncio', 'valorSugerido', 'iptu', 'condominio']) if (tem(r, k)) contrato.set(`relocacao.${k}`, valorOuNada(r[k]));
+      if (tem(r, 'linkAnuncio')) {
+        const link = textoLimpo(r.linkAnuncio, 500);
+        if (link && !/^https?:\/\//i.test(link)) return res.status(400).json({ sucesso: false, erro: 'O link do anúncio deve começar com http:// ou https://' });
+        contrato.set('relocacao.linkAnuncio', link || undefined);
+      }
+      if (tem(r, 'manterValor')) contrato.set('relocacao.manterValor', r.manterValor || null);
+      if (tem(r, 'autorizaDivulgacao')) contrato.set('relocacao.autorizaDivulgacao', r.autorizaDivulgacao || null);
+      if (tem(r, 'observacao')) contrato.set('relocacao.observacao', textoLimpo(r.observacao, 500) || undefined);
+      if (respondeuAgora) { contrato.set('relocacao.respondidoEm', new Date()); contrato.set('relocacao.usuario', req.usuario.nome); }
+      else if (!contrato.get('relocacao.manterValor') && !contrato.get('relocacao.autorizaDivulgacao')) { contrato.set('relocacao.respondidoEm', undefined); contrato.set('relocacao.usuario', undefined); }
     }
     contrato.dataAtualizacao = new Date();
     await contrato.save();
@@ -2748,8 +2822,8 @@ app.post('/api/contracts/:id/proprietario/contato', async (req, res) => {
     const contrato = await Contract.findById(req.params.id);
     if (!contrato) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
     const b = req.body || {};
-    if (!['whatsapp', 'telefone', 'copiado', 'manual'].includes(b.meio)) return res.status(400).json({ sucesso: false, erro: 'Meio de contato inválido' });
-    if (b.meio === 'manual' && !String(b.resumo || '').trim()) return res.status(400).json({ sucesso: false, erro: 'Descreva o contato feito' });
+    if (!['whatsapp', 'whatsapp-api', 'telefone', 'copiado', 'manual'].includes(b.meio)) return res.status(400).json({ sucesso: false, erro: 'Meio de contato inválido' });
+    if (['manual', 'whatsapp-api'].includes(b.meio) && !String(b.resumo || '').trim()) return res.status(400).json({ sucesso: false, erro: 'Descreva o contato feito' });
     registrarContatoProprietario(contrato, b, req.usuario);
     await contrato.save();
     res.json({ sucesso: true, contrato });
@@ -2802,6 +2876,211 @@ app.post('/api/contracts/:id/proprietario/email', async (req, res) => {
     console.error('❌ e-mail ao proprietário:', erro.message);
     res.status(502).json({ sucesso: false, erro: erro.message });
   }
+});
+
+// ===== COMUNICAÇÃO COM O PROPRIETÁRIO PELA API DO WHATSAPP (V58) =====
+// Quem dispara é a Isa (atendimento digital), fora do painel. O painel guarda os campos, a prévia, o status
+// e o histórico. O token da Meta nunca passa por aqui (nem pelo navegador, nem pelo repositório).
+const NUMERO_WHATSAPP_API = process.env.WHATSAPP_API_NUMERO || '(17) 3281-4600';
+const TEMPLATE_COMUNICADO = { nome: 'aviso_desocupacao_proprietario', idioma: 'pt_BR', categoria: 'UTILITY', botoes: ['Autorizo anunciar', 'Quero ajustar o valor', 'Falar com a equipe'] };
+const MARCOS_PROPRIETARIO = {
+  comunicado: 'Comunicado de desocupação',
+  vistoria: 'Chaves recebidas / resultado da vistoria',
+  anuncio: 'Anúncio ativado para nova locação',
+  visita: 'Visita realizada / proposta recebida'
+};
+const CANAIS_MARCO = { 'whatsapp-api': 'WhatsApp API', whatsapp: 'WhatsApp', email: 'e-mail', telefone: 'ligação', manual: 'outro meio' };
+const RESPOSTAS_BOTAO = { 'autorizo anunciar': 'autorizado', 'quero ajustar o valor': 'quer_ajustar_valor', 'falar com a equipe': 'falar_com_equipe' };
+const MODELO_API_PADRAO = [
+  'Olá, {{1}}! Aqui é da Imobiliária Integrativa.',
+  '',
+  'O locatário do imóvel {{2}} ({{3}}) comunicou a desocupação, com entrega das chaves prevista para {{4}}. Nossa equipe já está trabalhando na nova locação.',
+  '',
+  'Último aluguel: {{5}}',
+  'Encargos: {{6}}',
+  'Novo aluguel sugerido: {{7}}',
+  '',
+  'Podemos anunciar o imóvel com esse valor?'
+].join('\n');
+
+// "17 99999-9999" -> "5517999999999" ('' se inválido)
+function whatsappApi(v) {
+  let d = String(v || '').replace(/\D/g, '');
+  if (d.length === 10 || d.length === 11) d = '55' + d;
+  return /^55\d{10,11}$/.test(d) ? d : '';
+}
+function formatarWhatsapp(v) {
+  const d = whatsappApi(v);
+  if (!d) return String(v || '').trim();
+  const n = d.slice(4);
+  return `+55 (${d.slice(2, 4)}) ${n.length === 9 ? `${n.slice(0, 5)}-${n.slice(5)}` : `${n.slice(0, 4)}-${n.slice(4)}`}`;
+}
+function moedaBR(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' '); }
+function dataBRCurta(d) { if (!d) return ''; const [a, m, dd] = diaGravado(d).split('-'); return `${dd}/${m}/${a}`; }
+function dataHoraSP(d) {
+  const t = new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const [data, hora] = t.split(/,?\s+/);
+  return { data, hora };
+}
+function textoEncargos(r) {
+  const p = [];
+  if (Number(r.iptu) > 0) p.push(`IPTU ${moedaBR(r.iptu)}`);
+  if (Number(r.condominio) > 0) p.push(`condomínio ${moedaBR(r.condominio)}`);
+  return p.length ? p.join('; ') : 'sem IPTU/condomínio';
+}
+// Os 7 parâmetros do template, na ordem aprovada pela Meta, e o que falta para disparar
+function parametrosComunicado(c) {
+  const p = c.proprietario || {};
+  const r = c.relocacao || {};
+  const sugerido = Number(r.valorSugerido) > 0 ? r.valorSugerido : r.valorAnterior;
+  const campos = [
+    { n: 1, campo: 'nome', rotulo: 'Nome do proprietário', valor: p.nome || '' },
+    { n: 2, campo: 'codigo', rotulo: 'Código do imóvel', valor: c.imovelCodigo || c.contrato || '' },
+    { n: 3, campo: 'bairroCidade', rotulo: 'Bairro • Cidade', valor: c.bairro && c.cidade ? `${c.bairro} • ${c.cidade}` : '' },
+    { n: 4, campo: 'entregaChaves', rotulo: 'Data prevista de entrega das chaves', valor: dataBRCurta(c.entregaChaves) },
+    { n: 5, campo: 'ultimoAluguel', rotulo: 'Último aluguel', valor: Number(r.valorAnterior) > 0 ? moedaBR(r.valorAnterior) : '' },
+    { n: 6, campo: 'encargos', rotulo: 'Encargos', valor: textoEncargos(r), opcional: true },
+    { n: 7, campo: 'novoAluguel', rotulo: 'Novo aluguel sugerido', valor: Number(sugerido) > 0 ? moedaBR(sugerido) : '' }
+  ];
+  const para = whatsappApi(p.whatsapp);
+  const faltando = campos.filter(x => !x.opcional && !x.valor).map(x => x.rotulo);
+  if (!para) faltando.unshift('WhatsApp do proprietário');
+  return { template: TEMPLATE_COMUNICADO, para, campos, parametros: campos.map(x => x.valor), faltando, pronto: !faltando.length };
+}
+function resumoEnvioMarco(c, marco, quando, canal, detalhe) {
+  const { data, hora } = dataHoraSP(quando);
+  const via = canal === 'whatsapp-api' ? `pela API do fixo ${NUMERO_WHATSAPP_API}` : `por ${CANAIS_MARCO[canal] || canal}`;
+  if (marco === 'comunicado') {
+    const v = Object.fromEntries(parametrosComunicado(c).campos.map(x => [x.campo, x.valor]));
+    const p = c.proprietario || {};
+    return `Comunicado de desocupação enviado ${via} em ${data} às ${hora} para ${v.nome || 'o proprietário'} (${formatarWhatsapp(p.whatsapp) || 'sem WhatsApp'}). Último aluguel ${v.ultimoAluguel || 'não informado'}, encargos ${v.encargos}, novo aluguel sugerido ${v.novoAluguel || 'não informado'}, chaves previstas para ${v.entregaChaves || 'data não informada'}.`;
+  }
+  let extra = detalhe ? ` ${detalhe}.` : '';
+  if (marco === 'anuncio') {
+    const r = c.relocacao || {};
+    const valor = Number(r.valorAnuncio) > 0 ? r.valorAnuncio : r.valorSugerido;
+    extra = `${Number(valor) > 0 ? ` Valor ${moedaBR(valor)}.` : ''}${r.linkAnuncio ? ` Anúncio: ${r.linkAnuncio}` : ''}${extra}`;
+  }
+  return `${MARCOS_PROPRIETARIO[marco]}: informado ao proprietário ${via} em ${data} às ${hora}.${extra}`;
+}
+function normalizarResposta(t) {
+  return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function dataInformadaOuAgora(v) {
+  const d = v ? new Date(v) : null;
+  return d && !isNaN(d) && d.getTime() <= Date.now() + 5 * 60000 ? d : new Date();
+}
+function pegarMarco(req, res) {
+  const marco = req.params.marco;
+  if (!MARCOS_PROPRIETARIO[marco]) { res.status(400).json({ sucesso: false, erro: 'Marco inválido (use comunicado, vistoria, anuncio ou visita)' }); return null; }
+  return marco;
+}
+
+// Modelo do texto aprovado na Meta (só para a prévia no painel; quem dispara é a Isa)
+app.get('/api/config/modelo-api-proprietario', async (req, res) => {
+  try {
+    const c = await Config.findOne({ chave: 'modeloApiProprietario' });
+    res.json({ sucesso: true, texto: (c && c.valor) || MODELO_API_PADRAO, padrao: MODELO_API_PADRAO, template: TEMPLATE_COMUNICADO, numero: NUMERO_WHATSAPP_API });
+  } catch (erro) { res.status(500).json({ sucesso: false, erro: erro.message }); }
+});
+app.put('/api/config/modelo-api-proprietario', exigirAdmin, async (req, res) => {
+  try {
+    const b = req.body || {};
+    if (b.restaurar) { await salvarConfig('modeloApiProprietario', ''); return res.json({ sucesso: true, texto: MODELO_API_PADRAO }); }
+    const texto = String(b.texto || '').trim().slice(0, 2000);
+    if (!texto) return res.status(400).json({ sucesso: false, erro: 'Informe o texto do modelo' });
+    await salvarConfig('modeloApiProprietario', texto);
+    res.json({ sucesso: true, texto });
+  } catch (erro) { res.status(500).json({ sucesso: false, erro: erro.message }); }
+});
+
+// Parâmetros do comunicado de um contrato (para a Isa disparar ou para conferência)
+app.get('/api/contracts/:id/proprietario/comunicado', async (req, res) => {
+  try {
+    const c = await Contract.findById(req.params.id);
+    if (!c) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    res.json({ sucesso: true, id: String(c._id), contrato: c.contrato, marco: (c.marcosProprietario && c.marcosProprietario.comunicado) || { status: 'nao_enviado' }, ...parametrosComunicado(c) });
+  } catch (erro) { res.status(500).json({ sucesso: false, erro: erro.message }); }
+});
+
+// Desocupações comunicadas cujo proprietário ainda não recebeu o comunicado (fila da Isa)
+app.get('/api/proprietario/comunicados/pendentes', async (req, res) => {
+  try {
+    const lista = (await Contract.find()).filter(c => c.finalizado !== 'sim' && c.comunicacaoInquilino && c.tipoDesocupacao !== 'despejo'
+      && !(c.marcosProprietario && c.marcosProprietario.comunicado && c.marcosProprietario.comunicado.status && c.marcosProprietario.comunicado.status !== 'nao_enviado'));
+    res.json({ sucesso: true, total: lista.length, contratos: lista.map(c => ({ id: String(c._id), contrato: c.contrato, endereco: c.endereco, comunicadoEm: c.comunicacaoInquilino, ...parametrosComunicado(c) })) });
+  } catch (erro) { res.status(500).json({ sucesso: false, erro: erro.message }); }
+});
+
+// Registra o envio de um marco (pela Isa/API ou por outro meio) e lança no histórico
+app.post('/api/contracts/:id/proprietario/marcos/:marco/envio', async (req, res) => {
+  try {
+    const marco = pegarMarco(req, res); if (!marco) return;
+    const c = await Contract.findById(req.params.id);
+    if (!c) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    const canal = b.canal || 'whatsapp-api';
+    if (!CANAIS_MARCO[canal]) return res.status(400).json({ sucesso: false, erro: 'Canal inválido' });
+    if (marco === 'comunicado' && canal === 'whatsapp-api') {
+      const pc = parametrosComunicado(c);
+      if (!pc.pronto) return res.status(400).json({ sucesso: false, erro: `Faltam dados para o comunicado: ${pc.faltando.join(', ')}`, faltando: pc.faltando });
+    }
+    const quando = dataInformadaOuAgora(b.enviadoEm);
+    const detalhe = textoLimpo(b.detalhe, 300);
+    c.set(`marcosProprietario.${marco}`, {
+      status: 'enviado', canal, enviadoEm: quando, enviadoPor: req.usuario.nome, detalhe: detalhe || undefined,
+      atualizadoEm: new Date(), atualizadoPor: req.usuario.nome
+    });
+    const para = canal === 'email' ? (c.get('proprietario.email') || '') : formatarWhatsapp(c.get('proprietario.whatsapp'));
+    registrarContatoProprietario(c, { modelo: marco, meio: canal, para, resumo: resumoEnvioMarco(c, marco, quando, canal, detalhe) }, req.usuario);
+    c.contatosProprietario[c.contatosProprietario.length - 1].data = quando;
+    await c.save();
+    res.json({ sucesso: true, contrato: c });
+  } catch (erro) { res.status(500).json({ sucesso: false, erro: erro.message }); }
+});
+
+// Registra a resposta do proprietário (botão tocado ou texto livre)
+app.post('/api/contracts/:id/proprietario/marcos/:marco/resposta', async (req, res) => {
+  try {
+    const marco = pegarMarco(req, res); if (!marco) return;
+    const c = await Contract.findById(req.params.id);
+    if (!c) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    const b = req.body || {};
+    const texto = textoLimpo(b.resposta, 1000);
+    if (!texto) return res.status(400).json({ sucesso: false, erro: 'Informe a resposta do proprietário' });
+    const canal = b.canal && CANAIS_MARCO[b.canal] ? b.canal : 'whatsapp-api';
+    const quando = dataInformadaOuAgora(b.respondidoEm);
+    // No comunicado, texto livre também pede atenção da equipe
+    const status = marco === 'comunicado' ? (RESPOSTAS_BOTAO[normalizarResposta(texto)] || 'falar_com_equipe') : 'respondido';
+    const antes = (c.marcosProprietario && c.marcosProprietario[marco] && c.marcosProprietario[marco].toObject ? c.marcosProprietario[marco].toObject() : (c.marcosProprietario && c.marcosProprietario[marco])) || {};
+    c.set(`marcosProprietario.${marco}`, {
+      ...antes, status, respostaEm: quando, respostaTexto: texto, respostaPor: req.usuario.nome,
+      atualizadoEm: new Date(), atualizadoPor: req.usuario.nome
+    });
+    if (marco === 'comunicado') {
+      if (status === 'autorizado') c.set('relocacao.autorizaDivulgacao', 'sim');
+      if (status === 'quer_ajustar_valor') c.set('relocacao.manterValor', 'ajustar');
+      if (status !== 'falar_com_equipe') { c.set('relocacao.respondidoEm', quando); c.set('relocacao.usuario', req.usuario.nome); }
+    }
+    const { data, hora } = dataHoraSP(quando);
+    registrarContatoProprietario(c, { modelo: marco, meio: canal, para: '', resumo: `Resposta do proprietário (${MARCOS_PROPRIETARIO[marco].toLowerCase()}) em ${data} às ${hora}: "${texto}"` }, req.usuario);
+    c.contatosProprietario[c.contatosProprietario.length - 1].data = quando;
+    await c.save();
+    res.json({ sucesso: true, contrato: c, status });
+  } catch (erro) { res.status(500).json({ sucesso: false, erro: erro.message }); }
+});
+
+// Reabre um marco registrado por engano (o histórico é mantido e ganha um registro do ajuste)
+app.post('/api/contracts/:id/proprietario/marcos/:marco/desfazer', async (req, res) => {
+  try {
+    const marco = pegarMarco(req, res); if (!marco) return;
+    const c = await Contract.findById(req.params.id);
+    if (!c) return res.status(404).json({ sucesso: false, erro: 'Não encontrado' });
+    c.set(`marcosProprietario.${marco}`, { status: 'nao_enviado', atualizadoEm: new Date(), atualizadoPor: req.usuario.nome });
+    registrarContatoProprietario(c, { modelo: marco, meio: 'manual', resumo: `Registro do marco "${MARCOS_PROPRIETARIO[marco]}" desfeito (o histórico anterior foi mantido).` }, req.usuario);
+    await c.save();
+    res.json({ sucesso: true, contrato: c });
+  } catch (erro) { res.status(500).json({ sucesso: false, erro: erro.message }); }
 });
 
 // ===== PROGRAMAÇÃO DO PAGAMENTO DA MÃO DE OBRA (V55) =====
